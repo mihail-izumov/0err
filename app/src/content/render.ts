@@ -1,4 +1,5 @@
 import { marked } from 'marked'
+import { withSiteBase } from '../shared/site-base'
 import { widgetNames } from '../widgets/names'
 
 marked.setOptions({ gfm: true, breaks: false })
@@ -24,15 +25,19 @@ export interface RenderedPage {
 }
 
 export function rewriteLinks(html: string): string {
-  return html.replace(/href="(\/[^"]*)"/g, (_match, href: string) => {
+  const hrefs = html.replace(/href="(\/[^"]*)"/g, (_match, href: string) => {
     const hashAt = href.indexOf('#')
     const path = hashAt >= 0 ? href.slice(0, hashAt) : href
     const hash = hashAt >= 0 ? href.slice(hashAt) : ''
     const clean = path.replace(/\.html$/, '')
     if (clean.startsWith('/checkup') || clean.startsWith('/radar')) {
-      return `href="${clean}${hash}"`
+      return `href="${withSiteBase(clean, import.meta.env.BASE_URL)}${hash}"`
     }
     return `href="${OLD_SITE}${clean}${hash}"`
+  })
+  return hrefs.replace(/src="(\/[^"]*)"/g, (_match, src: string) => {
+    if (src.startsWith('//')) return `src="${src}"`
+    return `src="${withSiteBase(src, import.meta.env.BASE_URL)}"`
   })
 }
 

@@ -3,7 +3,7 @@ import HomeScreen from './screens/HomeScreen.vue'
 import DocScreen from './screens/DocScreen.vue'
 
 export const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: HomeScreen },
     { path: '/apply', name: 'apply', component: () => import('./screens/ApplyScreen.vue') },
