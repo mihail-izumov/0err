@@ -1,0 +1,776 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { router } from '../router'
+import { checkupNav, prepEntry } from '../content/pages'
+import BrandLockup from './BrandLockup.vue'
+import NavSwitch from './NavSwitch.vue'
+
+const route = useRoute()
+const stuck = ref(false)
+const open = ref(false)
+const lit = ref(false)
+const drawer = ref<'closed' | 'root' | 'checkup'>('closed')
+const drawerOpen = computed(() => drawer.value !== 'closed')
+const rootClose = ref<HTMLButtonElement | null>(null)
+const subClose = ref<HTMLButtonElement | null>(null)
+const top = ref(0)
+const fly = ref<HTMLElement | null>(null)
+const cards = [
+  {
+    title: 'Обзор',
+    links: [
+      { text: 'Подробнее', to: '/checkup/overview' },
+      { text: 'Заявка', to: '/apply' },
+    ],
+  },
+  {
+    title: 'Карта чекапа',
+    links: [
+      { text: 'Подробнее', to: '/checkup/roadmap' },
+      { text: 'Заявка', to: '/apply' },
+    ],
+  },
+  {
+    title: 'Глубокий чекап',
+    links: [
+      { text: 'Подробнее', to: '/checkup/deep' },
+      { text: 'Заявка', to: '/apply' },
+    ],
+  },
+  {
+    title: 'Чекап инвестпроекта',
+    links: [
+      { text: 'Подробнее', to: '/checkup/invest' },
+      { text: 'Заявка', to: '/apply' },
+    ],
+  },
+  {
+    title: 'Оплата по мере движения',
+    links: [
+      { text: 'Подробнее', to: '/checkup/pay-as-you-go' },
+      { text: 'Заявка', to: '/apply' },
+    ],
+  },
+  {
+    title: 'Чек-лист',
+    links: [
+      { text: 'Подробнее', to: '/checkup/checklist' },
+      { text: 'Заявка', to: '/apply' },
+    ],
+  },
+]
+let anchor: HTMLElement | null = null
+let timer = 0
+let frame = 0
+let pointing = false
+let stopRoute = () => {}
+
+function onScroll() {
+  stuck.value = window.scrollY > 72
+  if (open.value) place()
+}
+
+function place() {
+  if (!anchor) return
+  const host = anchor.closest('.bar, .pill') as HTMLElement | null
+  if (!host) return
+  top.value = Math.max(0, Math.round(host.getBoundingClientRect().bottom))
+}
+
+function show(next: HTMLElement) {
+  window.clearTimeout(timer)
+  anchor = next
+  place()
+  const ticket = ++frame
+  if (open.value) return
+  requestAnimationFrame(() => {
+    if (ticket !== frame) return
+    open.value = true
+  })
+}
+
+function hide() {
+  window.clearTimeout(timer)
+  const ticket = ++frame
+  timer = window.setTimeout(() => {
+    if (ticket !== frame) return
+    open.value = false
+  }, 90)
+}
+
+function hold() {
+  if (anchor) show(anchor)
+  else window.clearTimeout(timer)
+}
+
+function close() {
+  window.clearTimeout(timer)
+  frame += 1
+  open.value = false
+}
+
+function onPanelLeave(event: PointerEvent) {
+  if (event.pointerType !== 'mouse') return
+  const next = event.relatedTarget
+  if (next instanceof Element && next.closest('.switch')) return
+  close()
+}
+
+function onPanelDown() {
+  pointing = true
+}
+
+function onFocusOut(event: FocusEvent) {
+  if (pointing) return
+  const next = event.relatedTarget as Node | null
+  if (next && fly.value?.contains(next)) return
+  close()
+}
+
+function openDrawer() {
+  close()
+  drawer.value = 'root'
+}
+
+function closeDrawer() {
+  drawer.value = 'closed'
+}
+
+function onKey(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  if (drawer.value !== 'closed') closeDrawer()
+  else close()
+}
+
+function onNarrow(event: MediaQueryListEvent) {
+  if (event.matches) close()
+  else closeDrawer()
+}
+
+function onDocPointer(event: PointerEvent) {
+  if (!open.value) return
+  const node = event.target as HTMLElement | null
+  if (node?.closest('.mega, .switch')) {
+    pointing = true
+    return
+  }
+  close()
+}
+
+function onPointerUp() {
+  pointing = false
+}
+
+function onMenuEnd(event: TransitionEvent) {
+  if (event.propertyName !== 'clip-path' || open.value) return
+  lit.value = false
+}
+
+watch(open, (value) => {
+  if (value) {
+    lit.value = true
+    return
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) lit.value = false
+})
+
+watch(drawer, async (value) => {
+  document.body.style.overflow = value === 'closed' ? '' : 'hidden'
+  await nextTick()
+  if (value === 'root') rootClose.value?.focus()
+  if (value === 'checkup') subClose.value?.focus()
+})
+
+provide('checkup-menu', { open, show, hide, close })
+provide('site-nav', { drawerOpen, openDrawer, closeDrawer })
+
+const narrowQuery = window.matchMedia('(max-width: 900px)')
+
+onMounted(() => {
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('keydown', onKey)
+  window.addEventListener('pointerup', onPointerUp)
+  document.addEventListener('pointerdown', onDocPointer)
+  narrowQuery.addEventListener('change', onNarrow)
+  stopRoute = router.afterEach(() => {
+    close()
+    closeDrawer()
+  })
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('pointerup', onPointerUp)
+  document.removeEventListener('pointerdown', onDocPointer)
+  narrowQuery.removeEventListener('change', onNarrow)
+  document.body.style.overflow = ''
+  window.clearTimeout(timer)
+  stopRoute()
+})
+</script>
+
+<template>
+  <div class="shell" :class="{ field: route.path === '/', menu: lit, cover: drawerOpen }">
+    <div class="page" :inert="drawerOpen">
+    <div ref="fly" class="fly" @focusout="onFocusOut">
+      <header class="bar">
+        <BrandLockup />
+        <NavSwitch />
+        <span class="balance" aria-hidden="true" />
+      </header>
+      <div
+        class="mega"
+        :class="{ on: open }"
+        role="region"
+        aria-label="Чекапы"
+        :aria-hidden="open ? undefined : 'true'"
+        :style="{ top: `${top}px`, maxHeight: `calc(100dvh - ${top}px)` }"
+        @pointerenter="hold"
+        @pointerleave="onPanelLeave"
+        @pointerdown="onPanelDown"
+        @transitionend="onMenuEnd"
+      >
+        <div class="sheet">
+          <div class="board">
+            <article v-for="card in cards" :key="card.title" class="stub">
+              <div class="plate" />
+              <h3>{{ card.title }}</h3>
+              <p>
+                <RouterLink v-for="link in card.links" :key="link.text + card.title" :to="link.to">
+                  {{ link.text }}
+                </RouterLink>
+              </p>
+            </article>
+          </div>
+          <nav class="side" aria-label="Страницы чекапов">
+            <section v-for="group in checkupNav" :key="group.title">
+              <RouterLink
+                v-for="item in group.items"
+                :key="item.to"
+                :to="item.to"
+                :class="{ here: route.path === item.to }"
+              >
+                {{ item.text }}
+              </RouterLink>
+            </section>
+            <RouterLink
+              class="prep"
+              :to="prepEntry.to"
+              :class="{ here: route.path.startsWith('/checkup/prep') }"
+            >
+              {{ prepEntry.text }}
+            </RouterLink>
+          </nav>
+        </div>
+      </div>
+    </div>
+    <div class="sticky" :class="{ show: stuck }" :inert="!stuck">
+      <div class="pill">
+        <BrandLockup compact />
+        <NavSwitch />
+      </div>
+    </div>
+    <slot />
+    </div>
+    <div
+      class="drawer"
+      :class="{ on: drawerOpen }"
+      :aria-hidden="drawerOpen ? undefined : 'true'"
+    >
+      <div v-show="drawer === 'root'" class="pane">
+        <div class="drawer-bar end">
+          <button ref="rootClose" type="button" class="icon" aria-label="Закрыть меню" @click="closeDrawer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        <nav class="rows" aria-label="Разделы">
+          <RouterLink to="/">Главная</RouterLink>
+          <button type="button" @click="drawer = 'checkup'">
+            Чекапы
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+          <RouterLink to="/radar/overview">Радар</RouterLink>
+          <RouterLink to="/apply">Начать Чекап</RouterLink>
+        </nav>
+      </div>
+      <div v-show="drawer === 'checkup'" class="pane">
+        <div class="drawer-bar">
+          <button type="button" class="icon" aria-label="Назад" @click="drawer = 'root'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12l7 7" /></svg>
+          </button>
+          <p>Чекапы</p>
+          <button ref="subClose" type="button" class="icon" aria-label="Закрыть меню" @click="closeDrawer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        <div class="sheet">
+          <div class="board">
+            <article v-for="card in cards" :key="card.title" class="stub">
+              <div class="plate" />
+              <h3>{{ card.title }}</h3>
+              <p>
+                <RouterLink v-for="link in card.links" :key="link.text + card.title" :to="link.to">
+                  {{ link.text }}
+                </RouterLink>
+              </p>
+            </article>
+          </div>
+          <nav class="side" aria-label="Страницы чекапов">
+            <section v-for="group in checkupNav" :key="group.title">
+              <RouterLink
+                v-for="item in group.items"
+                :key="item.to"
+                :to="item.to"
+                :class="{ here: route.path === item.to }"
+              >
+                {{ item.text }}
+              </RouterLink>
+            </section>
+            <RouterLink
+              class="prep"
+              :to="prepEntry.to"
+              :class="{ here: route.path.startsWith('/checkup/prep') }"
+            >
+              {{ prepEntry.text }}
+            </RouterLink>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--dark-field);
+  color: var(--dark-ink);
+  --nav-action: var(--dark-ink);
+  --nav-action-ink: var(--light-ink);
+}
+.shell.field {
+  background: var(--light-field);
+  color: var(--light-ink);
+  --nav-action: var(--light-ink);
+  --nav-action-ink: var(--light-on-ink);
+}
+.shell.field .pill {
+  background: var(--light-veil);
+  border-color: var(--light-veil-line);
+  box-shadow: 0 12px 40px var(--light-shadow);
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.drawer {
+  display: none;
+}
+.fly {
+  display: flex;
+  flex-direction: column;
+}
+.bar {
+  position: relative;
+  z-index: 36;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 28px 8px;
+}
+.shell.menu .bar,
+.shell.menu .pill {
+  background: var(--light-paper);
+  color: var(--light-ink);
+  --nav-action: var(--light-ink);
+  --nav-action-ink: var(--light-on-ink);
+}
+.shell.menu .pill {
+  border-color: transparent;
+  box-shadow: none;
+}
+.bar :deep(.lockup) {
+  justify-self: start;
+}
+.balance {
+  justify-self: end;
+}
+.mega {
+  position: fixed;
+  z-index: 35;
+  left: 0;
+  right: 0;
+  height: max-content;
+  display: flex;
+  background: var(--light-paper);
+  color: var(--light-ink);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  pointer-events: none;
+  visibility: hidden;
+  clip-path: inset(0 0 100% 0);
+  transition:
+    clip-path 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 0.36s;
+}
+.mega.on {
+  pointer-events: auto;
+  visibility: visible;
+  clip-path: inset(0 0 0 0);
+  transition:
+    clip-path 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 0s;
+}
+.sheet {
+  flex: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  align-items: start;
+  gap: 36px;
+  box-sizing: border-box;
+  padding: 28px 40px 36px;
+}
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  align-content: start;
+  gap: 28px 32px;
+  min-height: 0;
+}
+.board::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 36px);
+  width: 1px;
+  background: var(--light-line);
+}
+.stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+.plate {
+  flex: none;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 14 / 9;
+  border-radius: 16px;
+  background: var(--light-plate);
+}
+.stub h3 {
+  margin: 4px 0 0;
+  text-align: center;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--light-ink);
+}
+.stub p {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+}
+.stub a {
+  color: var(--light-ink);
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stub a:hover {
+  color: var(--light-ink-deep);
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  overflow: visible;
+  padding: 2px 4px 0 28px;
+}
+.side section {
+  display: flex;
+  flex-direction: column;
+}
+.side p {
+  margin: 0 0 6px;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--light-quiet);
+}
+.side a {
+  display: block;
+  padding: 5px 0;
+  color: var(--light-ink);
+  text-decoration: none;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.side a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  text-decoration-skip-ink: none;
+}
+.side a.here {
+  font-weight: 700;
+}
+.side a.prep {
+  margin-top: 22px;
+}
+.sticky {
+  position: fixed;
+  z-index: 40;
+  top: 12px;
+  left: 50%;
+  width: min(720px, calc(100% - 24px));
+  transform: translate(-50%, -16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.sticky.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+.pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 999px;
+  background: var(--dark-veil);
+  border: 1px solid var(--dark-veil-line);
+  box-shadow: 0 12px 40px var(--dark-shadow);
+  backdrop-filter: blur(16px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mega,
+  .mega.on,
+  .drawer,
+  .drawer.on {
+    transition: none;
+  }
+}
+@media (max-width: 900px) {
+  .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 8px 12px 16px;
+  }
+  .bar :deep(.switch) {
+    justify-self: end;
+  }
+  .balance { display: none; }
+  .mega { display: none; }
+  .drawer {
+    position: fixed;
+    z-index: 70;
+    inset: 0;
+    display: block;
+    overflow: auto;
+    background: var(--light-paper);
+    color: var(--light-ink);
+    opacity: 0;
+    transform: translateY(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.28s ease,
+      visibility 0s linear 0.36s;
+  }
+  .drawer.on {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.28s ease,
+      visibility 0s linear 0s;
+  }
+  .drawer-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    min-height: 56px;
+    padding: 8px 8px 0;
+    background: var(--light-paper);
+  }
+  .drawer-bar.end {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .drawer-bar p {
+    margin: 0;
+    text-align: center;
+    font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--light-ink);
+  }
+  .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--light-ink);
+    cursor: pointer;
+  }
+  .icon svg,
+  .rows svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px 12px 40px;
+  }
+  .rows a,
+  .rows button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+    padding: 18px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+    font-size: 17px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .rows a:hover,
+  .rows a:active,
+  .rows button:hover,
+  .rows button:active {
+    background: var(--light-press);
+  }
+  .rows svg {
+    width: 18px;
+    height: 18px;
+  }
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    height: auto;
+    gap: 8px;
+    padding: 8px 0 40px;
+  }
+  .board {
+    align-self: stretch;
+    width: 100%;
+    height: auto;
+    min-height: auto;
+    align-content: start;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    gap: 28px 16px;
+    padding: 12px 20px 20px;
+  }
+  .board::after {
+    content: none;
+  }
+  .stub {
+    height: auto;
+    min-height: auto;
+  }
+  .stub h3 {
+    font-size: 16px;
+  }
+  .plate {
+    aspect-ratio: 14 / 9;
+  }
+  .side {
+    align-self: stretch;
+    box-sizing: border-box;
+    width: 100%;
+    gap: 0;
+    overflow: visible;
+    min-height: auto;
+    padding: 8px 12px 0;
+    border-top: 1px solid var(--light-line);
+  }
+  .side section {
+    gap: 0;
+  }
+  .side p {
+    margin: 18px 20px 6px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--light-ink);
+  }
+  .side a {
+    margin: 0;
+    padding: 16px 12px;
+    border-radius: 8px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .side a:hover,
+  .side a:active {
+    background: var(--light-press);
+    text-decoration: none;
+  }
+  .side a.prep {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 760px) {
+  .pill {
+    border-radius: 24px;
+    padding: 8px 6px 8px 12px;
+  }
+}
+</style>

@@ -1,0 +1,27 @@
+{
+  "terms": {
+    "kind": "terms",
+    "version": "terms-2026-10-08",
+    "sha256": "2527b0ef18df3d787e5f0c3b582b815930b9f72346a40e47a77bd663042c674d"
+  },
+  "policy": {
+    "kind": "policy",
+    "version": "policy-2026-10-12",
+    "sha256": "18278bd8caa829bf138e29e2a17622ce41de24463da73949b06faaf41f30bd20"
+  },
+  "consent": {
+    "kind": "consent",
+    "version": "consent-2026-10-12",
+    "sha256": "caca6439ea9956db95065f14187ec5467267b08403d3dde3fff218ed9460f44e"
+  },
+  "confidentiality": {
+    "kind": "confidentiality",
+    "version": "confidentiality-e4063567",
+    "sha256": "b6afe6de82c7ec53b39cc1ca39ca9c57a4af04132d813c59bc34d62e0553fffa"
+  },
+  "offer": {
+    "kind": "offer",
+    "version": "offer-d0e5c393",
+    "sha256": "542216ab904206e4fc4758505586d8e5fc8cf666ef306beeb129065fcefe5b50"
+  }
+}

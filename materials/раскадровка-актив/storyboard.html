@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; background: #101114; }
+  .row { display: grid; grid-template-columns: repeat(3, 300px); gap: 8px 28px; padding: 28px 32px 36px; width: max-content; }
+  figure { margin: 0; }
+  figcaption {
+    font: 500 15px/1 "Helvetica Neue", sans-serif;
+    letter-spacing: 0.16em;
+    color: rgba(255,255,255,0.5);
+    text-align: center;
+    margin-top: 4px;
+  }
+  svg { display: block; width: 300px; height: 320px; }
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<script>
+const pieces = [
+  {
+    d: 'M12 12V4a1 1 0 0 1 1-1h6.297a1 1 0 0 1 .651 1.759l-4.696 4.025',
+    c: [16.2, 6.2],
+    at: [-7.2, 5.4, 26],
+  },
+  {
+    d: 'M12 21L4.586 13.586A2 2 0 0 1 4 12.172V6.415A1.002 1.002 0 0 1 5.707 5.708',
+    c: [8.2, 13.4],
+    at: [-6.4, -5.6, -22],
+  },
+  {
+    d: 'M5.707 5.708L20 20.009',
+    c: [12.85, 12.86],
+    at: [7.4, -4.2, 18],
+  },
+  {
+    d: 'M12.214 3.381L20.628 18.347',
+    c: [16.4, 10.9],
+    at: [6.6, 6.4, -16],
+  },
+  {
+    d: 'M20.628 18.347A1 1 0 0 1 20.461 19.546L19.293 20.709A1 1 0 0 1 18.587 21H6.351A1 1 0 0 1 5.726 20.781L3.25 18.8A1 1 0 0 1 3.881 17.019L8.046 17.046',
+    c: [12, 19.2],
+    at: [-5.2, 6.8, 20],
+  },
+]
+
+const steps = [0, 0.22, 0.46, 0.68, 0.86, 1]
+const labels = ['1', '2', '3', '4', '5', '6']
+
+function mix(t) {
+  const k = 1 - Math.pow(1 - t, 2)
+  return 1 - k
+}
+
+const row = document.getElementById('row')
+steps.forEach((t, i) => {
+  const left = mix(t)
+  const fig = document.createElement('figure')
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '-12 -14 48 52')
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+  g.setAttribute('fill', 'none')
+  g.setAttribute('stroke', '#f2f2f0')
+  g.setAttribute('stroke-width', '1.55')
+  g.setAttribute('stroke-linecap', 'round')
+  g.setAttribute('stroke-linejoin', 'round')
+  pieces.forEach((p) => {
+    const [dx, dy, rot] = p.at
+    const node = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    node.setAttribute('d', p.d)
+    node.setAttribute(
+      'transform',
+      `translate(${dx * left} ${dy * left}) rotate(${rot * left} ${p.c[0]} ${p.c[1]})`,
+    )
+    g.appendChild(node)
+  })
+  svg.appendChild(g)
+  const cap = document.createElement('figcaption')
+  cap.textContent = labels[i]
+  fig.append(svg, cap)
+  row.appendChild(fig)
+})
+</script>
+</body>
+</html>

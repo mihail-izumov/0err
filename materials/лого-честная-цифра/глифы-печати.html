@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Печать — глифы честной цифры</title>
+<link rel="preload" href="../../app/public/fonts/inter-tight-500-cyr.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face {
+    font-family: 'CHC-Inter-Tight';
+    font-style: normal;
+    font-weight: 500;
+    font-display: block;
+    src: url('../../app/public/fonts/inter-tight-500-cyr.woff2') format('woff2');
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b0d10;
+    color: #d5dae1;
+    font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+    font-weight: 500;
+    padding: 36px 20px 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+  }
+  .sheet {
+    width: 100%;
+    max-width: 880px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  h1 {
+    font-size: 22px;
+    line-height: 1.2;
+    color: #fff;
+    font-weight: 500;
+  }
+  p { font-size: 15px; line-height: 1.45; max-width: 68ch; }
+  .note {
+    font-family: ui-monospace, 'SF Mono', monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #8b95a3;
+    font-weight: 400;
+  }
+  .ok { color: #b6f27c; }
+  .bad { color: #ff8d7a; }
+
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 16px;
+  }
+  @media (max-width: 720px) {
+    .stage { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: #101216;
+    border: 1px solid #222733;
+    border-radius: 16px;
+    padding: 22px;
+  }
+  .panel.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    min-height: 220px;
+  }
+  .lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .lockup .name {
+    display: flex;
+    flex-direction: column;
+    color: #fff;
+    font-size: 22px;
+    line-height: 0.95;
+  }
+  .hero-mark { width: 168px; height: 168px; overflow: visible; }
+  .head-mark { width: 48px; height: 48px; overflow: visible; }
+  .proof {
+    background:
+      linear-gradient(160deg, #143d2a 0%, #1a2744 46%, #4a3412 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 220px;
+  }
+  .proof svg { width: 120px; height: 120px; }
+
+  .caption { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .tag {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #8b95a3;
+  }
+  .tag.glyph { color: #fff; }
+  button {
+    font: inherit;
+    color: #fff;
+    background: transparent;
+    border: 1px solid #3a4250;
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  button:hover { border-color: #fff; }
+
+  .glyphs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 720px) {
+    .glyphs { grid-template-columns: 1fr; }
+  }
+  .glyph-card {
+    background: #101216;
+    border: 1px solid #222733;
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+  }
+  .glyph-card.on { border-color: #fff; }
+  .glyph-card svg { width: 96px; height: 96px; overflow: visible; }
+  .glyph-card h2 { font-size: 16px; color: #fff; font-weight: 500; }
+  .glyph-card p { font-size: 13px; color: #b7c0cb; }
+
+  .map {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 92px;
+    margin-top: 4px;
+  }
+  .map .row { display: flex; height: 4px; width: 92px; }
+  .map .ink { height: 4px; background: #fff; border-radius: 1px; }
+
+  .strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .frame {
+    flex: 0 0 auto;
+    width: 108px;
+    background: #101216;
+    border: 1px solid #222733;
+    border-radius: 12px;
+    padding: 10px;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+  .frame.on { border-color: #fff; }
+  .frame svg { width: 72px; height: 72px; display: block; overflow: visible; }
+  .frame span {
+    display: block;
+    margin-top: 8px;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: #8b95a3;
+  }
+  .frame.code span { color: #fff; }
+
+  .rules { display: flex; flex-direction: column; gap: 10px; }
+  .rules h2 { font-size: 16px; color: #fff; font-weight: 500; }
+  .rules ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .rules li { font-size: 14px; line-height: 1.45; }
+
+  .seg {
+    transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), width 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fast .seg { transition-duration: 0.1s; }
+  .no-move .seg, .still .seg { transition: none; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <h1>Печать, не картинка услуги</h1>
+    <p>Печать из белых полос. Квадрат стоит: верх, низ и бока не едут. Внутри шесть кодов компаний, между ними стрелки прибора.</p>
+  </header>
+
+  <div class="stage">
+    <div class="panel head">
+      <div class="lockup">
+        <svg class="live-mark head-mark" viewBox="0 0 96 96" fill="none" aria-hidden="true"></svg>
+        <span class="name"><span>честная</span><span>цифра</span></span>
+      </div>
+      <svg class="live-mark hero-mark" viewBox="0 0 96 96" fill="none" aria-hidden="true"></svg>
+    </div>
+    <div class="panel proof">
+      <svg class="live-mark" viewBox="0 0 96 96" fill="none" aria-hidden="true"></svg>
+      <p class="note">Подложка цветная. Просвет между полосами — дыра: сквозь неё виден фон, не чёрная заливка.</p>
+    </div>
+  </div>
+
+  <div class="caption">
+    <span class="tag" id="tag">глиф</span>
+    <strong id="title" style="color:#fff;font-weight:500">Печать</strong>
+    <p class="note" id="about"></p>
+    <button type="button" id="play">Остановить</button>
+  </div>
+
+  <div class="glyphs" id="glyphs"></div>
+
+  <section>
+    <p class="note" style="margin-bottom:10px">Все кадры цикла. Квадрат стоит. Едет только внутренность.</p>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <section class="panel rules">
+    <h2>Сетка</h2>
+    <ul>
+      <li>Поле 96×96. Верх, низ и бока квадрата стоят и не анимируются.</li>
+      <li>Внутри десять рядов по четыре клетки. Дыра — пропуск клетки, не чёрный квадрат.</li>
+      <li>Рисуются только белые полосы. Сквозь дыру виден фон.</li>
+    </ul>
+    <h2>Как едет</h2>
+    <ul>
+      <li>Внутренность меняет ширину за 480 мс. Код стоит 2 с. Стрелки стоят 1,4 с.</li>
+      <li>Порядок: 17, встречные, 04, наоборот, 31, направо, 52, налево, 68, к шву, 83, к краям.</li>
+    </ul>
+    <h2>Что показываем</h2>
+    <ul>
+      <li>Шесть кодов компаний внутри стоящего квадрата: 17, 04, 31, 52, 68, 83.</li>
+      <li>Переход — две стрелки. Пары: встречные, с другой стороны, обе направо, обе налево, острия к шву, острия к краям.</li>
+    </ul>
+    <p class="note" id="check"></p>
+  </section>
+</div>
+
+<script>
+  const SVG_NS = 'http://www.w3.org/2000/svg'
+  const COLS = 4
+  const COL_W = 16
+  const IN_X = 16
+
+  function slots(row) {
+    const holes = row.split('').map((ch) => ch === '#')
+    const runs = []
+    let i = 0
+    while (i < COLS) {
+      if (holes[i]) { i += 1; continue }
+      let j = i
+      while (j < COLS && !holes[j]) j += 1
+      runs.push([i, j])
+      i = j
+    }
+    let picked
+    if (runs.length === 0) picked = [[0, 0], [0, 0], [0, 0]]
+    else if (runs.length === 1) picked = [runs[0], [runs[0][1], runs[0][1]], [runs[0][1], runs[0][1]]]
+    else if (runs.length === 2) picked = [runs[0], [runs[1][0], runs[1][0]], runs[1]]
+    else picked = runs.slice(0, 3)
+    return picked.map((pair) => ({ x: IN_X + pair[0] * COL_W, w: (pair[1] - pair[0]) * COL_W }))
+  }
+
+  const FRAMES = [
+    {
+      id: '17',
+      role: 'code',
+      work: 'Компания',
+      ms: 2000,
+      about: 'Код компании 17. Квадрат стоит.',
+      rows: ['.#.#', '##..', '..##', '#.#.', '.##.', '#..#', '.#.#', '..#.', '##.#', '#.##']
+    },
+    {
+      id: 'встречные',
+      role: 'arrow',
+      work: 'Встречные',
+      ms: 1400,
+      about: 'Две стрелки навстречу.',
+      rows: ['#...', '##..', '###.', '##..', '#...', '...#', '..##', '.###', '..##', '...#']
+    },
+    {
+      id: '04',
+      role: 'code',
+      work: 'Компания',
+      ms: 2000,
+      about: 'Код компании 04. Квадрат стоит.',
+      rows: ['#..#', '.#.#', '##.#', '..##', '#.#.', '.##.', '..#.', '#.##', '.#..', '##..']
+    },
+    {
+      id: 'наоборот',
+      role: 'arrow',
+      work: 'Наоборот',
+      ms: 1400,
+      about: 'Те же стрелки с другой стороны.',
+      rows: ['...#', '..##', '.###', '..##', '...#', '#...', '##..', '###.', '##..', '#...']
+    },
+    {
+      id: '31',
+      role: 'code',
+      work: 'Компания',
+      ms: 2000,
+      about: 'Код компании 31. Квадрат стоит.',
+      rows: ['.##.', '#.#.', '..#.', '##..', '.#.#', '#..#', '.##.', '#.#.', '..##', '#.##']
+    },
+    {
+      id: 'слева',
+      role: 'arrow',
+      work: 'Слева',
+      ms: 1400,
+      about: 'Две стрелки слева, обе направо.',
+      rows: ['#...', '##..', '###.', '##..', '#...', '#...', '##..', '###.', '##..', '#...']
+    },
+    {
+      id: '52',
+      role: 'code',
+      work: 'Компания',
+      ms: 2000,
+      about: 'Код компании 52. Квадрат стоит.',
+      rows: ['#.#.', '..##', '#..#', '.##.', '..#.', '#.##', '.#.#', '##..', '#.#.', '.##.']
+    },
+    {
+      id: 'налево',
+      role: 'arrow',
+      work: 'Налево',
+      ms: 1400,
+      about: 'Две стрелки, обе налево.',
+      rows: ['...#', '..##', '.###', '..##', '...#', '...#', '..##', '.###', '..##', '...#']
+    },
+    {
+      id: '68',
+      role: 'code',
+      work: 'Компания',
+      ms: 2000,
+      about: 'Код компании 68. Квадрат стоит.',
+      rows: ['..#.', '#.##', '.#..', '##.#', '#.#.', '.##.', '..##', '#..#', '.#.#', '##..']
+    },
+    {
+      id: 'к шву',
+      role: 'arrow',
+      work: 'К шву',
+      ms: 1400,
+      about: 'Острия двух стрелок сходятся к середине.',
+      rows: ['#...', '#...', '##..', '##..', '###.', '.###', '..##', '..##', '...#', '...#']
+    },
+    {
+      id: '83',
+      role: 'code',
+      work: 'Компания',
+      ms: 2000,
+      about: 'Код компании 83. Квадрат стоит.',
+      rows: ['..##', '#.#.', '.##.', '#..#', '.#.#', '##.#', '..#.', '#.##', '.#..', '##..']
+    },
+    {
+      id: 'к краям',
+      role: 'arrow',
+      work: 'К краям',
+      ms: 1400,
+      about: 'Острия двух стрелок смотрят к внешним краям.',
+      rows: ['###.', '##..', '##..', '#...', '#...', '...#', '...#', '..##', '..##', '.###']
+    }
+  ]
+
+  function build(svg) {
+    const g = document.createElementNS(SVG_NS, 'g')
+    g.setAttribute('fill', '#ffffff')
+    ;[[2, 2, 92], [2, 90, 92]].forEach((box) => {
+      const rim = document.createElementNS(SVG_NS, 'rect')
+      rim.setAttribute('x', String(box[0]))
+      rim.setAttribute('y', String(box[1]))
+      rim.setAttribute('width', String(box[2]))
+      rim.setAttribute('height', '4')
+      rim.setAttribute('rx', '1')
+      g.appendChild(rim)
+    })
+    for (let row = 1; row <= 10; row += 1) {
+      ;[[2, 14], [80, 14]].forEach((side) => {
+        const wall = document.createElementNS(SVG_NS, 'rect')
+        wall.setAttribute('x', String(side[0]))
+        wall.setAttribute('y', String(2 + row * 8))
+        wall.setAttribute('width', String(side[1]))
+        wall.setAttribute('height', '4')
+        wall.setAttribute('rx', '1')
+        g.appendChild(wall)
+      })
+    }
+    for (let i = 0; i < 30; i += 1) {
+      const seg = document.createElementNS(SVG_NS, 'rect')
+      seg.setAttribute('height', '4')
+      seg.setAttribute('rx', '1')
+      seg.classList.add('seg')
+      g.appendChild(seg)
+    }
+    svg.appendChild(g)
+  }
+
+  function apply(svg, rows) {
+    const segs = svg.querySelectorAll('rect.seg')
+    rows.forEach((row, r) => {
+      slots(row).forEach((seg, s) => {
+        const el = segs[r * 3 + s]
+        el.style.transform = 'translate(' + seg.x + 'px, ' + (10 + r * 8) + 'px)'
+        el.style.width = seg.w + 'px'
+      })
+    })
+  }
+
+  function checkFrames() {
+    const problems = []
+    const seen = new Set()
+    FRAMES.forEach((frame) => {
+      if (frame.rows.length !== 10) problems.push(frame.id + ': не 10 полос')
+      frame.rows.forEach((row) => {
+        if (row.length !== 4) problems.push(frame.id + ': не 4 клетки')
+      })
+      const key = frame.rows.join('|')
+      if (seen.has(key)) problems.push(frame.id + ' повторяет другой кадр')
+      seen.add(key)
+    })
+    const el = document.getElementById('check')
+    if (problems.length) {
+      el.className = 'note bad'
+      el.textContent = problems.join(' · ')
+    } else {
+      el.className = 'note ok'
+      const codes = FRAMES.filter((frame) => frame.role === 'code').length
+      el.textContent = 'Кадров ' + FRAMES.length + '. Квадрат стоит. Едет только внутренность. Кодов ' + codes + ', ни один не повторяется.'
+    }
+  }
+
+  const lives = document.querySelectorAll('.live-mark')
+  lives.forEach((svg) => build(svg))
+
+  const glyphBox = document.getElementById('glyphs')
+  const strip = document.getElementById('strip')
+  FRAMES.forEach((frame, index) => {
+    if (frame.role === 'code') {
+      const card = document.createElement('button')
+      card.type = 'button'
+      card.className = 'glyph-card'
+      card.dataset.index = String(index)
+      const svg = document.createElementNS(SVG_NS, 'svg')
+      svg.setAttribute('viewBox', '0 0 96 96')
+      svg.setAttribute('fill', 'none')
+      build(svg)
+      apply(svg, frame.rows)
+      const h = document.createElement('h2')
+      h.textContent = frame.work + ' — ' + frame.id
+      const p = document.createElement('p')
+      p.textContent = frame.about
+      card.append(svg, h, p)
+      card.addEventListener('click', () => pin(index))
+      glyphBox.appendChild(card)
+    }
+
+    const thumb = document.createElement('button')
+    thumb.type = 'button'
+    thumb.className = 'frame' + (frame.role === 'code' ? ' code' : '')
+    thumb.dataset.index = String(index)
+    const svg = document.createElementNS(SVG_NS, 'svg')
+    svg.setAttribute('viewBox', '0 0 96 96')
+    svg.setAttribute('fill', 'none')
+    build(svg)
+    apply(svg, frame.rows)
+    const label = document.createElement('span')
+    label.textContent = frame.role === 'code' ? 'код ' + frame.id : frame.work
+    thumb.append(svg, label)
+    thumb.addEventListener('click', () => pin(index))
+    strip.appendChild(thumb)
+  })
+
+  let cursor = 0
+  let timer = 0
+  let playing = true
+
+  function show(index) {
+    const frame = FRAMES[index]
+    lives.forEach((svg) => apply(svg, frame.rows))
+    const tag = document.getElementById('tag')
+    const held = frame.role === 'code'
+    tag.textContent = held ? 'код компании · ' + frame.id : 'переход · ' + frame.work
+    tag.className = 'tag' + (held ? ' glyph' : '')
+    document.getElementById('title').textContent = held ? 'код ' + frame.id : frame.id
+    document.getElementById('about').textContent = frame.about
+    document.querySelectorAll('.glyph-card, .frame').forEach((el) => {
+      el.classList.toggle('on', el.dataset.index === String(index))
+    })
+    cursor = index
+  }
+
+  function tick() {
+    const next = (cursor + 1) % FRAMES.length
+    show(next)
+    timer = window.setTimeout(tick, FRAMES[cursor].ms)
+  }
+
+  function pin(index) {
+    playing = false
+    window.clearTimeout(timer)
+    show(index)
+    document.getElementById('play').textContent = 'Пустить цикл'
+  }
+
+  document.getElementById('play').addEventListener('click', () => {
+    if (playing) {
+      playing = false
+      window.clearTimeout(timer)
+      document.getElementById('play').textContent = 'Пустить цикл'
+      return
+    }
+    playing = true
+    document.getElementById('play').textContent = 'Остановить'
+    timer = window.setTimeout(tick, FRAMES[cursor].ms)
+  })
+
+  show(0)
+  checkFrames()
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+  if (reduce.matches) {
+    playing = false
+    document.getElementById('play').textContent = 'Пустить цикл'
+  } else {
+    timer = window.setTimeout(tick, FRAMES[0].ms)
+  }
+</script>
+</body>
+</html>

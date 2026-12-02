@@ -1,0 +1,74 @@
+/* Палитры 0err. Менять цвета здесь. Гид — docs/ЦВЕТА.md, образцы — docs/цвета.html. */
+
+:root {
+  /* Светлая страница: главная. Панель «Чекапы» — бумага, не поле (Р-23). */
+  --light-field: #ebf1e5;
+  --light-paper: #ffffff;
+  --light-press: var(--light-plate);
+  --light-ink: #242820;
+  --light-ink-deep: #141810;
+  --light-quiet: #7c8576;
+  --light-muted: #5e6758;
+  --light-plate: #e3ebda;
+  --light-track: #d7e0cc;
+  --light-tick: #c5d0bc;
+  --light-on-ink: #ebf1e5;
+  --light-on-ink-soft: rgba(235, 241, 229, 0.72);
+  --light-ink-hover: #343a30;
+  --light-line: rgba(36, 40, 32, 0.14);
+  --light-veil: rgba(235, 241, 229, 0.94);
+  --light-veil-line: rgba(36, 40, 32, 0.12);
+  --light-shadow: rgba(36, 40, 32, 0.12);
+  --light-key-shadow: rgba(36, 40, 32, 0.16);
+
+  /* Тёмная страница: инверсия светлой. Своих чисел нет (Р-18). */
+  --dark-field: var(--light-ink);
+  --dark-canvas: var(--light-ink-deep);
+  --dark-ink: var(--light-field);
+  --dark-heading: var(--light-field);
+  --dark-prose: color-mix(in srgb, var(--light-field) 88%, transparent);
+  --dark-link: var(--light-quiet);
+  --dark-aside: var(--light-ink-deep);
+  --dark-aside-line: color-mix(in srgb, var(--light-field) 12%, transparent);
+  --dark-quiet: var(--light-tick);
+  --dark-quiet-dim: var(--light-quiet);
+  --dark-lime: var(--light-field);
+  --dark-lime-hot: var(--light-plate);
+  --dark-lime-ink: var(--light-ink);
+  --dark-lime-soft: color-mix(in srgb, var(--light-field) 15%, transparent);
+  --dark-lime-line: color-mix(in srgb, var(--light-field) 35%, transparent);
+  --dark-lime-wash: color-mix(in srgb, var(--light-field) 16%, transparent);
+  --dark-table-line: var(--light-ink-hover);
+  --dark-signal-bg: var(--light-ink-hover);
+  --dark-signal: var(--light-field);
+  --dark-veil: color-mix(in srgb, var(--light-ink) 94%, transparent);
+  --dark-veil-line: color-mix(in srgb, var(--light-field) 12%, transparent);
+  --dark-shadow: color-mix(in srgb, var(--light-ink-deep) 35%, transparent);
+  --dark-card: var(--light-ink-deep);
+  --dark-card-alt: var(--light-ink);
+  --dark-card-raise: var(--light-ink-hover);
+  --dark-card-soft: var(--light-ink-deep);
+  --dark-card-line: var(--light-muted);
+  --dark-card-text: var(--light-field);
+  --dark-hairline: color-mix(in srgb, var(--light-field) 14%, transparent);
+
+  --vp-c-bg: var(--dark-card);
+  --vp-c-bg-alt: var(--dark-card-alt);
+  --vp-c-bg-elv: var(--dark-card-raise);
+  --vp-c-bg-soft: var(--dark-card-soft);
+  --vp-c-bg-mute: var(--dark-card-soft);
+  --vp-c-border: var(--dark-card-line);
+  --vp-c-divider: var(--dark-hairline);
+  --vp-c-gutter: var(--dark-card-soft);
+  --vp-c-text-1: var(--dark-card-text);
+  --vp-c-text-2: var(--dark-quiet);
+  --vp-c-text-3: var(--dark-quiet-dim);
+  --vp-c-brand: var(--dark-lime);
+  --vp-c-brand-1: var(--dark-lime);
+  --vp-c-brand-2: var(--dark-lime-hot);
+  --vp-c-brand-3: var(--dark-lime);
+  --vp-c-brand-soft: var(--dark-lime-wash);
+
+  color: var(--dark-heading);
+  background: var(--dark-canvas);
+}
