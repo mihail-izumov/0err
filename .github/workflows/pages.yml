@@ -40,7 +40,7 @@ jobs:
       - name: Build client
         working-directory: app
         env:
-          PAGES_BASE: /0err/
+          PAGES_BASE: /
         run: pnpm build:client
 
       - name: Upload artifact
