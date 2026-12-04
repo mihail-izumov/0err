@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { watchEffect } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import AppShell from './components/AppShell.vue'
 import { isArchivePath } from './shared/archive'
 
 const route = useRoute()
+const bare = computed(() => route.name === 'apply')
 
 function syncRobots(path: string) {
   const existing = document.head.querySelector('meta[name="robots"]')
-  if (!isArchivePath(path)) {
+  if (!isArchivePath(path) && !path.startsWith('/responses/')) {
     existing?.remove()
     return
   }
@@ -26,7 +27,7 @@ watchEffect(() => {
 </script>
 
 <template>
-  <AppShell v-if="route.name !== 'apply'">
+  <AppShell v-if="!bare">
     <RouterView />
   </AppShell>
   <RouterView v-else />

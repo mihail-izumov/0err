@@ -2,12 +2,12 @@
 import { RouterLink } from 'vue-router'
 import HonestMark from './HonestMark.vue'
 
-withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
+withDefaults(defineProps<{ compact?: boolean; still?: boolean }>(), { compact: false, still: false })
 </script>
 
 <template>
   <RouterLink class="lockup" :class="{ compact }" to="/" aria-label="Честная цифра, на главную">
-    <HonestMark class="mark" />
+    <HonestMark class="mark" :still="still" />
     <span class="stack">
       <span class="line">честная</span>
       <span class="line">цифра</span>

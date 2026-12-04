@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+
+const props = withDefaults(defineProps<{ still?: boolean }>(), { still: false })
 
 // Кадры совпадают с materials/лого-честная-цифра/глифы-печати.html. Смысл — Р-10.
 // Квадрат не в кадрах: верх, низ и бока стоят. Едет только внутренность.
@@ -7,6 +9,10 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 const COLS = 4
 const COL_W = 16
 const IN_X = 16
+const RIGHT = IN_X + COLS * COL_W
+// Два скруглённых торца встык оставляют щель. Полоса, которая доходит до бока,
+// заходит под него на два радиуса: снаружи квадрат не сдвигается.
+const WELD = 2
 
 const frames = [
   {
@@ -71,7 +77,7 @@ const frames = [
   },
 ]
 
-const frameIndex = ref(0)
+const frameIndex = ref(props.still ? 2 : 0)
 const ready = ref(false)
 const walls = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
@@ -94,7 +100,19 @@ function slots(row: string): { x: number; w: number }[] {
   else if (runs.length === 1) picked = [runs[0], [runs[0][1], runs[0][1]], [runs[0][1], runs[0][1]]]
   else if (runs.length === 2) picked = [runs[0], [runs[1][0], runs[1][0]], runs[1]]
   else picked = runs.slice(0, 3)
-  return picked.map(([a, b]) => ({ x: IN_X + a * COL_W, w: (b - a) * COL_W }))
+  return picked.map(([a, b]) => weld({ x: IN_X + a * COL_W, w: (b - a) * COL_W }))
+}
+
+function weld(seg: { x: number; w: number }): { x: number; w: number } {
+  if (seg.w <= 0) return seg
+  let x = seg.x
+  let w = seg.w
+  if (x === IN_X) {
+    x -= WELD
+    w += WELD
+  }
+  if (seg.x + seg.w === RIGHT) w += WELD
+  return { x, w }
 }
 
 const layout = computed(() =>
@@ -114,14 +132,37 @@ function tick(): void {
   timer = window.setTimeout(tick, wait)
 }
 
+function play(): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  step = (frameIndex.value + 1) % frames.length
+  timer = window.setTimeout(tick, frames[frameIndex.value].ms)
+}
+
+function hold(): void {
+  window.clearTimeout(timer)
+  frameIndex.value = 2
+}
+
 onMounted(() => {
   requestAnimationFrame(() => {
     ready.value = true
   })
+  if (props.still) {
+    hold()
+    return
+  }
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   step = 1
   timer = window.setTimeout(tick, frames[0].ms)
 })
+
+watch(
+  () => props.still,
+  (still) => {
+    if (still) hold()
+    else play()
+  },
+)
 
 onUnmounted(() => window.clearTimeout(timer))
 </script>

@@ -22,11 +22,14 @@ const checkupOpen = computed(() => menu?.open.value ?? false)
 
 const items = [
   { label: 'Главная', to: '/', match: 'home' },
-  { label: 'Чекапы', to: '/checkup/overview', match: 'checkup' },
+  { label: 'Что оцениваем', to: '/checkup/overview', match: 'checkup' },
   { label: 'Радар', to: '/radar/overview', match: 'radar' },
+  { label: 'Условия', to: '/legal', match: 'legal' },
 ] as const
 
 const current = computed(() => {
+  if (route.path.startsWith('/responses/')) return ''
+  if (route.path.startsWith('/legal')) return 'legal'
   if (route.path.startsWith('/checkup')) return 'checkup'
   if (route.path.startsWith('/radar')) return 'radar'
   return 'home'
@@ -99,7 +102,6 @@ function onBurger() {
         {{ item.label }}
       </RouterLink>
     </template>
-    <RouterLink class="start" to="/apply">Начать Чекап</RouterLink>
     </span>
     <button
       type="button"
@@ -154,15 +156,6 @@ button.open {
 button.open {
   background: var(--light-press);
   color: var(--light-ink);
-}
-a.start {
-  margin-left: 8px;
-  background: var(--nav-action);
-  color: var(--nav-action-ink);
-  opacity: 1;
-}
-a.start:hover {
-  opacity: 1;
 }
 @media (max-width: 900px) {
   .desk { display: none; }

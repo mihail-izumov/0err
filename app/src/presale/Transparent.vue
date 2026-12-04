@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import { ArrowUpRight, BadgeCheck, ChevronRight, Cookie, FileLock, FileText, Mail, Receipt, Scale, ShieldCheck } from 'lucide-vue-next'
+import { RouterLink, useRoute } from 'vue-router'
+import { OPERATOR, ROWS, type DocSlug } from './catalog'
+
+defineProps<{ current?: DocSlug }>()
+
+const route = useRoute()
+
+const ICONS = {
+  terms: FileText,
+  confidentiality: FileLock,
+  policy: ShieldCheck,
+  consent: BadgeCheck,
+  offer: Receipt,
+  sla: Scale,
+} as const
+
+function docHref(slug: DocSlug): string {
+  const prefix = route.path.startsWith('/checkups/presale/legal') ? '/checkups/presale/legal' : '/legal'
+  return `${prefix}/${slug}`
+}
+</script>
+
+<template>
+  <section id="transparent" class="lx" aria-labelledby="lx-title">
+    <header class="lx-head">
+      <h2 id="lx-title">Всё прозрачно.</h2>
+      <p>
+        <span>Данные не продаём.</span>
+        <span>Заявки и cookies — без мелкого шрифта.</span>
+      </p>
+    </header>
+    <div class="lx-card">
+      <RouterLink
+        v-for="row in ROWS"
+        :key="row.slug"
+        class="lx-row"
+        :to="docHref(row.slug)"
+        target="_blank"
+        rel="noopener noreferrer"
+        :aria-current="current === row.slug ? 'page' : undefined"
+      >
+        <span class="lx-ico" aria-hidden="true"><component :is="ICONS[row.slug]" :size="20" :stroke-width="1.9" /></span>
+        <span class="lx-txt">
+          <span class="lx-name">{{ row.title }}</span>
+          <span class="lx-sub">{{ row.sub }}</span>
+        </span>
+        <ChevronRight class="lx-go" :size="20" aria-hidden="true" />
+      </RouterLink>
+      <RouterLink class="lx-row" to="/legal/policy#cookies" target="_blank" rel="noopener noreferrer">
+        <span class="lx-ico" aria-hidden="true"><Cookie :size="20" :stroke-width="1.9" /></span>
+        <span class="lx-txt">
+          <span class="lx-name">Cookies и Метрика</span>
+          <span class="lx-sub">Как устроены и как их отключить</span>
+        </span>
+        <span class="lx-pill">Настроить</span>
+      </RouterLink>
+      <a class="lx-row" :href="`mailto:${OPERATOR.email}`" target="_blank" rel="noopener noreferrer">
+        <span class="lx-ico lx-ico--mail" aria-hidden="true"><Mail :size="20" :stroke-width="1.9" /></span>
+        <span class="lx-txt">
+          <span class="lx-name lx-mail">{{ OPERATOR.email }}</span>
+          <span class="lx-sub">Вопросы о данных — ответим за 10 рабочих дней</span>
+        </span>
+        <ArrowUpRight class="lx-go" :size="20" aria-hidden="true" />
+      </a>
+      <dl class="lx-op">
+        <div class="lx-op-who">
+          <dt>Оператор данных</dt>
+          <dd>{{ OPERATOR.name }}</dd>
+        </div>
+        <div><dt>ИНН</dt><dd>{{ OPERATOR.inn }}</dd></div>
+        <div><dt>ОГРНИП</dt><dd>{{ OPERATOR.ogrnip }}</dd></div>
+      </dl>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.lx {
+  scroll-margin-top: 84px;
+  max-width: 560px;
+  margin: 0 auto;
+  color: var(--light-ink);
+}
+.lx-head { text-align: center; margin-bottom: 26px; }
+.lx-head h2 {
+  margin: 0;
+  font-size: clamp(32px, 8vw, 44px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+.lx-head p { margin: 12px auto 0; max-width: 22rem; color: var(--light-muted); font-size: 17px; line-height: 1.45; }
+.lx-head span { display: block; }
+.lx-card {
+  border-radius: 22px;
+  border: 1px solid var(--light-line);
+  background: var(--light-paper);
+  overflow: hidden;
+}
+.lx-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 14px 18px 14px 16px;
+  text-decoration: none;
+  color: inherit;
+  background: transparent;
+}
+.lx-card > * + * { border-top: 1px solid var(--light-line); }
+.lx-row:hover { background: var(--light-plate); }
+.lx-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--light-plate);
+  color: var(--light-ink);
+}
+.lx-ico--mail { background: var(--light-ink); color: var(--light-on-ink); }
+.lx-txt { display: grid; gap: 3px; min-width: 0; }
+.lx-name { font-size: 17px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+.lx-sub { font-size: 14px; line-height: 1.35; color: var(--light-quiet); }
+.lx-go { color: var(--light-quiet); }
+.lx-mail { color: var(--light-ink); }
+.lx-row[aria-current='page'] .lx-name { text-decoration: underline; text-underline-offset: 3px; }
+.lx-pill {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--light-plate);
+  font-size: 14px;
+  font-weight: 600;
+}
+.lx-op {
+  margin: 0;
+  padding: 16px 18px 18px;
+  background: var(--light-plate);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+}
+.lx-op-who { grid-column: 1 / -1; }
+.lx-op dt {
+  margin: 0 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--light-quiet);
+}
+.lx-op dd { margin: 0; font-size: 14px; color: var(--light-muted); font-variant-numeric: tabular-nums; }
+.lx-op-who dd { font-size: 15px; color: var(--light-ink); font-weight: 500; }
+</style>

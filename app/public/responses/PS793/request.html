@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_blank">
+<meta name="robots" content="noindex, nofollow">
+<title>Предпродажный чекап. Запрос № PS-793</title>
+<style>
+@font-face {
+  font-family: "CHC-Inter-Tight";
+  font-style: normal;
+  font-weight: 500;
+  src: url("fonts/inter-tight-500-cyr.woff2") format("woff2");
+  unicode-range: U+0400-04FF, U+0500-052F, U+20BD, U+2116;
+}
+@font-face {
+  font-family: "CHC-Inter-Tight";
+  font-style: normal;
+  font-weight: 500;
+  src: url("fonts/inter-tight-500-lat.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2010-2027, U+2030, U+20AC, U+2122, U+2192, U+2212, U+2248, U+2265;
+}
+@font-face {
+  font-family: "CHC-Inter-Tight";
+  font-style: normal;
+  font-weight: 600;
+  src: url("fonts/inter-tight-600-cyr.woff2") format("woff2");
+  unicode-range: U+0400-04FF, U+0500-052F, U+20BD, U+2116;
+}
+@font-face {
+  font-family: "CHC-Inter-Tight";
+  font-style: normal;
+  font-weight: 600;
+  src: url("fonts/inter-tight-600-lat.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2010-2027, U+2030, U+20AC, U+2122, U+2192, U+2212, U+2248, U+2265;
+}
+@font-face {
+  font-family: "CHC-Inter-Tight";
+  font-style: normal;
+  font-weight: 700;
+  src: url("fonts/inter-tight-700-cyr.woff2") format("woff2");
+  unicode-range: U+0400-04FF, U+0500-052F, U+20BD, U+2116;
+}
+@font-face {
+  font-family: "CHC-Inter-Tight";
+  font-style: normal;
+  font-weight: 700;
+  src: url("fonts/inter-tight-700-lat.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2010-2027, U+2030, U+20AC, U+2122, U+2192, U+2212, U+2248, U+2265;
+}
+
+:root {
+  --field: #ebf1e5;
+  --paper: #ffffff;
+  --ink: #242820;
+  --ink-deep: #141810;
+  --quiet: #7c8576;
+  --muted: #5e6758;
+  --plate: #e3ebda;
+  --line: rgba(36, 40, 32, 0.16);
+  --line-strong: rgba(36, 40, 32, 0.28);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "CHC-Inter-Tight", "Helvetica Neue", sans-serif;
+  font-weight: 500;
+  color: var(--ink);
+  font-size: 8.25pt;
+  line-height: 1.22;
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+@page {
+  size: A4 landscape;
+  margin: 13mm 9mm 22mm 9mm;
+  @top-left {
+    content: "Запрос № PS-793";
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 8pt;
+    color: #5e6758;
+  }
+  @top-center {
+    content: "Суперленд, Самара";
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 8pt;
+    color: #5e6758;
+  }
+  @top-right {
+    content: "Честная цифра";
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 8pt;
+    font-weight: 600;
+    color: #242820;
+  }
+}
+@page :first {
+  @top-left { content: none; }
+  @top-center { content: none; }
+  @top-right { content: none; }
+}
+@media screen {
+  html, body { background: #fff; }
+  body { padding-bottom: 28px; }
+  .sheet {
+    width: 297mm;
+    height: 210mm;
+    margin: 8mm auto 16mm;
+    background: #fff;
+    border: 1px solid rgba(36, 40, 32, 0.18);
+    padding: 13mm 9mm 22mm;
+    overflow: hidden;
+    position: relative;
+  }
+}
+@media print {
+  body { background: white; }
+  .sheet {
+    break-after: page;
+    page-break-after: always;
+    padding: 0;
+    margin: 0;
+    height: auto;
+    overflow: visible;
+  }
+  .sheet:last-child { break-after: auto; page-break-after: auto; }
+}
+
+a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 1.5px; }
+strong { font-weight: 600; }
+h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+h1 { margin: 0.2mm 0 0; font-size: 16pt; font-weight: 600; letter-spacing: -0.035em; line-height: 1.05; }
+h2 { margin: 0 0 1.4mm; font-size: 11pt; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+h3 { margin: 0 0 1mm; font-size: 8.4pt; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--quiet); }
+p { margin: 0 0 1mm; }
+ul, ol { margin: 0; padding-left: 3.6mm; }
+li { margin: 0 0 0.7mm; }
+li:last-child { margin-bottom: 0; }
+
+.sheet-body { display: flex; flex-direction: column; gap: 1.8mm; }
+.mast { display: flex; justify-content: space-between; align-items: baseline; gap: 6mm; padding-bottom: 1.6mm; border-bottom: 1.5px solid var(--ink); }
+.brand { font-weight: 600; font-size: 11pt; letter-spacing: -0.03em; }
+.brand span { margin-left: 2.2mm; font-weight: 500; font-size: 8.4pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--quiet); }
+.mast-side { color: var(--muted); font-size: 8.2pt; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 6mm; }
+.title-main { display: flex; align-items: center; gap: 4mm; min-width: 0; flex-wrap: wrap; }
+.title-row h1 { margin: 0; font-size: 22pt; }
+.req-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  padding: 1.4mm 4mm;
+  font-size: 12pt;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.lockup { display: flex; align-items: center; gap: 4.4mm; flex: none; font-size: 14mm; }
+.lockup-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  text-align: right;
+  font-weight: 500;
+  font-size: 0.5em;
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+}
+.brand-mark { width: 1em; height: 1em; flex: none; color: var(--ink); }
+.legal { margin: 0.6mm 0 0; color: var(--ink); }
+
+.pair { display: grid; gap: 2.6mm; align-items: stretch; }
+.pair.a { grid-template-columns: 1.05fr 0.95fr; }
+.pair.b { grid-template-columns: 0.92fr 1.08fr; }
+.pair.c { grid-template-columns: 1fr 1fr; }
+.block {
+  border: 1px solid var(--line-strong);
+  border-radius: 2mm;
+  padding: 1.8mm 2.4mm 2mm;
+  background: var(--paper);
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.block h2 + p:last-child { margin-bottom: 0; }
+.essence {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.essence-lead {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #242820;
+}
+.essence-rows { display: grid; gap: 8px; }
+.essence-rows div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #e3ebda;
+}
+.essence-rows b {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #242820;
+}
+.essence-rows span {
+  font-size: 14px;
+  line-height: 1.3;
+  color: #242820;
+}
+.essence-next {
+  margin: auto 0 0;
+  padding-top: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #242820;
+}
+.essence-rows div {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 2mm;
+  overflow: hidden;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  font-variant-numeric: tabular-nums;
+}
+th, td { border: none; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); padding: 0.55mm 1.2mm; vertical-align: top; text-align: left; font-weight: 500; }
+tr > *:last-child { border-right: none; }
+tr:last-child > * { border-bottom: none; }
+th { background: var(--field); font-weight: 600; }
+td.lab, th.lab { width: 34mm; background: var(--field); font-weight: 600; }
+th.lab:not(:empty) { background: #c5d0bc; }
+.parties { table-layout: fixed; }
+.parties td.lab { width: 24%; white-space: normal; }
+.parties td:nth-child(2) { width: 30%; }
+.object td.lab, .object th { background: var(--field); }
+.note {
+  margin: 1.6mm 0 0;
+  border: 1px dashed #94A3B8;
+  background: #F8FAFC;
+  padding: 6px 8px;
+  border-radius: 4px;
+  color: var(--ink);
+  font-size: 8pt;
+}
+.ask { break-after: avoid; page-break-after: avoid; }
+.ask h2 { margin: 0 0 1.3mm; font-size: 12.5pt; }
+table.cmp th.lab,
+table.cmp td.lab { background: #F8FAFC; font-weight: 600; }
+table.cmp th.lab { background: #c5d0bc; }
+.block.card { border: 2px solid #14171C; }
+.doc-lead { margin: 0 0 1.2mm; font-size: 10.5pt; font-weight: 600; letter-spacing: -0.02em; }
+
+.badge {
+  display: inline-block;
+  padding: 0 1.3mm;
+  border: 1px solid;
+  border-radius: 1mm;
+  font-size: 7.2pt;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.b-slate { color: #334155; border-color: #64748b; background: #f8fafc; }
+.b-violet { color: #5b21b6; border-color: #7c3aed; background: #f5f3ff; }
+.b-orange { color: #9a3412; border-color: #ea580c; background: #fff7ed; }
+.b-green { color: #166534; border-color: #16a34a; background: #f0fdf4; }
+.b-cyan { color: #155e75; border-color: #0891b2; background: #ecfeff; }
+.b-blue { color: #1e3a8a; border-color: #2563eb; background: #eff6ff; }
+
+.docs { list-style: none; padding: 0; margin: 0; }
+.docs li { margin: 0 0 0.9mm; }
+.docs .k { font-weight: 600; }
+.card { break-inside: avoid; page-break-inside: avoid; }
+.card .artifacts { background: var(--field); border-radius: 1.4mm; padding: 2mm 2.4mm; }
+.lead-in { margin: 0 0 1.6mm; }
+
+.sign { break-inside: avoid; page-break-inside: avoid; }
+.sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 1mm; }
+.who { margin: 0; font-size: 10pt; font-weight: 600; letter-spacing: -0.02em; }
+.who small { display: block; margin-top: 0.3mm; font-size: 8.2pt; font-weight: 500; color: var(--muted); }
+.sign-line { display: flex; align-items: flex-end; gap: 3mm; margin-top: 1.8mm; color: var(--quiet); font-size: 8pt; }
+.sign-line span { width: 16mm; flex: none; }
+.sign-line i { flex: 1; border-bottom: 1px solid var(--ink); height: 3.2mm; font-style: normal; }
+
+.scope-title {
+  margin: 2mm 0 5mm;
+  text-align: center;
+  font-size: 22pt;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.scope-row {
+  display: flex;
+  align-items: center;
+  gap: 6mm;
+  padding: 3.4mm 1mm;
+  border-bottom: 1px solid var(--line);
+}
+.scope-row:last-child { border-bottom: none; }
+.scope-extra {
+  display: flex;
+  align-items: center;
+  gap: 6mm;
+  margin-top: 5mm;
+  padding-top: 4mm;
+  border-top: 1.5px solid var(--ink);
+}
+.scope-extra h3 { margin: 0 0 0.8mm; font-size: 13pt; font-weight: 600; letter-spacing: -0.02em; text-transform: none; color: var(--ink); }
+.scope-extra p { margin: 0; color: var(--muted); font-size: 9.5pt; line-height: 1.3; }
+.scope-row h3 { margin: 0 0 0.8mm; font-size: 13pt; font-weight: 600; letter-spacing: -0.02em; text-transform: none; color: var(--ink); }
+.scope-row p { margin: 0; color: var(--muted); font-size: 9.5pt; line-height: 1.3; }
+.scope-btn {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 9mm;
+  padding: 0 5.5mm;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--field);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 10pt;
+  white-space: nowrap;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+th, td, .block, .pair, .card { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+
+@media screen and (max-width: 860px) {
+  html, body { overflow-x: hidden; max-width: 100%; background: #fff; }
+  body { font-size: 13.5px; line-height: 1.32; }
+  .sheet {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 18px 14px 22px;
+    overflow: visible;
+    border: none;
+    border-bottom: 1px solid rgba(36, 40, 32, 0.18);
+  }
+  .sheet-body, .pair, .block, article, .wide, .title-row { min-width: 0; max-width: 100%; }
+  .title-row { align-items: flex-start; flex-wrap: wrap; }
+  .lockup { font-size: 48px; }
+  .pair.c, .sign-grid { grid-template-columns: minmax(0, 1fr); }
+  .pair.a, .pair.b { display: contents; }
+  .sheet-body > .wide { order: 1; }
+  .pair.b > article:last-child { order: 2; }
+  .pair.a > article:first-child { order: 3; }
+  .pair.a > article:last-child { order: 4; }
+  .pair.b > article:first-child { order: 5; }
+  h1 { font-size: 32px; }
+  .ask h2 { font-size: 22px; }
+  .sheet-body { gap: 18px; }
+  .scope-extra { flex-wrap: wrap; align-items: flex-start; }
+  .scope-extra .scope-btn { margin-left: 0; }
+  .wide {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    border: none;
+    background: #fff;
+    padding-bottom: 18px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(36, 40, 32, 0.4) #fff;
+  }
+  .wide::-webkit-scrollbar { height: 10px; }
+  .wide::-webkit-scrollbar-track { background: transparent; }
+  .wide::-webkit-scrollbar-thumb {
+    background: rgba(36, 40, 32, 0.4);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .wide table {
+    width: max-content;
+    min-width: 100%;
+    table-layout: auto;
+    border: 1px solid var(--line-strong);
+    border-left: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .wide th, .wide td { min-width: 28vw; max-width: 52vw; }
+  .wide thead th:not(:first-child),
+  .wide tbody td:not(:first-child) {
+    position: relative;
+    z-index: 0;
+  }
+  .wide tbody td:not(:first-child) { background-color: #fff; }
+  .wide th.lab, .wide td.lab, .parties td.lab, .wide thead th:first-child, .wide tbody td:first-child {
+    width: auto;
+    min-width: 24vw;
+    max-width: 34vw;
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    border-left: 1px solid var(--line-strong);
+    background-color: #fff;
+  }
+  .wide thead th:first-child,
+  .wide th.lab { background-color: var(--field); }
+  .wide thead th:first-child { z-index: 4; }
+  .wide tbody td:first-child:not(.lab) { background-color: #fff; }
+}
+@media screen {
+  .lockup { display: none; }
+  .sheet:first-of-type { height: auto; }
+  .sheet:first-of-type .title-row { display: none; }
+}
+.sheet-outcomes { height: auto; }
+  .sheet-outcomes .sheet-body { height: 100%; }
+  .outcomes {
+    display: grid;
+    grid-template-columns: minmax(0, 62%) minmax(0, 38%);
+    gap: 24px;
+    align-items: stretch;
+    height: 100%;
+  }
+  .outcomes-lead {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .outcomes-lead h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    text-transform: none;
+    color: #242820;
+  }
+  .outcomes-lead > p {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #5e6758;
+  }
+  .take {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 16px;
+  }
+  .take article {
+    flex: 1;
+    padding: 22px 16px;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    background: #fff;
+  }
+  .take h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: #242820;
+  }
+  .take .doc {
+    display: inline-block;
+    margin: 0 0 8px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #e3ebda;
+    color: #242820;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .take p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #242820;
+  }
+  .scope-board {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 14px 12px 10px;
+    border-radius: 16px;
+    background: #e3ebda;
+  }
+  .scope-board .scope-title {
+    margin: 0 0 4px;
+    font-size: 20px;
+    text-align: left;
+  }
+  .scope-board .scope-note {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #5e6758;
+  }
+  .scope-board .scope-row,
+  .scope-board .scope-extra {
+    gap: 10px;
+    margin: 0 0 6px;
+    padding: 8px 10px;
+    border: none;
+  }
+  .scope-board .scope-row {
+    flex: 1;
+    min-height: 64px;
+    border-radius: 12px;
+    background: #fff;
+  }
+  .scope-board .scope-row h3,
+  .scope-board .scope-extra h3 {
+    margin: 0 0 2px;
+    font-size: 14px;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: #242820;
+  }
+  .scope-board .scope-row p,
+  .scope-board .scope-extra p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .scope-board .scope-btn {
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .scope-board .scope-extra {
+    flex: none;
+    margin-top: auto;
+    border-radius: 12px;
+    background: #242820;
+    color: #ebf1e5;
+  }
+  .scope-board .scope-extra h3 { color: #ebf1e5; }
+  .scope-board .scope-extra p { color: rgba(235, 241, 229, 0.72); }
+.scope-board .scope-extra .scope-btn {
+  background: #ebf1e5;
+  color: #242820;
+}
+.scope-board,
+.scope-board .scope-row,
+.scope-board .scope-extra,
+.take .doc,
+.take article {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+@media screen and (max-width: 860px) {
+  .outcomes { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+<body>
+
+<section class="sheet">
+  <div class="sheet-body">
+    <header class="title-row">
+      <div class="title-main">
+        <h1>Предпродажный чекап</h1>
+        <span class="req-badge">Запрос № PS-793</span>
+      </div>
+      <div class="lockup">
+        <span class="lockup-name"><span>честная</span><span>цифра</span></span>
+      <svg class="brand-mark" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g fill="currentColor">
+          <rect x="2" y="2" width="92" height="4" rx="1"/>
+          <rect x="2" y="90" width="92" height="4" rx="1"/>
+          <rect x="2" y="10" width="14" height="4" rx="1"/>
+          <rect x="32" y="10" width="32" height="4" rx="1"/>
+          <rect x="80" y="10" width="14" height="4" rx="1"/>
+          <rect x="2" y="18" width="30" height="4" rx="1"/>
+          <rect x="48" y="18" width="16" height="4" rx="1"/>
+          <rect x="80" y="18" width="14" height="4" rx="1"/>
+          <rect x="2" y="26" width="14" height="4" rx="1"/>
+          <rect x="48" y="26" width="16" height="4" rx="1"/>
+          <rect x="80" y="26" width="14" height="4" rx="1"/>
+          <rect x="2" y="34" width="46" height="4" rx="1"/>
+          <rect x="80" y="34" width="14" height="4" rx="1"/>
+          <rect x="2" y="42" width="14" height="4" rx="1"/>
+          <rect x="32" y="42" width="16" height="4" rx="1"/>
+          <rect x="64" y="42" width="30" height="4" rx="1"/>
+          <rect x="2" y="50" width="30" height="4" rx="1"/>
+          <rect x="64" y="50" width="30" height="4" rx="1"/>
+          <rect x="2" y="58" width="46" height="4" rx="1"/>
+          <rect x="64" y="58" width="30" height="4" rx="1"/>
+          <rect x="2" y="66" width="14" height="4" rx="1"/>
+          <rect x="32" y="66" width="16" height="4" rx="1"/>
+          <rect x="80" y="66" width="14" height="4" rx="1"/>
+          <rect x="2" y="74" width="30" height="4" rx="1"/>
+          <rect x="48" y="74" width="46" height="4" rx="1"/>
+          <rect x="2" y="82" width="14" height="4" rx="1"/>
+          <rect x="48" y="82" width="46" height="4" rx="1"/>
+        </g>
+      </svg>
+      </div>
+    </header>
+
+    <div class="wide"><table class="object">
+      <thead>
+        <tr>
+          <th>Формат</th>
+          <th>Город</th>
+          <th>Локация</th>
+          <th>Помещение</th>
+          <th>Ориентир цены</th>
+          <th>Состав пакета</th>
+          <th>Запуск</th>
+          <th>Фото и план</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Активити-парк</td>
+          <td>Самара</td>
+          <td>ТРЦ, Космопорт, 3 эт.</td>
+          <td>2412 кв.м., аренда</td>
+          <td>≈75 млн руб.</td>
+          <td><span class="badge b-slate">НЕТ ПАКЕТА</span></td>
+          <td>2018, реновация 2025</td>
+          <td><a href="https://disk.yandex.ru/d/abLN0auwKcXBsA">Ссылка</a></td>
+        </tr>
+      </tbody>
+    </table></div>
+
+    <div class="pair a">
+      <article class="block essence">
+        <h2>Суть и результат чекапа</h2>
+        <p class="essence-lead">Поможем принять выгодное решение по парку за 30 рабочих дней — на основе твердых цифр, а не догадок.</p>
+        <div class="essence-rows">
+          <div>
+            <b>≈1,5 млн ₽</b>
+            <span>Подтвердим реальную прибыль и найдем риски до торга</span>
+          </div>
+          <div>
+            <b>≈75 млн ₽</b>
+            <span>Сравним в деньгах: продать сейчас, усилить или держать</span>
+          </div>
+          <div>
+            <b>3 цены</b>
+            <span>Рассчитаем вилку сделки и аргументы против скидок</span>
+          </div>
+        </div>
+        <p class="essence-next">Состав 3 итоговых документов и чек-лист проверки по 5 блокам → на Стр. 2</p>
+      </article>
+      <article class="block">
+        <h2>Входящие данные (база для расчетов)</h2>
+        <div class="wide"><table>
+          <thead>
+            <tr><th></th><th>Детали</th><th>Статус</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="lab">Ком. услуги</td>
+              <td>≈200 000 руб./мес.</td>
+              <td><span class="badge b-blue">ПРОВЕРИТЬ</span></td>
+            </tr>
+            <tr>
+              <td class="lab">Чистая прибыль</td>
+              <td>≈1,5 млн руб./мес. (сред. 2026)</td>
+              <td><span class="badge b-blue">ПРОВЕРИТЬ</span></td>
+            </tr>
+            <tr>
+              <td class="lab">Аренда до 2028</td>
+              <td>1,55 млн руб./мес. (с НДС) / 15,86% от ТО (что больше); с правом пролонгации; Со слов: ТРЦ не против сменить собственника, если профиль использования помещения сохраняется (требует подтверждения)</td>
+              <td><span class="badge b-blue">ПРОВЕРИТЬ</span></td>
+            </tr>
+          </tbody>
+        </table></div>
+      </article>
+    </div>
+
+    <div class="pair b">
+      <article class="block">
+        <h2>Этапы и сборы</h2>
+        <div class="wide"><table>
+          <thead>
+            <tr><th></th><th>Старт</th><th>Доставка</th><th>Сроки</th><th>Сборы</th><th>Условия</th><th>НДС</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="lab">Обработка запроса</td>
+              <td>18.11.2026</td>
+              <td>02.12.2026</td>
+              <td>—</td>
+              <td><span class="badge b-violet">10 тыс. руб.</span></td>
+              <td>Оплата, 3 дня без движения</td>
+              <td>нет</td>
+            </tr>
+            <tr>
+              <td class="lab">Организационная сессия</td>
+              <td>07.12.2026</td>
+              <td>—</td>
+              <td><span class="badge b-violet">60 мин.</span></td>
+              <td><span class="badge b-violet">15 тыс. руб.</span></td>
+              <td>Оплата, 3 дня без движения</td>
+              <td>нет</td>
+            </tr>
+            <tr>
+              <td class="lab">Чекап</td>
+              <td>≈10.12.2026</td>
+              <td>≈01.02.2027</td>
+              <td><span class="badge b-violet">30 раб/дн</span></td>
+              <td><span class="badge b-violet">≈350 тыс. руб.</span></td>
+              <td>100% предоплата</td>
+              <td>нет</td>
+            </tr>
+          </tbody>
+        </table></div>
+        <p class="note">Сборы 10 тыс. и 15 тыс. руб. зачитываются в сумму Основного чекапа, если он оплачен в течение 3 рабочих дней после согласования этой Заявки.</p>
+      </article>
+      <article class="block">
+        <h2>Стороны</h2>
+        <div class="wide"><table class="parties">
+          <tbody>
+            <tr>
+              <td class="lab">Заказчик</td>
+              <td>Суперленд</td>
+              <td><span class="badge b-slate">+ СТОРОНУ</span></td>
+              <td><span class="badge b-slate">+ РЕКВИЗИТЫ</span></td>
+            </tr>
+            <tr>
+              <td class="lab">Заказчик, представитель</td>
+              <td>Олег Ендовицкий</td>
+              <td>+7(911)591-77-71 (MAX)</td>
+              <td><span class="badge b-slate">+ EMAIL</span></td>
+            </tr>
+            <tr>
+              <td class="lab">Исполнитель</td>
+              <td><a href="https://0err.ru">Честная цифра</a></td>
+              <td>ИП Моторин Павел Анатольевич</td>
+              <td>ИНН 772448908064</td>
+            </tr>
+            <tr>
+              <td class="lab">Исполнитель, представитель</td>
+              <td>Михаил Изюмов</td>
+              <td>+7(987)442-09-47 (Telegram, MAX)</td>
+              <td><a href="mailto:mikhail@gderost.ru">mikhail@gderost.ru</a></td>
+            </tr>
+            <tr>
+              <td class="lab">Технологии</td>
+              <td><a href="https://runscale.ru">Ранскеил</a></td>
+              <td>ИП Моторин Павел Анатольевич</td>
+              <td>ИНН 772448908064</td>
+            </tr>
+            <tr>
+              <td class="lab">Агентское соглашение</td>
+              <td>Нет</td>
+              <td>—</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sheet sheet-outcomes">
+  <div class="sheet-body">
+    <div class="outcomes">
+      <div class="outcomes-lead">
+        <h2>Что вы заберете через 30 рабочих дней</h2>
+        <p>Ответим на 3 главных вопроса собственника и передадим 3 готовых документа + архив всех расчетов.</p>
+        <div class="take">
+          <article>
+            <h3>1. Готов ли бизнес к продаже?</h3>
+            <span class="doc">Документ: «Карта рисков и готовности к сделке»</span>
+            <p>Подтвердим реальную чистую прибыль (проверим ваши <strong>≈1,5 млн ₽/мес.</strong>). Найдем «узкие места» (включая условия аренды ТРЦ до 2028 г.), которые могут сорвать сделку, и оценим, сможет ли парк работать без вашего участия.</p>
+          </article>
+          <article>
+            <h3>2. Продавать сейчас или растить?</h3>
+            <span class="doc">Документ: «Светофор для бизнеса» (финмодель на 2027 г.)</span>
+            <p>Покажем в деньгах, что выгоднее: продать актив сейчас (ориентир <strong>≈75 млн ₽</strong>), усилить его до <strong>&gt;3 млн ₽/мес.</strong> или оставить как есть и забирать дивиденды. Посчитаем затраты и срок окупаемости роста.</p>
+          </article>
+          <article>
+            <h3>3. По какой цене продавать и как торговаться?</h3>
+            <span class="doc">Документ: «Паспорт цены и аргументов для торга»</span>
+            <p>Рассчитаем 3 точные цифры для переговоров: цену запроса, защищаемую цену и минимум, ниже которого нельзя опускаться. Соберем список вычетов (долги, авансы, вложения) и аргументы против скидок покупателя.</p>
+          </article>
+        </div>
+      </div>
+      <div class="scope-board">
+        <h2 class="scope-title">Что проверяем</h2>
+        <p class="scope-note">Нажмите «Открыть», чтобы посмотреть полный чек-лист проверки по каждому направлению.</p>
+        <article class="scope-row">
+          <div>
+            <h3>Финансы</h3>
+            <p>Подтвердить реальную прибыльность бизнеса и обосновать его цену</p>
+          </div>
+          <a class="scope-btn" data-scope="finance" href="/checkups/presale/scope#finance">Открыть</a>
+        </article>
+        <article class="scope-row">
+          <div>
+            <h3>Юридическая чистота</h3>
+            <p>Проверить, что собственник вправе передать бизнес и сделку не оспорят</p>
+          </div>
+          <a class="scope-btn" data-scope="legal" href="/checkups/presale/scope#legal">Открыть</a>
+        </article>
+        <article class="scope-row">
+          <div>
+            <h3>Команда и HR-процессы</h3>
+            <p>Показать, что найм, обучение и контроль персонала работают без собственника</p>
+          </div>
+          <a class="scope-btn" data-scope="hr" href="/checkups/presale/scope#hr">Открыть</a>
+        </article>
+        <article class="scope-row">
+          <div>
+            <h3>Маркетинг и продажи</h3>
+            <p>Показать, что выручка устойчива и не держится на личных связях</p>
+          </div>
+          <a class="scope-btn" data-scope="marketing" href="/checkups/presale/scope#marketing">Открыть</a>
+        </article>
+        <article class="scope-row">
+          <div>
+            <h3>Операции и безопасность</h3>
+            <p>Показать, что бизнес устойчив и работает без текущего владельца</p>
+          </div>
+          <a class="scope-btn" data-scope="ops" href="/checkups/presale/scope#ops">Открыть</a>
+        </article>
+        <article class="scope-extra">
+          <div>
+            <h3>Список 1-го дня (без хаоса)</h3>
+            <p>Готовый чек-лист первичных данных: выгружаете по списку в день оплаты — сразу стартуем.</p>
+          </div>
+          <a class="scope-btn" href="/responses/PS793/info">Список</a>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet">
+  <div class="sheet-body">
+    <article>
+      <h2>Запуск чекапа</h2>
+      <div class="wide"><table>
+        <thead>
+          <tr><th></th><th>Заказчик</th><th>Исполнитель</th><th>Сроки</th><th><a href="https://0err.ru/legal/sla">Регламент</a></th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="lab">Заявка на чекап</td>
+            <td><span class="badge b-orange">СОГЛАСОВАТЬ</span></td>
+            <td><span class="badge b-green">ГОТОВО</span></td>
+            <td>03.12.2026</td>
+            <td><a href="https://0err.ru/legal/sla#request">Заявка на чекап</a></td>
+          </tr>
+          <tr>
+            <td class="lab">Договор</td>
+            <td><span class="badge b-green">ОФЕРТА</span></td>
+            <td><span class="badge b-green">ОФЕРТА</span></td>
+            <td>—</td>
+            <td><a href="https://0err.ru/legal/offer">Публичная оферта</a></td>
+          </tr>
+          <tr>
+            <td class="lab">Оплата</td>
+            <td><span class="badge b-orange">ОПЛАТИТЬ</span></td>
+            <td><span class="badge b-orange">СЧЕТ</span></td>
+            <td><span class="badge b-slate">УТОЧНИТЬ</span></td>
+            <td><a href="https://0err.ru/legal/sla#payment">Порядок оплаты и сборов</a></td>
+          </tr>
+          <tr>
+            <td class="lab">Старт чекапа</td>
+            <td><span class="badge b-orange">СОГЛАСОВАТЬ</span></td>
+            <td><span class="badge b-cyan">ЖДЕМ</span></td>
+            <td>≈10.12.2026</td>
+            <td><a href="https://0err.ru/legal/sla#start-checkup">Старт чекапа</a></td>
+          </tr>
+          <tr>
+            <td class="lab">Результаты, доставка</td>
+            <td>—</td>
+            <td>—</td>
+            <td>≈01.02.2027</td>
+            <td><a href="https://0err.ru/legal/sla#delivery">Доставка результатов чекапа</a></td>
+          </tr>
+          <tr>
+            <td class="lab">Результаты, согласование</td>
+            <td>—</td>
+            <td>—</td>
+            <td>≈05.02.2027</td>
+            <td><a href="https://0err.ru/legal/sla#acceptance">Приемка результатов чекапа</a></td>
+          </tr>
+        </tbody>
+      </table></div>
+    </article>
+
+    <article>
+      <header class="ask">
+        <h2>Запрос 1. Диагностика готовности к продаже</h2>
+      </header>
+      <div class="wide"><table>
+        <thead>
+          <tr>
+            <th class="lab"></th>
+            <th><a href="https://0err.ru/checkups/presale/scope#finance">Финансы</a></th>
+            <th><a href="https://0err.ru/checkups/presale/scope#legal">Юридическая чистота</a></th>
+            <th><a href="https://0err.ru/checkups/presale/scope#hr">Команда и HR-процессы</a></th>
+            <th><a href="https://0err.ru/checkups/presale/scope#marketing">Маркетинг и продажи</a></th>
+            <th><a href="https://0err.ru/checkups/presale/scope#ops">Операции и безопасность</a></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="lab">Цель</td>
+            <td><em>Подтвердить</em> реальную прибыльность бизнеса и обосновать его цену.</td>
+            <td><em>Убедиться,</em> что бизнес можно законно купить и у него нет «скелетов в шкафу».</td>
+            <td><em>Показать</em>, что найм, обучение и контроль персонала работают без собственника.</td>
+            <td><em>Доказать</em>, что выручка стабильна, не держится на случайностях и личных связях, и после смены владельца есть куда расти.</td>
+            <td><em>Показать</em> покупателю, что бизнес устойчив и сможет работать без текущего владельца.</td>
+          </tr>
+          <tr>
+            <td class="lab">Предмет</td>
+            <td>
+              <ol>
+                <li>Прибыльность и структура выручки</li>
+                <li>Обязательства и оборотный капитал</li>
+                <li>Активы и будущие вложения</li>
+                <li>Денежные потоки</li>
+              </ol>
+            </td>
+            <td>
+              <ol>
+                <li>Корпоративная структура и история владения</li>
+                <li>Права на материальные и нематериальные активы</li>
+                <li>Анализ договорной базы</li>
+                <li>Трудовые отношения и кадры</li>
+                <li>Судебные споры и претензии госорганов</li>
+              </ol>
+            </td>
+            <td>
+              <ol>
+                <li>Стандарты работы</li>
+                <li>Найм, адаптация и допуск</li>
+                <li>Мотивация и контроль качества</li>
+                <li>Численность и фонд оплаты труда</li>
+              </ol>
+            </td>
+            <td>
+              <ol>
+                <li>Клиентская база</li>
+                <li>Каналы привлечения</li>
+                <li>Система продаж</li>
+                <li>Рынок и конкуренты</li>
+              </ol>
+            </td>
+            <td>
+              <ol>
+                <li>Состояние активов и непрерывность работы</li>
+                <li>Операционные стандарты и процессы</li>
+                <li>Организационная структура и команда</li>
+                <li>Учётные системы и данные</li>
+              </ol>
+            </td>
+          </tr>
+        </tbody>
+      </table></div>
+    </article>
+
+    <article class="block card">
+      <p class="doc-lead">Итоговый документ: Карта рисков и готовности к сделке</p>
+      <h2>Результат по Запросу 1</h2>
+      <div class="pair c">
+        <div>
+          <p>Комплексный предпродажный анализ бизнеса по 5 ключевым направлениям (финансы, юридическая чистота, HR, маркетинг, операции) глазами требовательного покупателя.</p>
+          <p><strong>Формат передачи:</strong> структурированный архив рабочих таблиц, проверенных документов и расшифровок + <strong>1 сводный документ («Карта рисков и готовности к сделке»)</strong>, в котором зафиксированы:</p>
+        </div>
+        <div class="artifacts">
+          <ul>
+            <li><strong>Подтвержденная база:</strong> реальная чистая прибыль (проверка показателя ≈1,5 млн руб./мес.), структура выручки и состояние активов.</li>
+            <li><strong>Реестр «узких мест» и рисков:</strong> юридические, арендные (условия договора с ТРЦ до 2028 г.) и операционные факторы, за которые покупатель потребует дисконт или откажется от сделки.</li>
+            <li><strong>Индекс автономности:</strong> показатель того, насколько бизнес способен работать без ежедневного участия текущего собственника.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="sheet">
+  <div class="sheet-body">
+    <article>
+      <header class="ask">
+        <h2>Запрос 2. Сравнить варианты: держать, усилить или продать бизнес</h2>
+      </header>
+      <div class="wide"><table class="cmp">
+        <thead>
+          <tr>
+            <th class="lab">Критерий сравнения</th>
+            <th>Вариант 1: Держать (как есть)</th>
+            <th>Вариант 2: Усилить и растить</th>
+            <th>Вариант 3: Продать сейчас</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="lab">Финансовый прогноз (2027 г.)</td>
+            <td>Динамика выручки и прибыли без изменений, с учетом естественного тренда рынка и износа парка.</td>
+            <td>Сценарий «после усиления»: прогноз выручки и денег. <strong>Проверка гипотезы:</strong> реально ли выйти на чистую прибыль <strong>&gt; 3 млн руб./мес.</strong> в среднем за 2027 г. (под запрос инвестора).</td>
+            <td>Фиксация текущей прибыли (база ≈1,5 млн руб./мес.) как основы для расчета ориентировочной стоимости здесь и сейчас.</td>
+          </tr>
+          <tr>
+            <td class="lab">План действий и драйверы</td>
+            <td>Поддержание текущих процессов.</td>
+            <td>Помесячный мастерплан на год: <strong>Точки роста:</strong> бизнес-модель, локация, рынок, трафик, средний чек; <strong>Работа над ошибками:</strong> закрытие нарушений, узких мест в продажах и «дыр» в процессах; <strong>Автономность:</strong> снятие решений с собственника.</td>
+            <td>Что нужно сделать для оформления сделки и устранения критичных стоп-факторов перед выходом на рынок.</td>
+          </tr>
+          <tr>
+            <td class="lab">Ресурсы и инвестиции</td>
+            <td>Без дополнительных вложений (только текущие расходы).</td>
+            <td>План вложений на год: сколько денег, времени и команды нужно дополнительно для запуска роста.</td>
+            <td>Затраты времени и ресурсов на предпродажную подготовку и сопровождение сделки.</td>
+          </tr>
+          <tr>
+            <td class="lab">Расчет стоимости и выгода</td>
+            <td>Сколько бизнес принесет дивидендами за год.</td>
+            <td>Сколько бизнес будет стоить через 1 год после внедрения изменений.</td>
+            <td><strong>По какой цене продавать сейчас</strong> (ориентир ≈75 млн руб.) и <strong>критерии выгоды</strong> для сторон (например, возврат инвестиций покупателя за 24 мес.).</td>
+          </tr>
+          <tr>
+            <td class="lab">Гарантии, риски, упаковка</td>
+            <td>Риск стагнации или падения прибыли из-за конкурентов и устаревания оборудования.</td>
+            <td><strong>Гарантии роста:</strong> за счет чего результат достижим и какие есть риски неокупаемости вложений. <strong>Упаковка для себя:</strong> четкий план роста и понимание, зачем держать актив.</td>
+            <td><strong>Упаковка для рынка:</strong> привлекательность бизнеса + поддержка в росте для нового владельца, обоснование цены через найденные слабые места.</td>
+          </tr>
+          <tr>
+            <td class="lab">Критерии принятия решения</td>
+            <td>Когда выгоднее оставить всё как есть (например, затраты на рост не окупаются, а рынок не дает нужную цену).</td>
+            <td>Когда выгоднее вложиться в рост (гипотеза &gt; 3 млн/мес. подтверждена, понятны ресурсы и гарантии).</td>
+            <td>Когда выгоднее продать сейчас (текущая цена перекрывает риски и горизонт ожидания роста).</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </article>
+
+    <article class="block card">
+      <p class="doc-lead">Итоговый документ: Светофор для бизнеса</p>
+      <h2>Результат по Запросу 2</h2>
+      <div class="pair c">
+        <div>
+          <p>Сравнительная финансовая модель по трем сценариям (держать / усилить / продать) с проверкой гипотезы роста прибыли до &gt; 3 млн руб./мес. и ответом на вопрос, какая стратегия принесет собственнику максимум денег.</p>
+          <p><strong>Формат передачи:</strong> структурированный архив со всеми расчетами и исходниками + <strong>1 сводная таблица решений («Светофор для бизнеса»)</strong>, в которой оцифрованы четкие критерии выбора:</p>
+        </div>
+        <div class="artifacts">
+          <ul>
+            <li><strong>«ПРОДАТЬ СЕЙЧАС», если:</strong> текущая рыночная цена (ориентир ≈75 млн руб.) выше или равна будущей ориентировочной стоимости бизнеса через год с учетом всех вложений, а риски не зависят от вас (например, жесткие условия аренды ТРЦ) или требуют слишком много вашего личного времени.</li>
+            <li><strong>«УСИЛИТЬ И РАСТИТЬ», если:</strong> финансовая модель подтверждает реальный выход на чистую прибыль <strong>&gt; 3 млн руб./мес.</strong> в 2027 г., понятен источник этого роста, требуемые инвестиции окупаются менее чем за 12 месяцев, а управление можно снять с собственника.</li>
+            <li><strong>«ДЕРЖАТЬ КАК ЕСТЬ», если:</strong> текущая цена продажи на рынке невыгодна, а вложения в рост не дают кратного скачка прибыли — выгоднее продолжать забирать текущий кэш-флоу (≈1,5 млн руб./мес.) в виде дивидендов.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="sheet">
+  <div class="sheet-body">
+    <article>
+      <header class="ask">
+        <h2>Запрос 3. Пакет купля/продажа (обоснование цены и упаковка)</h2>
+      </header>
+      <div class="wide"><table class="cmp">
+        <thead>
+          <tr>
+            <th class="lab">Критерий</th>
+            <th>Позиция Продавца (Ваша защита)</th>
+            <th>Позиция Покупателя (Аргументы для торга)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="lab">Расчет справедливой цены</td>
+            <td>Определение нормализованной прибыли. Расчет вилки цены: <strong>«Запрос / Защищаемая цена / Ниже не отдавать»</strong> на основе мультипликаторов и аналогов сделок.</td>
+            <td>Расчет срока окупаемости (возврата денег) и цены отказа от сделки. Анализ того, что покупатель переделает сам и за что не готов платить.</td>
+          </tr>
+          <tr>
+            <td class="lab">Вычеты и корректировки</td>
+            <td>Список обоснованных вычетов из цены: долги, авансы, товарные запасы, обязательные вложения на год, анализ юр. рисков и скидка за зависимость от собственника.</td>
+            <td>Проверка рисков после смены владельца: не разорвет ли ТРЦ договор аренды (в т.ч. условие 1,55 млн или 15,86% от ТО), не встанет ли работа без вас, сколько вложить в первый год.</td>
+          </tr>
+          <tr>
+            <td class="lab">Упаковка актива</td>
+            <td>План роста (как аргумент ценности) и понимание, почему вы продаете.</td>
+            <td>Полный инвест-пакет: прозрачные цифры, выявленные слабые места и готовое обоснование цены.</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </article>
+
+    <article class="block card">
+      <p class="doc-lead">Итоговый документ: Паспорт цены и аргументов для торга</p>
+      <h2>Результат по Запросу 3</h2>
+      <div class="pair c">
+        <div>
+          <p>Оцифрованное обоснование ориентировочной стоимости бизнеса с учетом позиций обеих сторон сделки и готовности актива к передаче новому владельцу.</p>
+          <p><strong>Формат передачи:</strong> архив с расчетами нормализованной прибыли, анализом вычетов (долги, авансы, запасы, обязательные вложения) и чек-листом предпродажной подготовки + <strong>1 сводный документ («Паспорт цены и аргументов для торга»)</strong>, который включает:</p>
+        </div>
+        <div class="artifacts">
+          <ul>
+            <li><strong>Вилку справедливой цены:</strong> три четкие цифры для переговоров — <em>Цена запроса / Защищаемая цена / Минимальная цена («ниже не отдавать»)</em> на базе мультипликаторов и аналогов сделок.</li>
+            <li><strong>Карту защиты от дисконта:</strong> готовые контраргументы на попытки покупателя сбить цену из-за выявленных рисков, вычетов или срока окупаемости (например, возврат инвестиций за 24 месяца).</li>
+            <li><strong>Дорожную карту упаковки:</strong> пошаговый список документов и действий, которые нужно закрыть перед показом бизнеса инвестору, чтобы сделка прошла быстро и по максимальной цене.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article>
+      <h2>Что дальше</h2>
+      <p class="lead-in"><em>Вне зависимости от выбранной стратегии работы по чекапу принимаются заказчиком в полном объеме после передачи трех итоговых документов.</em></p>
+      <p class="lead-in"><strong>По результатам чекапа собственник выбирает один из трех сценариев:</strong></p>
+      <div class="wide"><table>
+        <thead>
+          <tr>
+            <th class="lab">Сценарий</th>
+            <th>Оставить без движения (Держать)</th>
+            <th>Усилить и растить</th>
+            <th>Продажа бизнеса</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="lab">Формат работы</td>
+            <td>Продолжение текущей операционной деятельности без привлечения исполнителя.</td>
+            <td>Внедрение плана роста: самостоятельно силами команды или с сопровождением исполнителя.</td>
+            <td>Выход на сделку по подготовленному пакету с фиксацией сроков и условий для покупателя.</td>
+          </tr>
+          <tr>
+            <td class="lab">Следующий шаг</td>
+            <td>Обсуждение предпродажного анализа (чекапа) других активов собственника.</td>
+            <td>Согласование целевых планов (по выручке, прибыли, ресурсам) и условий сопровождения.</td>
+            <td>Согласование и подписание агентского договора на сопровождение продажи.</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </article>
+
+    <article class="block sign">
+      <h2>Согласование</h2>
+      <div class="sign-grid">
+        <div>
+          <p class="who">Заказчик <small>Суперленд — Олег Ендовицкий</small></p>
+          <p class="sign-line"><span>Дата</span><i></i></p>
+          <p class="sign-line"><span>Подпись</span><i></i></p>
+        </div>
+        <div>
+          <p class="who">Исполнитель <small>ИП Моторин Павел Анатольевич, ИНН 772448908064</small></p>
+          <p class="sign-line"><span>Дата</span><i></i></p>
+          <p class="sign-line"><span>Подпись</span><i></i></p>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<script>
+for (const a of document.links) {
+  const href = a.getAttribute('href') || ''
+  if (a.dataset.scope) {
+    a.addEventListener('click', (event) => {
+      event.preventDefault()
+      parent.postMessage({ type: '0err-scope', id: a.dataset.scope }, location.origin)
+    })
+    continue
+  }
+  if (href.startsWith('/responses/')) {
+    a.target = '_top'
+    continue
+  }
+  a.target = '_blank'
+  a.relList.add('noopener', 'noreferrer')
+}
+</script>
+</body>
+</html>

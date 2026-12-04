@@ -5,8 +5,14 @@ import { router } from '../router'
 import { checkupNav, prepEntry } from '../content/pages'
 import BrandLockup from './BrandLockup.vue'
 import NavSwitch from './NavSwitch.vue'
+import SiteFooter from './SiteFooter.vue'
 
 const route = useRoute()
+const light = computed(() => route.path === '/' || route.path.startsWith('/checkups/presale') || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
+const presaleNav = computed(() => route.path.startsWith('/checkups/presale'))
+const responseNav = computed(() => route.path.startsWith('/responses/'))
+const responseCode = computed(() => route.path.split('/')[2] ?? '')
+const responseDoc = computed(() => route.path.split('/')[3] ?? '')
 const stuck = ref(false)
 const open = ref(false)
 const lit = ref(false)
@@ -18,17 +24,10 @@ const top = ref(0)
 const fly = ref<HTMLElement | null>(null)
 const cards = [
   {
-    title: 'Обзор',
+    title: 'Предпродажный чекап',
     links: [
-      { text: 'Подробнее', to: '/checkup/overview' },
-      { text: 'Заявка', to: '/apply' },
-    ],
-  },
-  {
-    title: 'Карта чекапа',
-    links: [
-      { text: 'Подробнее', to: '/checkup/roadmap' },
-      { text: 'Заявка', to: '/apply' },
+      { text: 'Подробнее', to: '/checkups/presale' },
+      { text: 'Заявка', to: '/checkups/presale#lead' },
     ],
   },
   {
@@ -45,20 +44,6 @@ const cards = [
       { text: 'Заявка', to: '/apply' },
     ],
   },
-  {
-    title: 'Оплата по мере движения',
-    links: [
-      { text: 'Подробнее', to: '/checkup/pay-as-you-go' },
-      { text: 'Заявка', to: '/apply' },
-    ],
-  },
-  {
-    title: 'Чек-лист',
-    links: [
-      { text: 'Подробнее', to: '/checkup/checklist' },
-      { text: 'Заявка', to: '/apply' },
-    ],
-  },
 ]
 let anchor: HTMLElement | null = null
 let timer = 0
@@ -69,6 +54,18 @@ let stopRoute = () => {}
 function onScroll() {
   stuck.value = window.scrollY > 72
   if (open.value) place()
+}
+
+function responseTo(name: 'request' | 'info'): string {
+  return `/responses/${responseCode.value}/${name}`
+}
+
+function goTerms(event: Event) {
+  const node = document.getElementById('transparent')
+  if (!node) return
+  event.preventDefault()
+  node.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  history.replaceState(null, '', `${route.path}#transparent`)
 }
 
 function place() {
@@ -186,6 +183,13 @@ provide('checkup-menu', { open, show, hide, close })
 provide('site-nav', { drawerOpen, openDrawer, closeDrawer })
 
 const narrowQuery = window.matchMedia('(max-width: 900px)')
+const stillQuery = window.matchMedia('(max-width: 999px)')
+const stillNarrow = ref(stillQuery.matches)
+const stillMark = computed(() => route.path === '/' && stillNarrow.value)
+
+function onStillNarrow() {
+  stillNarrow.value = stillQuery.matches
+}
 
 onMounted(() => {
   onScroll()
@@ -194,6 +198,7 @@ onMounted(() => {
   window.addEventListener('pointerup', onPointerUp)
   document.addEventListener('pointerdown', onDocPointer)
   narrowQuery.addEventListener('change', onNarrow)
+  stillQuery.addEventListener('change', onStillNarrow)
   stopRoute = router.afterEach(() => {
     close()
     closeDrawer()
@@ -206,6 +211,7 @@ onUnmounted(() => {
   window.removeEventListener('pointerup', onPointerUp)
   document.removeEventListener('pointerdown', onDocPointer)
   narrowQuery.removeEventListener('change', onNarrow)
+  stillQuery.removeEventListener('change', onStillNarrow)
   document.body.style.overflow = ''
   window.clearTimeout(timer)
   stopRoute()
@@ -213,21 +219,21 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="shell" :class="{ field: route.path === '/', menu: lit, cover: drawerOpen }">
+  <div class="shell" :class="{ field: light, menu: lit, cover: drawerOpen }">
     <div class="page" :inert="drawerOpen">
     <div ref="fly" class="fly" @focusout="onFocusOut">
       <header class="bar">
-        <BrandLockup />
-        <NavSwitch />
+        <BrandLockup :still="stillMark" />
+        <NavSwitch v-if="!responseNav" />
         <span class="balance" aria-hidden="true" />
       </header>
       <div
         class="mega"
         :class="{ on: open }"
         role="region"
-        aria-label="Чекапы"
+        aria-label="Что оцениваем"
         :aria-hidden="open ? undefined : 'true'"
-        :style="{ top: `${top}px`, maxHeight: `calc(100dvh - ${top}px)` }"
+        :style="{ paddingTop: `${top}px` }"
         @pointerenter="hold"
         @pointerleave="onPanelLeave"
         @pointerdown="onPanelDown"
@@ -268,12 +274,21 @@ onUnmounted(() => {
       </div>
     </div>
     <div class="sticky" :class="{ show: stuck }" :inert="!stuck">
-      <div class="pill">
-        <BrandLockup compact />
-        <NavSwitch />
+      <div class="pill" :class="{ req: responseNav }">
+        <nav v-if="responseNav" class="req-switch" aria-label="Страницы заявки" @click.stop>
+          <RouterLink :to="responseTo('request')" :aria-current="responseDoc === 'request' ? 'page' : undefined">Запрос № PS-793</RouterLink>
+          <RouterLink :to="responseTo('info')" :aria-current="responseDoc === 'info' ? 'page' : undefined">Быстрый старт</RouterLink>
+          <a href="#transparent" @click="goTerms">Условия</a>
+        </nav>
+        <template v-else>
+          <BrandLockup compact :still="stillMark" />
+          <RouterLink v-if="presaleNav" class="start" to="/checkups/presale#lead">Начать Чекап</RouterLink>
+          <NavSwitch v-else />
+        </template>
       </div>
     </div>
     <slot />
+    <SiteFooter />
     </div>
     <div
       class="drawer"
@@ -289,11 +304,11 @@ onUnmounted(() => {
         <nav class="rows" aria-label="Разделы">
           <RouterLink to="/">Главная</RouterLink>
           <button type="button" @click="drawer = 'checkup'">
-            Чекапы
+            Что оцениваем
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
           <RouterLink to="/radar/overview">Радар</RouterLink>
-          <RouterLink to="/apply">Начать Чекап</RouterLink>
+          <RouterLink to="/legal">Условия</RouterLink>
         </nav>
       </div>
       <div v-show="drawer === 'checkup'" class="pane">
@@ -301,7 +316,7 @@ onUnmounted(() => {
           <button type="button" class="icon" aria-label="Назад" @click="drawer = 'root'">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12l7 7" /></svg>
           </button>
-          <p>Чекапы</p>
+          <p>Что оцениваем</p>
           <button ref="subClose" type="button" class="icon" aria-label="Закрыть меню" @click="closeDrawer">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
@@ -407,8 +422,10 @@ onUnmounted(() => {
 .mega {
   position: fixed;
   z-index: 35;
+  top: 0;
   left: 0;
   right: 0;
+  max-height: 100dvh;
   height: max-content;
   display: flex;
   background: var(--light-paper);
@@ -570,6 +587,53 @@ onUnmounted(() => {
   border: 1px solid var(--dark-veil-line);
   box-shadow: 0 12px 40px var(--dark-shadow);
   backdrop-filter: blur(16px);
+}
+.shell.field .pill.req {
+  justify-content: center;
+  padding: 8px;
+  background: #fff;
+  border-color: rgba(36, 40, 32, 0.18);
+  box-shadow: 0 10px 28px var(--light-shadow);
+  backdrop-filter: none;
+}
+.req-switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.req-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--light-ink);
+  border-radius: 999px;
+  color: var(--light-ink);
+  background: #fff;
+  text-decoration: none;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.req-switch a[aria-current='page'] {
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+}
+.start {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--nav-action);
+  color: var(--nav-action-ink);
+  text-decoration: none;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
   .mega,

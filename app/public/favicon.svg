@@ -1,4 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#14171C"/>
-  <circle cx="16" cy="16" r="8" fill="none" stroke="#F4F1EA" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <title>Честная цифра</title>
+  <style>
+    .mark { fill: #242820; }
+    @media (prefers-color-scheme: dark) {
+      .mark { fill: #ebf1e5; }
+    }
+  </style>
+  <g class="mark">
+    <rect x="2" y="2" width="92" height="4" rx="1"/>
+    <rect x="2" y="90" width="92" height="4" rx="1"/>
+    <rect x="2" y="10" width="14" height="4" rx="1"/>
+    <rect x="32" y="10" width="32" height="4" rx="1"/>
+    <rect x="80" y="10" width="14" height="4" rx="1"/>
+    <rect x="2" y="18" width="30" height="4" rx="1"/>
+    <rect x="48" y="18" width="16" height="4" rx="1"/>
+    <rect x="80" y="18" width="14" height="4" rx="1"/>
+    <rect x="2" y="26" width="14" height="4" rx="1"/>
+    <rect x="48" y="26" width="16" height="4" rx="1"/>
+    <rect x="80" y="26" width="14" height="4" rx="1"/>
+    <rect x="2" y="34" width="46" height="4" rx="1"/>
+    <rect x="80" y="34" width="14" height="4" rx="1"/>
+    <rect x="2" y="42" width="14" height="4" rx="1"/>
+    <rect x="32" y="42" width="16" height="4" rx="1"/>
+    <rect x="64" y="42" width="30" height="4" rx="1"/>
+    <rect x="2" y="50" width="30" height="4" rx="1"/>
+    <rect x="64" y="50" width="30" height="4" rx="1"/>
+    <rect x="2" y="58" width="46" height="4" rx="1"/>
+    <rect x="64" y="58" width="30" height="4" rx="1"/>
+    <rect x="2" y="66" width="14" height="4" rx="1"/>
+    <rect x="32" y="66" width="16" height="4" rx="1"/>
+    <rect x="80" y="66" width="14" height="4" rx="1"/>
+    <rect x="2" y="74" width="30" height="4" rx="1"/>
+    <rect x="48" y="74" width="46" height="4" rx="1"/>
+    <rect x="2" y="82" width="14" height="4" rx="1"/>
+    <rect x="48" y="82" width="46" height="4" rx="1"/>
+  </g>
 </svg>

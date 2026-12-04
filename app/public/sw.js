@@ -12,6 +12,7 @@ function precacheUrls(base) {
     base + 'index.html',
     base + 'manifest.json',
     base + 'favicon.svg',
+    base + 'favicon-dark.svg',
     base + 'icon-192-v1.png',
     base + 'icon-512-v1.png',
     base + 'apple-touch-icon-v1.png',

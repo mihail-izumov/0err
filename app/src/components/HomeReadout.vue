@@ -1,6 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import MarkDisc from './MarkDisc.vue'
+import { formatApplyHash, type IntentId } from '../shared/apply-request'
+import { readMarketChoice, writeMarketChoice } from '../shared/market-choice'
+import { TRACK_MARKETS, type TrackMarketId } from '../shared/track-markets'
+import { bandRubles, caretAfterDigits, compactRubles, entryAmount, groupDigits, rubleDigits } from '../shared/rubles'
 
 const CENTER = 359
 const MID_Y = 286.5
@@ -9,15 +14,68 @@ const BAR_W = 9
 const IDLE = 0.032
 
 const modes = [
-  { id: 'sell', name: 'Продать', metric: 'Цена выхода' },
-  { id: 'buy', name: 'Купить', metric: 'Цена входа' },
-  { id: 'season', name: 'Усилить', metric: 'Сезонность' },
+  { id: 'sell', name: 'Продать', metric: 'Цена выхода', order: 'Оценить выход' },
+  { id: 'buy', name: 'Купить', metric: 'Цена входа', order: 'Оценить вход' },
+  { id: 'season', name: 'Усилить', metric: 'Прибыль, сред/мес', order: 'Оценить потенциал' },
 ] as const
 
 type ModeId = (typeof modes)[number]['id']
 
 const mode = ref<ModeId>('sell')
 const metricLabel = computed(() => modes.find((item) => item.id === mode.value)?.metric ?? '')
+const orderLabel = computed(() => modes.find((item) => item.id === mode.value)?.order ?? 'Оценить выход')
+const marketId = ref<TrackMarketId | ''>(readMarketChoice())
+const marketOpen = ref(false)
+const marketQuery = ref('')
+const marketRoot = ref<HTMLElement | null>(null)
+const marketLayer = ref<HTMLElement | null>(null)
+const narrow = ref(typeof window !== 'undefined' && window.matchMedia('(max-width: 999px)').matches)
+const marketFind = ref<HTMLInputElement | null>(null)
+const marketLabel = computed(() => {
+  const found = TRACK_MARKETS.find((item) => item.id === marketId.value)
+  return found ? `Рынок: ${found.name}` : 'Все рынки'
+})
+const marketShown = computed(() => {
+  const query = marketQuery.value.trim().toLowerCase()
+  const picked = TRACK_MARKETS.find((item) => item.id === marketId.value)
+  const rest = TRACK_MARKETS.filter((item) => item.id !== marketId.value)
+  const pool = picked ? [picked, ...rest] : TRACK_MARKETS
+  if (!query) return pool
+  return pool.filter((item) => item.name.toLowerCase().includes(query))
+})
+
+function toggleMarket() {
+  marketOpen.value = !marketOpen.value
+  if (!marketOpen.value) return
+  marketQuery.value = ''
+  void nextTick(() => marketFind.value?.focus())
+}
+
+function pickMarket(id: TrackMarketId | '') {
+  marketId.value = id
+  marketOpen.value = false
+}
+
+watch(marketId, (id) => writeMarketChoice(id))
+const armed = ref(false)
+const editing = ref(false)
+const askOpen = ref(false)
+const committed = ref('')
+const draft = ref('')
+const sumInput = ref<HTMLInputElement | null>(null)
+const fieldEl = ref<HTMLElement | null>(null)
+const saveBtn = ref<HTMLButtonElement | null>(null)
+const pending = computed(() => draft.value !== committed.value)
+const showDraft = computed(() => editing.value || pending.value)
+const saved = computed(() => entryAmount(committed.value))
+const fieldText = computed(() => groupDigits(showDraft.value ? draft.value : committed.value))
+const fieldOpen = computed(() => editing.value || armed.value || pending.value)
+
+function intentOf(id: ModeId): IntentId {
+  if (id === 'buy') return 'buy'
+  if (id === 'season') return 'boost'
+  return 'sell'
+}
 const offset = ref(CENTER)
 const blur = ref(0)
 const reduced = ref(false)
@@ -25,6 +83,26 @@ const scene = ref<SVGSVGElement | null>(null)
 
 const placeIndex = computed(() => Math.round((CENTER - offset.value) / PITCH))
 const reading = computed(() => readMode(mode.value, placeIndex.value))
+const liveRub = computed(() => bandRubles(saved.value.rubles, reading.value.span))
+const liveFace = computed(() => compactRubles(liveRub.value))
+const applyTo = computed(() => ({
+  path: '/apply',
+  hash: formatApplyHash(
+    intentOf(mode.value),
+    marketId.value === 'logistics' ? 'logistics' : 'any',
+    armed.value ? saved.value.rubles : null,
+    marketId.value,
+  ),
+}))
+const keyUnit = computed(() => {
+  const scale = liveFace.value.scale
+  return scale ? `${scale.toUpperCase()} ₽` : '₽'
+})
+const moneyCaption = computed(() => {
+  const face = liveFace.value
+  const body = face.scale ? `${face.num} ${face.scale}` : face.num
+  return `${body} ₽, ${metricLabel.value.toLowerCase()}`
+})
 const digitBlur = computed(() => `0 ${blur.value.toFixed(2)}`)
 const bars = computed(() => {
   const shift = offset.value
@@ -48,33 +126,11 @@ const bars = computed(() => {
   return list
 })
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
-}
-
-function noise(index: number): number {
-  const raw = Math.sin(index * 12.9898 + 78.233) * 43758.5453
-  return raw - Math.floor(raw)
-}
-
-function sellLevel(dist: number): number {
-  const t = Math.min(1, dist / 340)
-  return Math.cos(t * Math.PI / 2) ** 1.7
-}
-
-function buyLevel(index: number): number {
-  const wave = 0.5 + 0.5 * Math.cos(index * 0.62 + Math.PI)
-  const jag = (noise(index) - 0.5) * 0.28
-  return clamp(wave * 0.82 + 0.08 + jag, 0.08, 0.95)
-}
-
 function seasonLevel(index: number): number {
   return 0.5 + 0.5 * Math.cos((index * Math.PI) / 6)
 }
 
-function barLevel(id: ModeId, index: number, dist: number): number {
-  if (id === 'sell') return sellLevel(dist)
-  if (id === 'buy') return buyLevel(index)
+function barLevel(_id: ModeId, index: number, _dist: number): number {
   return seasonLevel(index)
 }
 
@@ -82,21 +138,17 @@ function formatComma(value: number): string {
   return value.toFixed(1).replace('.', ',')
 }
 
-function readMode(id: ModeId, index: number): { text: string; unit: string; now: number; caption: string } {
-  if (id === 'sell') {
-    const level = 0.55 + 0.45 * Math.cos(index * 0.35)
-    const now = 58 + level * 40
+function readMode(id: ModeId, index: number): { text: string; unit: string; now: number; span: number; caption: string } {
+  const level = seasonLevel(index)
+  if (id === 'sell' || id === 'buy') {
+    const now = id === 'sell' ? 58 + level * 40 : 9 + level * 20
     const text = formatComma(now)
-    return { text, unit: 'млн ₽', now, caption: `${text} млн ₽, цена выхода` }
+    const caption = id === 'sell' ? `${text} млн ₽, цена выхода` : `${text} млн ₽, цена входа`
+    return { text, unit: 'МЛН ₽', now, span: level, caption }
   }
-  if (id === 'buy') {
-    const now = 9 + buyLevel(index) * 20
-    const text = formatComma(now)
-    return { text, unit: 'млн ₽', now, caption: `${text} млн ₽, цена входа` }
-  }
-  const now = Math.round(-32 + seasonLevel(index) * 74)
+  const now = Math.round(-32 + level * 74)
   const text = `${now > 0 ? '+' : ''}${now}%`
-    return { text, unit: 'к СРЕДНЕМУ', now, caption: `${text} к СРЕДНЕМУ, сезонность` }
+  return { text, unit: 'К СРЕДНЕМУ', now, span: level, caption: `${text} к среднему, прибыль` }
 }
 
 let raf = 0
@@ -108,6 +160,11 @@ let touchId: number | null = null
 let lastX = 0
 let lastMove = 0
 let media: MediaQueryList | null = null
+let narrowQuery: MediaQueryList | null = null
+
+function onNarrow() {
+  narrow.value = narrowQuery?.matches ?? false
+}
 
 function viewScale(): number {
   const width = scene.value?.getBoundingClientRect().width ?? 0
@@ -181,6 +238,91 @@ function onKey(event: KeyboardEvent) {
   velocity = 0
 }
 
+function beginEntry() {
+  if (editing.value) return
+  editing.value = true
+  void nextTick(() => sumInput.value?.focus())
+}
+
+function onSumInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  const caret = input.selectionStart ?? input.value.length
+  const digitsBefore = input.value.slice(0, caret).replace(/\D/g, '').length
+  const next = rubleDigits(input.value)
+  draft.value = next
+  const formatted = groupDigits(next)
+  void nextTick(() => {
+    input.value = formatted
+    const pos = caretAfterDigits(formatted, digitsBefore)
+    input.setSelectionRange(pos, pos)
+  })
+}
+
+function onSumBlur() {
+  editing.value = false
+}
+
+let swallowClick = false
+
+function commitSum() {
+  committed.value = draft.value
+  armed.value = draft.value !== ''
+  editing.value = false
+  askOpen.value = false
+  sumInput.value?.blur()
+}
+
+function discardSum() {
+  draft.value = committed.value
+  editing.value = false
+  askOpen.value = false
+  sumInput.value?.blur()
+}
+
+function onDocPointerDown(event: PointerEvent) {
+  if (marketOpen.value) {
+    const node = event.target
+    const inside = node instanceof Node && (marketRoot.value?.contains(node) || marketLayer.value?.contains(node))
+    if (!inside) marketOpen.value = false
+  }
+  if (!pending.value || askOpen.value) return
+  const target = event.target
+  if (!(target instanceof Node) || fieldEl.value?.contains(target)) return
+  askOpen.value = true
+  swallowClick = true
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+function onDocClick(event: MouseEvent) {
+  if (!swallowClick) return
+  swallowClick = false
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+function onAskKey(event: KeyboardEvent) {
+  if (event.key === 'Escape' && marketOpen.value && !askOpen.value) {
+    marketOpen.value = false
+    return
+  }
+  if (!askOpen.value || event.key !== 'Escape') return
+  event.preventDefault()
+  discardSum()
+}
+
+watch(mode, () => {
+  armed.value = false
+  editing.value = false
+  askOpen.value = false
+  committed.value = ''
+  draft.value = ''
+})
+
+watch(askOpen, (open) => {
+  if (open) void nextTick(() => saveBtn.value?.focus())
+})
+
 function onMotion() {
   reduced.value = media?.matches ?? false
   if (reduced.value) {
@@ -195,20 +337,147 @@ onMounted(() => {
   media = window.matchMedia('(prefers-reduced-motion: reduce)')
   onMotion()
   media.addEventListener('change', onMotion)
+  narrowQuery = window.matchMedia('(max-width: 999px)')
+  onNarrow()
+  narrowQuery.addEventListener('change', onNarrow)
+  document.addEventListener('pointerdown', onDocPointerDown, true)
+  document.addEventListener('click', onDocClick, true)
+  document.addEventListener('keydown', onAskKey)
   raf = window.requestAnimationFrame(tick)
 })
 
 onUnmounted(() => {
   window.cancelAnimationFrame(raf)
   media?.removeEventListener('change', onMotion)
+  narrowQuery?.removeEventListener('change', onNarrow)
+  document.removeEventListener('pointerdown', onDocPointerDown, true)
+  document.removeEventListener('click', onDocClick, true)
+  document.removeEventListener('keydown', onAskKey)
 })
 </script>
 
 <template>
   <div class="readout">
+  <div class="card">
   <div class="cta">
-    <p class="cta-name">{{ metricLabel }}</p>
-    <RouterLink class="cta-order" to="/checkup/overview">Design Yours</RouterLink>
+    <MarkDisc class="cta-mark" />
+    <button
+      v-if="!fieldOpen"
+      type="button"
+      class="cta-name"
+      @click="beginEntry"
+    >
+      {{ metricLabel }}
+    </button>
+    <label v-else ref="fieldEl" class="cta-name money">
+      <span class="cta-sum">
+        <input
+          ref="sumInput"
+          :value="fieldText"
+          :placeholder="metricLabel"
+          inputmode="numeric"
+          autocomplete="off"
+          :aria-label="metricLabel"
+          @pointerdown="beginEntry"
+          @focus="beginEntry"
+          @blur="onSumBlur"
+          @input="onSumInput"
+        />
+        <span class="cta-rub">₽</span>
+        <button
+          v-if="pending"
+          type="button"
+          class="cta-ok"
+          aria-label="Сохранить сумму"
+          @pointerdown.prevent="commitSum"
+          @click.prevent.stop
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.2 8.4 6.4 11.5 12.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </span>
+    </label>
+    <RouterLink class="cta-order" :to="applyTo" :aria-label="orderLabel">
+      <span class="cta-order-label">{{ orderLabel }}</span>
+      <svg class="cta-order-arrow" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3 8h10M9.2 4.2 13 8l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </RouterLink>
+  </div>
+  <div class="foot">
+  <div class="modes" role="radiogroup" aria-label="Линейка измерения">
+    <button
+      v-for="item in modes"
+      :key="item.id"
+      type="button"
+      role="radio"
+      :aria-checked="mode === item.id"
+      :class="{ on: mode === item.id }"
+      @click="mode = item.id"
+    >
+      {{ item.name }}
+    </button>
+  </div>
+  <div ref="marketRoot" class="market">
+    <button
+      type="button"
+      class="market-btn"
+      :class="{ open: marketOpen }"
+      :aria-expanded="marketOpen"
+      aria-haspopup="listbox"
+      @click="toggleMarket"
+    >
+      <span class="market-label">{{ marketLabel }}</span>
+      <svg class="market-chevron" viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M2.2 4.4 6 8.1 9.8 4.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+    <Teleport to="body" :disabled="!narrow">
+      <div v-if="marketOpen" ref="marketLayer" class="market-layer" :class="{ sheet: narrow }">
+        <div v-if="narrow" class="market-veil" @click="marketOpen = false" />
+        <div class="market-pop">
+          <span v-if="narrow" class="market-handle" aria-hidden="true" />
+      <label class="market-find">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" stroke-width="1.4" />
+          <path d="M10.2 10.2 13.2 13.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <input
+          ref="marketFind"
+          v-model="marketQuery"
+          type="search"
+          placeholder="Поиск рынка..."
+          aria-label="Поиск рынка"
+        />
+      </label>
+      <div class="market-list" role="listbox" :aria-label="marketLabel">
+        <button type="button" role="option" :aria-selected="marketId === ''" @click="pickMarket('')">
+          <span>Все рынки</span>
+          <svg v-if="marketId === ''" class="market-check" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.2 8.4 6.4 11.5 12.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button
+          v-for="item in marketShown"
+          :key="item.id"
+          type="button"
+          role="option"
+          :aria-selected="marketId === item.id"
+          @click="pickMarket(item.id)"
+        >
+          <span>{{ item.name }}</span>
+          <svg v-if="marketId === item.id" class="market-check" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.2 8.4 6.4 11.5 12.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <p v-if="!marketShown.length" class="market-empty">Ничего не найдено</p>
+      </div>
+        </div>
+      </div>
+    </Teleport>
+  </div>
+  </div>
   </div>
   <svg
     ref="scene"
@@ -216,8 +485,8 @@ onUnmounted(() => {
     viewBox="0 148 720 397"
     role="slider"
     aria-orientation="horizontal"
-    :aria-valuenow="Math.round(reading.now)"
-    :aria-valuetext="reading.caption"
+    :aria-valuenow="armed ? Math.round(liveRub) : Math.round(reading.now)"
+    :aria-valuetext="armed ? moneyCaption : reading.caption"
     :aria-label="metricLabel"
     tabindex="0"
     @pointerenter="onEnter"
@@ -248,24 +517,47 @@ onUnmounted(() => {
       />
     </g>
     <text
+      v-if="armed"
       x="359"
-      y="458"
+      y="452"
       text-anchor="middle"
       dominant-baseline="central"
       fill="var(--light-on-ink)"
       font-family="CHC-IBM-Plex-Mono, ui-monospace, monospace"
-      font-size="28"
+      font-size="24"
+      font-weight="600"
+      clip-path="url(#pill-clip)"
+      :filter="blur > 0.35 ? 'url(#digit-blur)' : undefined"
+    >{{ liveFace.num }}</text>
+    <text
+      v-if="armed"
+      class="unit"
+      x="359"
+      y="473"
+      text-anchor="middle"
+      dominant-baseline="central"
+      clip-path="url(#pill-clip)"
+    >{{ keyUnit }}</text>
+    <text
+      v-if="!armed"
+      x="359"
+      y="452"
+      text-anchor="middle"
+      dominant-baseline="central"
+      fill="var(--light-on-ink)"
+      font-family="CHC-IBM-Plex-Mono, ui-monospace, monospace"
+      font-size="24"
       font-weight="600"
       clip-path="url(#pill-clip)"
       :filter="blur > 0.35 ? 'url(#digit-blur)' : undefined"
     >{{ reading.text }}</text>
     <text
-      v-if="reading.unit"
+      v-if="!armed && reading.unit"
       class="unit"
       x="359"
-      y="470"
+      y="473"
       text-anchor="middle"
-      dominant-baseline="hanging"
+      dominant-baseline="central"
       clip-path="url(#pill-clip)"
     >{{ reading.unit }}</text>
     <defs>
@@ -283,20 +575,18 @@ onUnmounted(() => {
       </filter>
     </defs>
   </svg>
-  <div class="mode-block">
-    <p class="modes-label">Быстрая аналитика бизнеса:</p>
-    <div class="modes" role="radiogroup" aria-label="Линейка измерения">
-    <button
-      v-for="item in modes"
-      :key="item.id"
-      type="button"
-      role="radio"
-      :aria-checked="mode === item.id"
-      :class="{ on: mode === item.id }"
-      @click="mode = item.id"
+  <div v-if="askOpen" class="ask" role="presentation" @pointerdown.stop>
+    <div
+      class="ask-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ask-title"
     >
-      {{ item.name }}
-    </button>
+      <p id="ask-title">Сохранить сумму?</p>
+      <div class="ask-actions">
+        <button type="button" class="ask-no" @click="discardSum">Не сохранять</button>
+        <button ref="saveBtn" type="button" class="ask-yes" @click="commitSum">Сохранить</button>
+      </div>
     </div>
   </div>
   </div>
@@ -319,26 +609,43 @@ onUnmounted(() => {
 .scene:active {
   cursor: grabbing;
 }
+.card {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 10px 10px 12px;
+  border: 0;
+  border-radius: 32px;
+  background: var(--light-plate);
+}
 .cta {
   display: flex;
-  width: min(520px, 100%);
-  margin: 20px auto 10px;
-  border: 1.5px solid var(--light-ink);
-  border-radius: 8px;
-  overflow: hidden;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 60px;
+  margin: 0;
+  padding: 6px 6px 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--light-paper);
+}
+.cta-mark {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  color: var(--light-ink);
 }
 .cta-name,
 .cta-order {
   display: inline-flex;
-  flex: 1 1 0;
   align-items: center;
-  justify-content: center;
   box-sizing: border-box;
-  min-height: 52px;
   margin: 0;
-  padding: 0 22px;
   border: 0;
-  border-radius: 0;
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
   font-size: 16px;
   font-weight: 500;
@@ -348,61 +655,433 @@ onUnmounted(() => {
   text-decoration: none;
 }
 .cta-name {
-  color: var(--light-ink);
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border-radius: 0;
   background: transparent;
+  color: var(--light-quiet);
+  cursor: pointer;
 }
-.cta-order {
-  color: var(--light-on-ink);
-  background: var(--light-ink);
+.cta-name.money {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0;
+  color: var(--light-ink);
 }
-.cta-order:hover {
-  background: var(--light-ink-hover);
-}
-.unit {
-  fill: var(--light-on-ink-soft);
-  font-family: 'CHC-IBM-Plex-Mono', ui-monospace, monospace;
+.cta-caption {
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--light-muted);
+  text-align: left;
 }
-.mode-block {
+.cta-sum {
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
 }
-.modes-label {
+.cta-sum input {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 1ch;
+  field-sizing: content;
   margin: 0;
-  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
-  font-weight: 600;
-  font-size: 18px;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  color: var(--light-ink);
-}
-.modes {
-  display: flex;
-  width: fit-content;
-  margin: 0;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--light-track);
-}
-.modes button {
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  padding: 8px 16px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.cta-sum input:focus {
+  outline: none;
+}
+.cta-rub {
+  flex: 0 0 auto;
+  font-weight: 600;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.cta-ok {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--light-tick);
+  border-radius: 50%;
   background: transparent;
   color: var(--light-muted);
+  cursor: pointer;
+}
+.cta-ok:hover {
+  border-color: var(--light-muted);
+  color: var(--light-ink);
+  background: transparent;
+}
+.cta-ok svg {
+  width: 16px;
+  height: 16px;
+}
+.ask {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--light-ink) 42%, transparent);
+}
+.ask-card {
+  width: min(360px, 100%);
+  padding: 22px 22px 18px;
+  border: 1.5px solid var(--light-ink);
+  border-radius: 8px;
+  background: var(--light-field);
+  color: var(--light-ink);
+}
+.ask-card p {
+  margin: 0 0 16px;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.ask-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ask-no,
+.ask-yes {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 6px;
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
   font-size: 15px;
   font-weight: 500;
   cursor: pointer;
 }
+.ask-no {
+  border: 1.5px solid var(--light-ink);
+  background: transparent;
+  color: var(--light-ink);
+}
+.ask-yes {
+  border: 0;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+}
+.cta-order {
+  flex: 0 0 auto;
+  justify-content: center;
+  height: 48px;
+  margin-left: auto;
+  padding: 0 20px;
+  border-radius: 999px;
+  color: var(--light-on-ink);
+  background: var(--light-ink);
+  cursor: pointer;
+}
+.cta-order:hover {
+  background: var(--light-ink-hover);
+}
+.unit {
+  fill: var(--light-on-ink);
+  font-family: 'CHC-IBM-Plex-Mono', ui-monospace, monospace;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 0 6px 0 8px;
+}
+.modes {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 4px;
+  gap: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--light-ink) 6%, transparent);
+}
+.modes button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--light-muted);
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
 .modes button.on {
   background: var(--light-ink);
   color: var(--light-on-ink);
+}
+.market {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 46%;
+}
+.market-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--light-ink) 5%, transparent);
+  color: var(--light-muted);
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+.market-btn:hover {
+  background: color-mix(in srgb, var(--light-ink) 8%, transparent);
+}
+.market-btn.open {
+  border-color: var(--light-ink);
+  background: var(--light-paper);
+}
+.market-chevron {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+}
+.market-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.market-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: min(280px, 70vw);
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--light-ink) 8%, transparent);
+  border-radius: 14px;
+  background: var(--light-paper);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--light-ink) 12%, transparent);
+}
+.market-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--light-ink) 10%, transparent);
+  color: var(--light-quiet);
+}
+.market-find svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+.market-find input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--light-ink);
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+}
+.market-find input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.market-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px;
+}
+.market-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: transparent;
+  color: var(--light-ink);
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.market-list button:hover {
+  background: color-mix(in srgb, var(--light-ink) 6%, transparent);
+}
+.market-check {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: var(--light-ink);
+}
+.market-empty {
+  margin: 0;
+  padding: 8px 10px 10px;
+  color: var(--light-quiet);
+  font-size: 13px;
+}
+.cta-order-arrow,
+.market-handle,
+.market-veil {
+  display: none;
+}
+@media (max-width: 999px) {
+  .card {
+    border-radius: 24px;
+    padding: 8px;
+  }
+  .cta {
+    height: 52px;
+    padding: 6px 6px 6px 10px;
+  }
+  .cta-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .cta-order {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  .cta-order-label {
+    display: none;
+  }
+  .cta-order-arrow {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+  .foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 0;
+  }
+  .modes {
+    width: 100%;
+  }
+  .modes button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 8px 6px;
+  }
+  .market {
+    max-width: none;
+    width: 100%;
+  }
+  .market-btn {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .market-find input {
+    font-size: 16px;
+  }
+  .market-list button {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+.market-layer.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.market-layer.sheet .market-veil {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+}
+.market-layer.sheet .market-pop {
+  position: relative;
+  z-index: 1;
+  top: auto;
+  right: auto;
+  left: auto;
+  width: 100%;
+  height: 75dvh;
+  max-height: 75dvh;
+  border-radius: 20px 20px 0 0;
+  border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.market-layer.sheet .market-handle {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin: 10px auto 6px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.28);
 }
 </style>

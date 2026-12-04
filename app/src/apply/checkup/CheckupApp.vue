@@ -28,12 +28,13 @@
 // (`checkup.js`, `readParams`). Имени клиента и его цифр в сборке нет. Ответы лежат в браузере клиента: на сервер
 // страница ничего не шлёт; файл PDF и текст к нему человек отправляет Павлу и ответственному сам.
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import { CalendarDays, Check, ChevronDown, ChevronRight, Copy, Download, FileDown, Layers, Minus, Plus, ShieldCheck, TriangleAlert, X } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
+import { Check, ChevronDown, ChevronRight, Copy, Download, FileDown, Layers, Minus, Plus, ShieldCheck, TriangleAlert, X } from 'lucide-vue-next'
 import BrandLockup from '../../components/BrandLockup.vue'
+import SiteFooter from '../../components/SiteFooter.vue'
 import StickyBar from '../fokus/StickyBar.vue'
 import Modal from '../fokus/Modal.vue'
 import ContactInput from '../fokus/ContactInput.vue'
-import Tx from '../fokus/Tx.vue'
 import LoopFigure from '../fokus/LoopFigure.vue'
 import DutySign from '../fokus/DutySign.vue'
 import LegalLinks from '../legal/LegalLinks.vue'
@@ -43,6 +44,9 @@ import KitModal from './KitModal.vue'
 import DutyModal from './DutyModal.vue'
 import type { Slide } from '../carousel/slides'
 import { FLOW, STEP1, DRIVE, LOOPS, CONFIG, rub } from '../fokus/content'
+import { APPLY_MARKETS, INTENTS, formatApplyHash, hashMentionsMarket, parseApplyHash, scenarioTitle } from '../../shared/apply-request'
+import { readMarketChoice, trackMarketName, writeMarketChoice } from '../../shared/market-choice'
+import { caretAfterDigits, formatSum, groupDigits, rubleDigits } from '../../shared/rubles'
 import { keep } from '../text'
 import { track } from '../track'
 import {
@@ -60,10 +64,86 @@ type Row = { id?: string; label: string; value: string; ok: boolean; line?: stri
 // Генераты рынков — по файлу на рынок; грузится только рынок из ссылки.
 const SETS = import.meta.glob('./markets/*.json', { import: 'default' }) as Record<string, () => Promise<MarketSet>>
 
-const params = readParams(typeof window === 'undefined' ? '' : window.location.search)
+const route = useRoute()
+const router = useRouter()
+const params = reactive(readParams(typeof window === 'undefined' ? '' : window.location.search))
+const intent = ref('')
+const rubles = ref<number | null>(null)
+const niche = ref('')
+const contextEdit = ref(false)
+const editIntent = ref('sell')
+const editDigits = ref('')
+const editSumInput = ref<HTMLInputElement | null>(null)
+
+function syncRequest(hash: string) {
+  const parsed = parseApplyHash(hash)
+  intent.value = parsed.intent
+  rubles.value = parsed.rubles
+  const picked = parsed.niche || readMarketChoice()
+  niche.value = picked
+  if (picked) writeMarketChoice(picked)
+  if (picked === 'logistics' || parsed.market === 'logistics') params.market = 'logistics'
+  else if (hashMentionsMarket(hash)) params.market = ''
+  else if (parsed.intent) params.market = ''
+}
+
+syncRequest(route.hash)
+watch(() => route.hash, syncRequest)
+
 const dates = datesFor(params.date)
-const SLIDES = onboarding(dates, params.market) as unknown as ReadonlyArray<Slide>
-const MODEL = modelOf(params.market)
+const slides = computed(() => onboarding(dates, params.market) as unknown as ReadonlyArray<Slide>)
+const modelSpec = computed(() => modelOf(params.market))
+const marketChoice = computed(() => (params.market === 'logistics' ? 'logistics' : 'any'))
+const nicheName = computed(() => trackMarketName(niche.value))
+const scenarioLine = computed(() => {
+  const title = scenarioTitle(intent.value)
+  if (!title) return ''
+  const nicheBit = nicheName.value ? ` · Ниша: ${nicheName.value}` : ''
+  return `Сценарий: ${title}${nicheBit} · Сумма: ${formatSum(rubles.value)}`
+})
+const editSumText = computed(() => groupDigits(editDigits.value))
+
+function writeHash() {
+  const hash = formatApplyHash(intent.value, marketChoice.value, rubles.value, niche.value)
+  if ((route.hash || '') === hash) return
+  void router.replace({ path: route.path, query: route.query, hash })
+}
+
+function chooseMarket(id: 'any' | 'logistics') {
+  params.market = id === 'logistics' ? 'logistics' : ''
+  writeHash()
+}
+
+function openContext() {
+  if (contextEdit.value) {
+    contextEdit.value = false
+    return
+  }
+  editIntent.value = intent.value || 'sell'
+  editDigits.value = rubles.value ? String(rubles.value) : ''
+  contextEdit.value = true
+  void nextTick(() => editSumInput.value?.focus())
+}
+
+function onEditSum(event: Event) {
+  const input = event.target as HTMLInputElement
+  const caret = input.selectionStart ?? input.value.length
+  const digitsBefore = input.value.slice(0, caret).replace(/\D/g, '').length
+  editDigits.value = rubleDigits(input.value)
+  const formatted = groupDigits(editDigits.value)
+  void nextTick(() => {
+    input.value = formatted
+    const pos = caretAfterDigits(formatted, digitsBefore)
+    input.setSelectionRange(pos, pos)
+  })
+}
+
+function saveContext() {
+  intent.value = editIntent.value
+  rubles.value = editDigits.value ? Number(editDigits.value) : null
+  contextEdit.value = false
+  writeHash()
+}
 const today = new Date()
 const set = ref<MarketSet | null>(null)
 const s = reactive(emptyState())
@@ -88,7 +168,6 @@ const otherCount = computed(() => (set.value ? set.value.drivers.length - shownD
 // ── Шаг 1: экран тест-драйва `/join`, путь и петля (п. 18, п. 19, п. 19б) ─────────────
 // Цена — из ссылки; прайс и строка покупки — модель `f1` `/join` (`LOOPS.f1`, `DRIVE`): второго списка нет.
 const deal = offer(LOOPS.f1.price, params.price)
-const marketName = computed(() => set.value?.name || '')
 const path = computed(() => pathPoints(dates, today, s.meetDay))
 // «Сравнить планы» — главная Ультры на стейдже, пока так (п. 19: «ссылка на https://ultra.stage.runscale.ru/ (пока так)»).
 const COMPARE_HREF = 'https://ultra.stage.runscale.ru/'
@@ -340,13 +419,25 @@ onMounted(async () => {
   settleStandard(s, params.market)
   // Версия 6: встреча по данным — не позже срока цифр. День из черновика позже срока снимается, его выберут заново.
   if (dates && s.meetDay && s.meetDay > `${dates.dueDate.getFullYear()}-${String(dates.dueDate.getMonth() + 1).padStart(2, '0')}-${String(dates.dueDate.getDate()).padStart(2, '0')}`) s.meetDay = ''
-  const load = SETS[`./markets/${params.market}.json`]
-  if (load) set.value = await load()
+  const market = params.market
+  const load = SETS[`./markets/${market}.json`]
+  if (load) {
+    const next = await load()
+    if (params.market === market) set.value = next
+  }
   // 16.10, 11:05: свои драйверы прежних версий с ответом «хотим», «пробовали», «нет» встают «Делаем» и доходят до «Вклада».
-  settleMine(s, set.value)
+  if (params.market === market) settleMine(s, set.value)
   const first = dirs.value.find((q) => markedIn(driversOf(q.id)) < driversOf(q.id).length)
   if (first) openDirs.add(first.id)
   track('checkup-open', { market: params.market || 'none' })
+})
+watch(() => params.market, async (market) => {
+  const load = SETS[`./markets/${market}.json`]
+  const next = load ? await load() : null
+  if (params.market !== market) return
+  set.value = next
+  settleStandard(s, market)
+  settleMine(s, set.value)
 })
 watch(s, () => {
   try { window.localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* без хранилища — без черновика */ }
@@ -495,24 +586,67 @@ const stickyCta = computed(() => (step.value === STEPS.length ? (pdfState.value 
       <section v-if="step === 1" class="fk-step cu-start">
         <header class="fk-drive">
           <h1 class="fk-h1">{{ STEP1.title }}</h1>
-          <p class="cu-market">
-            <template v-if="marketName">{{ HERO.market }}: <b>{{ marketName }}</b></template>
-            <template v-else>{{ HERO.marketNone }}</template>
-          </p>
+          <div v-if="scenarioLine || contextEdit" class="cu-context">
+            <p v-if="scenarioLine">{{ scenarioLine }}</p>
+            <button type="button" class="cu-edit" @click="openContext">Изменить</button>
+            <form v-if="contextEdit" class="cu-context-edit" @submit.prevent="saveContext">
+              <div class="cu-context-modes" role="radiogroup" aria-label="Сценарий">
+                <button
+                  v-for="item in INTENTS"
+                  :key="item.id"
+                  type="button"
+                  role="radio"
+                  :aria-checked="editIntent === item.id"
+                  :class="{ on: editIntent === item.id }"
+                  @click="editIntent = item.id"
+                >{{ item.name }}</button>
+              </div>
+              <label class="cu-context-sum">
+                <span>Сумма</span>
+                <input
+                  ref="editSumInput"
+                  :value="editSumText"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  placeholder="0"
+                  aria-label="Сумма"
+                  @input="onEditSum"
+                />
+                <span>₽</span>
+              </label>
+              <button type="submit" class="cu-context-go">Готово</button>
+            </form>
+          </div>
+          <div class="cu-industry">
+            <span class="cu-industry-l">Отрасль:</span>
+            <div class="cu-markets" role="radiogroup" aria-label="Отрасль">
+              <button
+                v-for="item in APPLY_MARKETS"
+                :key="item.id"
+                type="button"
+                role="radio"
+                :aria-checked="marketChoice === item.id"
+                :class="{ on: marketChoice === item.id }"
+                @click="chooseMarket(item.id)"
+              >
+                {{ item.name }}
+              </button>
+            </div>
+          </div>
           <div class="fk-drive-body">
-            <!-- Версия 7 (вопрос 2 серии 15.10): под заголовком строка, что это за неделя; три строки сервиса `/join`
-                 переехали в «Комплектацию» (`KitModal.vue`, проп `lines`). -->
-            <p class="cu-lead">{{ keep(HERO.lead) }}</p>
+            <div class="cu-offer">
+              <h2>{{ HERO.lead }}</h2>
+              <ul class="cu-results">
+                <li v-for="line in HERO.results" :key="line">{{ line }}</li>
+              </ul>
+              <p class="cu-next-note">{{ HERO.nextStep }}</p>
+            </div>
             <div class="fk-buy">
-              <p class="fk-buy-h"><b><Tx :t="LOOPS.f1.model" /></b><small>{{ DRIVE.buyLine }}</small></p>
+              <p class="fk-buy-h"><b>Фокус</b></p>
               <div class="cu-pricebox">
                 <div class="fk-price fk-buy-price">{{ rub(deal.price) }}<small>{{ LOOPS.f1.per }}</small></div>
                 <p v-if="deal.pct" class="cu-deal"><s>{{ rub(deal.list) }}</s><span class="cu-badge">{{ HERO.discount(deal.pct) }}</span></p>
               </div>
-              <p class="cu-review">
-                <span class="fk-buy-ic"><CalendarDays :size="17" :stroke-width="2" aria-hidden="true" /></span>
-                <span><b>{{ HERO.review }}</b><small>{{ HERO.reviewLine(dates) }}</small></span>
-              </p>
               <button type="button" class="fk-btn primary fk-buy-go cu-go-btn" @click="goStep(2)">{{ PAGE.start }}</button>
               <div class="fk-buy-more">
                 <button type="button" class="fk-buy-link" @click="modal = 'kit'"><span class="fk-buy-ic"><Layers :size="16" :stroke-width="2" aria-hidden="true" /></span><span>{{ HERO.kit }}</span><ChevronRight :size="16" aria-hidden="true" /></button>
@@ -540,7 +674,7 @@ const stickyCta = computed(() => (step.value === STEPS.length ? (pdfState.value 
         </section>
 
         <div class="cu-slides">
-          <UltraCarousel :slides="SLIDES" :label="PAGE.slides" />
+          <UltraCarousel :key="marketChoice" :slides="slides" :label="PAGE.slides" />
         </div>
 
         <!-- Петля роста (версия 6, п. 6 правок 20:01): проще, с лентой пути внутри и бейджем «Доводим до результата»;
@@ -612,13 +746,13 @@ const stickyCta = computed(() => (step.value === STEPS.length ? (pdfState.value 
           <p class="fk-cfg-line">{{ set ? keep(DRIVERS.line(set.name, set.checked)) : DRIVERS.lineNone }}</p>
         </header>
         <!-- П. 9: модель бизнеса — выпадающим списком, предвыбрана из ссылки («Экспедитор» у Фуры). -->
-        <div v-if="set && MODEL" class="cu-note-plate">
+        <div v-if="set && modelSpec" class="cu-note-plate">
           <label class="cu-select">
             <span>{{ DRIVERS.modelPick }}</span>
             <span class="cu-select-box">
               <select :value="s.model" :aria-label="DRIVERS.modelPick" @change="setModel(($event.target as HTMLSelectElement).value)">
                 <option value="">{{ DRIVERS.modelAll }}</option>
-                <option v-for="o in MODEL.options" :key="o.id" :value="o.id">{{ o.name }}</option>
+                <option v-for="o in modelSpec.options" :key="o.id" :value="o.id">{{ o.name }}</option>
               </select>
               <ChevronDown :size="18" aria-hidden="true" />
             </span>
@@ -828,8 +962,10 @@ const stickyCta = computed(() => (step.value === STEPS.length ? (pdfState.value 
       </button>
     </main>
 
-    <!-- Подвала с B2B / B2B2B на «Чекапе» нет (п. 3 правок 18:47: «на всех страницах убери внизу блок с B2B2B»). -->
-    <div class="fk-foot" />
+    <!-- Пилюля «Честная цифра × Ранскеил». Прежний блок B2B2B не возвращать. -->
+    <div class="fk-foot" :class="{ 'fk-foot--sticky': sticky }">
+      <SiteFooter />
+    </div>
 
     <StickyBar v-if="sticky" :price="`${r.done} из ${r.total}`" :price-label="VIEW.title" :caption="stickyCaption" :change="PAGE.view" :cta="stickyCta" @open="modal = 'view'" @change="modal = 'view'" @go="stickyGo" />
 
@@ -846,9 +982,9 @@ const stickyCta = computed(() => (step.value === STEPS.length ? (pdfState.value 
           </div>
           <input v-if="s.scope === 'part'" v-model="s.scopeName" class="fk-input cu-input" type="text" autocomplete="off" :aria-label="MUST.scope.options[1].line" :placeholder="MUST.scope.placeholder" />
         </template>
-        <template v-else-if="row === 'model' && MODEL">
-          <div class="fk-radios" role="radiogroup" :aria-label="MODEL.name">
-            <button v-for="o in MODEL.options" :key="o.id" type="button" role="radio" :aria-checked="s.model === o.id" @click="s.model = o.id">
+        <template v-else-if="row === 'model' && modelSpec">
+          <div class="fk-radios" role="radiogroup" :aria-label="modelSpec.name">
+            <button v-for="o in modelSpec.options" :key="o.id" type="button" role="radio" :aria-checked="s.model === o.id" @click="s.model = o.id">
               <span class="fk-dot" /><span class="fk-radio-t"><b>{{ o.name }}</b><small>{{ o.line }}</small></span>
             </button>
           </div>
@@ -1122,7 +1258,8 @@ const stickyCta = computed(() => (step.value === STEPS.length ? (pdfState.value 
 .fk-next li::before { content: counter(n); width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--text); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
 .fk-back { margin-top: 6px; }
 .fk-tg-btn { width: 100%; margin-top: 14px; text-align: center; text-decoration: none; }
-.fk-foot { padding: 28px 16px calc(36px + env(safe-area-inset-bottom, 0px)); }
+.fk-foot { padding: 8px 0 calc(28px + env(safe-area-inset-bottom, 0px)); }
+.fk-foot--sticky { padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
 .fk--sb { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 760px) {
   .fk-top { grid-template-columns: 1fr auto 1fr; padding: 10px 12px; }
@@ -1135,14 +1272,14 @@ const stickyCta = computed(() => (step.value === STEPS.length ? (pdfState.value 
 
 /* Первый экран тест-драйва — копия правил `/join` (`fokus/FokusApp.vue`: «Schedule a Drive», UD-116, UD-127). */
 .fk-btn { font-weight: 700; }
-.fk-drive { display: grid; gap: 30px; justify-items: center; text-align: center; padding-top: 8px; }
-.fk-drive-body { width: 100%; max-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; align-items: center; }
+.fk-drive { display: grid; gap: 16px; justify-items: stretch; text-align: center; padding-top: 0; }
+.fk-drive-body { width: 100%; max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr); gap: 28px; align-items: start; }
 .fk-drive-body .fk-drive-lines { max-width: none; }
 .fk-drive-lines li:has(.fk-tile--art) { grid-template-columns: 60px 1fr; }
 .fk-tile--art { width: 60px; height: 60px; background: var(--surface); padding: 4px; box-shadow: var(--card-shadow-sm); border-radius: 15px; }
 .fk-price { font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .fk-price small { font-size: 15px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; }
-.fk-buy { display: grid; gap: 14px; padding: 22px 22px 6px; border-radius: 20px; background: var(--surface); box-shadow: var(--card-shadow-sm); text-align: left; }
+.fk-buy { display: grid; gap: 12px; padding: 18px 18px 8px; border-radius: 20px; background: var(--surface); box-shadow: var(--card-shadow-sm); text-align: left; align-content: start; }
 .fk-buy-h { margin: 0; display: grid; gap: 2px; }
 .fk-buy-h b { font-size: 17px; font-weight: 700; }
 .fk-buy-h small { font-size: 13px; color: var(--text-muted); }
@@ -1165,7 +1302,8 @@ const stickyCta = computed(() => (step.value === STEPS.length ? (pdfState.value 
 /* П. 16: шаги в шапке на равном расстоянии, нынешний — синим кругом. */
 .cu-steps { display: grid; grid-template-columns: repeat(5, 64px); gap: 0; }
 .cu-steps li { display: flex; justify-content: center; }
-.cu-steps button.now .fk-step-n { border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action); color: var(--action-text); }
+.cu-steps button.now .fk-step-n { background: var(--text); color: var(--action-ink); border-color: var(--text); box-shadow: none; }
+.cu-steps button.now .fk-step-l { color: var(--text); font-weight: 700; }
 @media (max-width: 420px) { .cu-steps { grid-template-columns: repeat(5, 54px); } }
 /* Шаг 1: экран тест-драйва, путь, слайды на светлом холсте, петля (версия 5). */
 /* Лента слайдов — во всю ширину страницы: в колонке 640 соседняя карточка обрезалась посередине. */
@@ -1173,7 +1311,129 @@ const stickyCta = computed(() => (step.value === STEPS.length ? (pdfState.value 
 /* П. 2 правок 20:01: отступы первого шага — ровным шагом между экраном, слайдами, петлёй и кнопкой; у ленты карусели
    свой запас под тень, его не прибавляем к шагу. */
 .cu-start > .cu-slides { margin-top: -8px; margin-bottom: -8px; }
-.cu-market { margin: -14px 0 0; font-size: 16px; color: var(--text-secondary); }
+.cu-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow-sm);
+  text-align: left;
+}
+.cu-context p { margin: 0; flex: 1 1 280px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+.cu-edit {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cu-edit:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.cu-context-edit {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.cu-context-modes { display: flex; border: 1.5px solid var(--text); border-radius: 8px; overflow: hidden; }
+.cu-context-modes button {
+  border: 0;
+  border-right: 1.5px solid var(--text);
+  background: transparent;
+  color: var(--text);
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cu-context-modes button:last-child { border-right: 0; }
+.cu-context-modes button.on { background: var(--text); color: var(--action-ink); }
+.cu-context-sum {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+}
+.cu-context-sum input {
+  width: 140px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.cu-context-sum input:focus { outline: none; }
+.cu-context-go {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--action-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cu-industry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cu-industry-l { font-size: 15px; font-weight: 700; color: var(--text); }
+.cu-industry .cu-markets { margin: 0; }
+.cu-offer { display: grid; gap: 14px; text-align: left; align-content: start; }
+.cu-offer h2 { margin: 0; font-size: clamp(26px, 3vw, 34px); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.cu-results { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.cu-results li { display: grid; grid-template-columns: 8px 1fr; gap: 10px; align-items: center; font-size: 16px; font-weight: 600; }
+.cu-results li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--text); }
+.cu-next-note { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+.cu-markets {
+  display: flex;
+  width: fit-content;
+  margin: 4px auto 0;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.cu-markets button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cu-markets button.on {
+  background: var(--text);
+  color: var(--surface);
+}
+.cu-request { margin: 10px 0 0; font-size: 15px; color: var(--text-secondary); }
+.cu-market { margin: 8px 0 0; font-size: 16px; color: var(--text-secondary); }
 .cu-market b { color: var(--text); font-weight: 700; }
 .cu-pricebox { display: grid; gap: 6px; }
 .cu-deal { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--text-muted); }
