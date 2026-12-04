@@ -18,7 +18,7 @@ const code = computed(() => {
   return /^[A-Za-z0-9-]+$/.test(value) ? value : ''
 })
 const doc = computed(() => {
-  const value = String(route.params.doc ?? '')
+  const value = String(route.params.doc ?? '').replace(/\.html$/i, '')
   return /^[a-z0-9-]+$/.test(value) ? value : ''
 })
 const htmlFile: Record<string, string> = { request: 'blank.html', info: 'guide.html' }
