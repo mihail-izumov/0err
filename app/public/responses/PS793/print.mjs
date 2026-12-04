@@ -58,7 +58,8 @@ function send(method, params = {}, sessionId) {
   })
 }
 
-const pageUrl = new URL(`./${kind}.html`, import.meta.url).href
+const htmlName = kind === 'info' ? 'guide.html' : 'blank.html'
+const pageUrl = new URL(`./${htmlName}`, import.meta.url).href
 const { targetId } = await send('Target.createTarget', { url: pageUrl })
 const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
 await send('Page.enable', {}, sessionId)

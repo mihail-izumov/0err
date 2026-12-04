@@ -21,7 +21,8 @@ const doc = computed(() => {
   const value = String(route.params.doc ?? '')
   return /^[a-z0-9-]+$/.test(value) ? value : ''
 })
-const src = computed(() => (code.value && doc.value ? withSiteBase(`/responses/${code.value}/${doc.value}.html`, import.meta.env.BASE_URL) : ''))
+const htmlFile: Record<string, string> = { request: 'blank.html', info: 'guide.html' }
+const src = computed(() => (code.value && htmlFile[doc.value] ? withSiteBase(`/responses/${code.value}/${htmlFile[doc.value]}`, import.meta.env.BASE_URL) : ''))
 const pdfName = computed(() => (code.value && (doc.value === 'request' || doc.value === 'info') ? `${code.value}-${doc.value}.pdf` : ''))
 const pdf = computed(() => (code.value && pdfName.value ? withSiteBase(`/responses/${code.value}/${pdfName.value}`, import.meta.env.BASE_URL) : ''))
 const showHead = computed(() => code.value === 'PS793' && (doc.value === 'request' || doc.value === 'info'))
