@@ -209,15 +209,6 @@ export const STAGES = [
   { step: 'Этап 3', name: 'Основной чекап', price: 'от 350 000 руб.', meta: 'без НДС · 30 раб. дней', term: '100% предоплата' },
 ]
 
-export const LAUNCH = [
-  { title: 'Заявка на чекап', text: 'Согласование состава, сроков и сборов.', href: '/legal/sla#request' },
-  { title: 'Договор', text: 'Акцепт публичной оферты.', href: '/legal/offer' },
-  { title: 'Оплата', text: 'Счета, 3 дня без движения и зачёт 25 000 руб.', href: '/legal/sla#payment' },
-  { title: 'Старт чекапа', text: 'В день оплаты — сессия 90 минут. Срок — после базового минимума или фиксации, что файлов нет.', href: '/legal/sla#start-checkup' },
-  { title: 'Доставка', text: 'Три документа и архив расчётов.', href: '/legal/sla#delivery' },
-  { title: 'Приёмка', text: '3 рабочих дня на замечания или молчаливый акцепт.', href: '/legal/sla#acceptance' },
-]
-
 export const QUESTIONS = [
   {
     ask: 'Запрос 1. Диагностика готовности к продаже',

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
-import CheckupApp from '../apply/checkup/CheckupApp.vue'
-import '../apply/chrome.css'
+import IntakeApp from '../apply/intake/IntakeApp.vue'
 
 let previous = ''
 
 onMounted(() => {
-  document.body.dataset.page = 'apply'
+  document.body.dataset.page = 'intake'
   const meta = document.querySelector('meta[name="theme-color"]')
   previous = meta?.getAttribute('content') || ''
   const field = getComputedStyle(document.documentElement).getPropertyValue('--light-field').trim()
@@ -21,5 +20,5 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <CheckupApp />
+  <IntakeApp />
 </template>

@@ -56,7 +56,7 @@ watch(() => route.hash, () => sync())
     <header class="head">
       <p class="eyebrow">Предпродажный чекап</p>
       <h1>5 блоков диагностики</h1>
-      <p>Состав работ по каждому направлению. Ссылка с якорем открывает окно сразу.</p>
+      <p>Нажмите «Открыть состав работ» в любой карточке, чтобы посмотреть детальный чек-лист проверки.</p>
     </header>
     <div class="grid">
       <article v-for="item in SCOPE" :key="item.id" class="card">
@@ -83,10 +83,12 @@ watch(() => route.hash, () => sync())
               @click="onTab(item.id)"
             >{{ item.title }}</button>
           </div>
-          <button type="button" class="x" aria-label="Закрыть" @click="close">×</button>
+          <button type="button" class="x" aria-label="Закрыть" @click="close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+          </button>
         </div>
         <div class="md" v-html="html" />
-        <RouterLink class="cta" to="/checkups/presale#lead" @click="close">Оставить заявку на чекап</RouterLink>
+        <RouterLink class="cta" to="/apply#sell" @click="close">Оставить заявку на чекап</RouterLink>
       </div>
     </dialog>
   </PresaleFrame>
@@ -154,7 +156,7 @@ h1 { margin: 10px 0; font-size: clamp(32px, 5vw, 48px); letter-spacing: -0.04em;
 }
 .sheet-bar { display: flex; gap: 8px; align-items: flex-start; padding: 16px 16px 0; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.tabs button, .x {
+.tabs button {
   border: 1px solid var(--light-line);
   background: var(--light-field);
   color: var(--light-ink);
@@ -162,10 +164,30 @@ h1 { margin: 10px 0; font-size: clamp(32px, 5vw, 48px); letter-spacing: -0.04em;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  min-height: 36px;
+  padding: 0 12px;
 }
-.tabs button { min-height: 36px; padding: 0 12px; }
 .tabs button.on { background: var(--light-ink); color: var(--light-on-ink); border-color: var(--light-ink); }
-.x { width: 36px; height: 36px; font-size: 22px; line-height: 1; }
+.x {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--light-ink);
+  cursor: pointer;
+}
+.x svg {
+  width: 36px;
+  height: 36px;
+  display: block;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: butt;
+}
 .md { overflow: auto; padding: 8px 22px 12px; }
 .md :deep(h2) { margin: 8px 0 8px; font-size: 28px; letter-spacing: -0.03em; }
 .md :deep(h3) { margin: 18px 0 8px; font-size: 18px; }

@@ -5,11 +5,11 @@ import AppShell from './components/AppShell.vue'
 import { isArchivePath } from './shared/archive'
 
 const route = useRoute()
-const bare = computed(() => route.name === 'apply')
+const bare = computed(() => route.name === 'apply' || route.name === 'apply2')
 
 function syncRobots(path: string) {
   const existing = document.head.querySelector('meta[name="robots"]')
-  if (!isArchivePath(path) && !path.startsWith('/responses/')) {
+  if (!isArchivePath(path) && !path.startsWith('/responses/') && path !== '/apply2') {
     existing?.remove()
     return
   }
@@ -20,7 +20,8 @@ function syncRobots(path: string) {
 
 watchEffect(() => {
   if (route.name === 'home') document.title = 'Честная цифра'
-  if (route.name === 'apply') document.title = 'Чекап — Честная цифра'
+  if (route.name === 'apply') document.title = 'Заявка — Честная цифра'
+  if (route.name === 'apply2') document.title = 'Чекап — Честная цифра'
   if (route.name === 'archive') document.title = 'Архив — Честная цифра'
   syncRobots(route.path)
 })

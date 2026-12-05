@@ -27,7 +27,7 @@ const cards = [
     title: 'Предпродажный чекап',
     links: [
       { text: 'Подробнее', to: '/checkups/presale' },
-      { text: 'Заявка', to: '/checkups/presale#lead' },
+      { text: 'Заявка', to: '/apply#sell' },
     ],
   },
   {
@@ -282,7 +282,7 @@ onUnmounted(() => {
         </nav>
         <template v-else>
           <BrandLockup compact :still="stillMark" />
-          <RouterLink v-if="presaleNav" class="start" to="/checkups/presale#lead">Начать Чекап</RouterLink>
+          <RouterLink v-if="presaleNav" class="start" to="/apply#sell">Начать Чекап</RouterLink>
           <NavSwitch v-else />
         </template>
       </div>

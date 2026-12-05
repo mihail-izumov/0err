@@ -5,6 +5,7 @@ import { SCOPE, isScopeId, type ScopeId } from '../presale/catalog'
 import { renderMarkdown } from '../presale/parse'
 import { SCOPE_MD } from '../presale/sources'
 import Transparent from '../presale/Transparent.vue'
+import { heldPageScroll } from '../shared/page-scroll'
 import { withSiteBase } from '../shared/site-base'
 
 const route = useRoute()
@@ -59,14 +60,57 @@ function onMessage(event: MessageEvent) {
   showScope(data.id)
 }
 
-onMounted(() => window.addEventListener('message', onMessage))
-onUnmounted(() => window.removeEventListener('message', onMessage))
+let placed = false
+let follow = 0
 
-function fit() {
+onMounted(() => {
+  document.documentElement.classList.add('lock-scroll')
+  window.addEventListener('message', onMessage)
+})
+onUnmounted(() => {
+  cancelAnimationFrame(follow)
+  document.documentElement.classList.remove('lock-scroll')
+  window.removeEventListener('message', onMessage)
+})
+
+function applyHeldScroll() {
+  const spot = heldPageScroll()
+  if (spot.kind === 'keep') return
+  if (spot.kind === 'saved') {
+    window.scrollTo({ left: spot.left, top: spot.top, behavior: 'auto' })
+    return
+  }
+  if (spot.kind === 'hash') {
+    const id = decodeURIComponent(spot.hash.replace(/^#/, ''))
+    const el = document.getElementById(id)
+    if (!el) {
+      window.scrollTo({ left: 0, top: 0, behavior: 'auto' })
+      return
+    }
+    const top = el.getBoundingClientRect().top + window.scrollY - spot.top
+    window.scrollTo({ left: 0, top: Math.max(0, top), behavior: 'auto' })
+    return
+  }
+  window.scrollTo({ left: 0, top: 0, behavior: 'auto' })
+}
+
+function fit(force: boolean) {
   const node = frame.value
   const doc = node?.contentDocument
   if (!node || !doc) return
+  const before = window.scrollY
   node.style.height = `${Math.ceil(doc.documentElement.scrollHeight)}px`
+  if (force || !placed) {
+    placed = true
+    applyHeldScroll()
+    cancelAnimationFrame(follow)
+    follow = requestAnimationFrame(() => {
+      if (!document.documentElement.classList.contains('lock-scroll')) return
+      applyHeldScroll()
+    })
+    return
+  }
+  if (window.scrollY !== before) window.scrollTo({ left: window.scrollX, top: before, behavior: 'auto' })
 }
 
 function onLoad() {
@@ -74,9 +118,11 @@ function onLoad() {
   if (!doc) return
   const raw = doc.title.trim()
   if (raw) document.title = raw.includes('Честная цифра') ? raw : `${raw} — Честная цифра`
-  fit()
-  void doc.fonts?.ready.then(fit)
+  fit(true)
+  void doc.fonts?.ready.then(() => fit(false))
 }
+
+watch(src, () => { placed = false })
 
 watch([code, doc], ([nextCode]) => {
   if (nextCode) document.title = 'Заявка — Честная цифра'
@@ -281,4 +327,11 @@ watch([code, doc], ([nextCode]) => {
 .scope-md :deep(table) { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0 16px; }
 .scope-md :deep(th), .scope-md :deep(td) { border-bottom: 1px solid var(--light-line); padding: 8px 10px; text-align: left; vertical-align: top; }
 .scope-md :deep(th) { color: var(--light-ink); font-weight: 700; }
+</style>
+
+<style>
+html.lock-scroll,
+html.lock-scroll * {
+  overflow-anchor: none;
+}
 </style>

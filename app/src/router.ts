@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeScreen from './screens/HomeScreen.vue'
 import DocScreen from './screens/DocScreen.vue'
+import { pageScroll, rememberPageScroll, routerScroll } from './shared/page-scroll'
 
 const legal = () => import('./screens/LegalScreen.vue')
 
@@ -9,7 +10,21 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomeScreen },
     { path: '/apply', name: 'apply', component: () => import('./screens/ApplyScreen.vue') },
-    { path: '/responses/:code/:doc', name: 'response', component: () => import('./screens/ResponseRequest.vue') },
+    { path: '/apply2', name: 'apply2', component: () => import('./screens/ApplyLegacyScreen.vue') },
+    {
+      path: '/responses/:code/:doc',
+      name: 'response',
+      component: () => import('./screens/ResponseRequest.vue'),
+      beforeEnter: (to) => {
+        const doc = String(to.params.doc ?? '')
+        if (!doc.toLowerCase().endsWith('.html')) return
+        return {
+          path: `/responses/${String(to.params.code)}/${doc.slice(0, -5)}`,
+          hash: to.hash,
+          query: to.query,
+        }
+      },
+    },
     { path: '/responses/:code', redirect: (to) => `/responses/${String(to.params.code)}/request` },
     { path: '/requests/:code', redirect: (to) => `/responses/${String(to.params.code)}/request` },
     { path: '/my/request-PS793', redirect: '/responses/PS793/request' },
@@ -30,10 +45,9 @@ export const router = createRouter({
     { path: '/radar', redirect: '/radar/overview' },
     { path: '/:section(checkup|radar)/:slug(.*)*', name: 'doc', component: DocScreen },
   ],
-  scrollBehavior(to, _from, saved) {
-    if (saved) return saved
-    if (to.hash && (to.name === 'legal' || to.name === 'presale-legal' || to.name === 'presale-scope')) return false
-    if (to.hash) return { el: to.hash, top: 72 }
-    return { top: 0 }
+  scrollBehavior(to, from, saved) {
+    const spot = pageScroll({ name: to.name, hash: to.hash }, from.matched.length, saved)
+    rememberPageScroll(spot)
+    return routerScroll(spot)
   },
 })
