@@ -19,7 +19,7 @@ describe('меню чекапа', () => {
     expect(checkupNav[0]?.items.map((item) => item.text)).toEqual([
       'Карта чекапа',
       'Гарантии',
-      'Чек-лист',
+      'Быстрый старт',
     ])
   })
 
@@ -27,7 +27,7 @@ describe('меню чекапа', () => {
     expect(checkupPanel.map((item) => item.text)).toEqual([
       'Карта чекапа',
       'Подготовка к чекапу',
-      'Чек-лист',
+      'Быстрый старт',
       'Гарантии',
     ])
     expect(checkupPanel.map((item) => item.to)).toEqual([
@@ -48,7 +48,9 @@ describe('меню чекапа', () => {
     expect(isBareDoc('/checkups/invest')).toBe(true)
     expect(isBareDoc('/checkup/deep')).toBe(false)
     expect(isBareDoc('/checkup/invest')).toBe(false)
-    expect(isBareDoc('/checkup/roadmap')).toBe(false)
+    expect(isBareDoc('/checkup/roadmap')).toBe(true)
+    expect(isBareDoc('/checkup/pay-as-you-go')).toBe(true)
+    expect(isBareDoc('/checkup/checklist')).toBe(true)
     expect(isBareDoc('/checkup/prep/overview')).toBe(false)
   })
 

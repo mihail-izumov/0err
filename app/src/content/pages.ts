@@ -38,7 +38,7 @@ export function loadPage(key: string): RenderedPage | null {
 
 const roadmap: DocLink = { text: 'Карта чекапа', to: '/checkup/roadmap' }
 const guarantees: DocLink = { text: 'Гарантии', to: '/checkup/pay-as-you-go' }
-const checklist: DocLink = { text: 'Чек-лист', to: '/checkup/checklist' }
+const checklist: DocLink = { text: 'Быстрый старт', to: '/checkup/checklist' }
 
 export const checkupNav: DocGroup[] = [
   {
@@ -47,7 +47,14 @@ export const checkupNav: DocGroup[] = [
   },
 ]
 
-const bareDocs = new Set(['/how-it-works', '/checkups/deep', '/checkups/invest'])
+const bareDocs = new Set([
+  '/how-it-works',
+  '/checkups/deep',
+  '/checkups/invest',
+  '/checkup/roadmap',
+  '/checkup/pay-as-you-go',
+  '/checkup/checklist',
+])
 
 export function isBareDoc(path: string): boolean {
   return bareDocs.has(path)
