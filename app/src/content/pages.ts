@@ -36,14 +36,14 @@ export function loadPage(key: string): RenderedPage | null {
   return renderMarkdown(source)
 }
 
+const roadmap: DocLink = { text: 'Карта чекапа', to: '/checkup/roadmap' }
+const guarantees: DocLink = { text: 'Гарантии', to: '/checkup/pay-as-you-go' }
+const checklist: DocLink = { text: 'Чек-лист', to: '/checkup/checklist' }
+
 export const checkupNav: DocGroup[] = [
   {
     title: 'Чекап',
-    items: [
-      { text: 'Карта чекапа', to: '/checkup/roadmap' },
-      { text: 'Оплата по мере движения', to: '/checkup/pay-as-you-go' },
-      { text: 'Чек-лист', to: '/checkup/checklist' },
-    ],
+    items: [roadmap, guarantees, checklist],
   },
 ]
 
@@ -54,6 +54,25 @@ export function isBareDoc(path: string): boolean {
 }
 
 export const prepEntry: DocLink = { text: 'Подготовка к чекапу', to: '/checkup/prep/overview' }
+
+export interface PanelLink extends DocLink {
+  /** Подсветка на всём разделе подготовки, не только на обзоре. */
+  prefix?: boolean
+  /** Нижний пункт колонки панели, с отступом. */
+  apart?: boolean
+}
+
+/** Правая колонка панели «Что проверяем». Р-71 */
+export const checkupPanel: PanelLink[] = [
+  roadmap,
+  { ...prepEntry, prefix: true },
+  checklist,
+  { ...guarantees, apart: true },
+]
+
+export function isPanelHere(path: string, item: PanelLink): boolean {
+  return item.prefix ? path.startsWith('/checkup/prep') : path === item.to
+}
 
 export const prepNav: DocGroup[] = [
   {
@@ -71,6 +90,9 @@ export const prepNav: DocGroup[] = [
     ],
   },
 ]
+
+/** Шапка и мобильный список. Страницы, адреса и боковое меню Радара на месте. Р-70 */
+export const radarInSiteNav = false
 
 export const radarNav: DocGroup[] = [
   {

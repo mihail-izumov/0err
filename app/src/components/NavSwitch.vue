@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, type Ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { radarInSiteNav } from '../content/pages'
 
 interface CheckupMenu {
   open: Ref<boolean>
@@ -26,6 +27,10 @@ const items = [
   { label: 'Радар', to: '/radar/overview', match: 'radar' },
   { label: 'Условия', to: '/legal', match: 'legal' },
 ] as const
+
+const visibleItems = computed(() =>
+  items.filter((item) => item.match !== 'radar' || radarInSiteNav),
+)
 
 const current = computed(() => {
   if (route.path.startsWith('/responses/')) return ''
@@ -78,7 +83,7 @@ function onBurger() {
 <template>
   <nav class="switch" aria-label="Разделы">
     <span class="desk">
-    <template v-for="item in items" :key="item.match">
+    <template v-for="item in visibleItems" :key="item.match">
       <button
         v-if="item.match === 'checkup'"
         type="button"

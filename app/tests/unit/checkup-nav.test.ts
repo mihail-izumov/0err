@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkupNav, isBareDoc, loadPage } from '../../src/content/pages'
+import { checkupNav, checkupPanel, isBareDoc, isPanelHere, loadPage } from '../../src/content/pages'
 
 describe('меню чекапа', () => {
   const links = checkupNav.flatMap((group) => group.items.map((item) => item.to))
@@ -16,6 +16,30 @@ describe('меню чекапа', () => {
       '/checkup/pay-as-you-go',
       '/checkup/checklist',
     ])
+    expect(checkupNav[0]?.items.map((item) => item.text)).toEqual([
+      'Карта чекапа',
+      'Гарантии',
+      'Чек-лист',
+    ])
+  })
+
+  it('в панели ставит подготовку на место оплаты, а гарантии — вниз', () => {
+    expect(checkupPanel.map((item) => item.text)).toEqual([
+      'Карта чекапа',
+      'Подготовка к чекапу',
+      'Чек-лист',
+      'Гарантии',
+    ])
+    expect(checkupPanel.map((item) => item.to)).toEqual([
+      '/checkup/roadmap',
+      '/checkup/prep/overview',
+      '/checkup/checklist',
+      '/checkup/pay-as-you-go',
+    ])
+    expect(checkupPanel.at(-1)?.apart).toBe(true)
+    expect(isPanelHere('/checkup/prep/04-checkup-for-data-driven-decisions', checkupPanel[1]!)).toBe(true)
+    expect(isPanelHere('/checkup/pay-as-you-go', checkupPanel[3]!)).toBe(true)
+    expect(isPanelHere('/checkup/roadmap', checkupPanel[3]!)).toBe(false)
   })
 
   it('считает отдельные страницы страницами без бокового меню', () => {

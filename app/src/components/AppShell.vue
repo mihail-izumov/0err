@@ -2,12 +2,18 @@
 import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { router } from '../router'
-import { checkupNav, prepEntry } from '../content/pages'
+import { checkupPanel, isPanelHere, radarInSiteNav, type PanelLink } from '../content/pages'
 import BrandLockup from './BrandLockup.vue'
 import NavSwitch from './NavSwitch.vue'
 import SiteFooter from './SiteFooter.vue'
 
 const route = useRoute()
+const panelBody = checkupPanel.filter((item) => !item.apart)
+const panelFoot = checkupPanel.filter((item) => item.apart)
+
+function sideHere(item: PanelLink): boolean {
+  return isPanelHere(route.path, item)
+}
 const light = computed(() => route.path === '/' || route.path.startsWith('/checkups/presale') || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
 const presaleNav = computed(() => route.path.startsWith('/checkups/presale'))
 const responseNav = computed(() => route.path.startsWith('/responses/'))
@@ -257,22 +263,24 @@ onUnmounted(() => {
             </article>
           </div>
           <nav class="side" aria-label="Страницы чекапов">
-            <section v-for="group in checkupNav" :key="group.title">
+            <section>
               <RouterLink
-                v-for="item in group.items"
+                v-for="item in panelBody"
                 :key="item.to"
                 :to="item.to"
-                :class="{ here: route.path === item.to }"
+                :class="{ here: sideHere(item) }"
               >
                 {{ item.text }}
               </RouterLink>
             </section>
             <RouterLink
-              class="prep"
-              :to="prepEntry.to"
-              :class="{ here: route.path.startsWith('/checkup/prep') }"
+              v-for="item in panelFoot"
+              :key="item.to"
+              class="apart"
+              :to="item.to"
+              :class="{ here: sideHere(item) }"
             >
-              {{ prepEntry.text }}
+              {{ item.text }}
             </RouterLink>
           </nav>
         </div>
@@ -312,7 +320,7 @@ onUnmounted(() => {
             Что проверяем
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
-          <RouterLink to="/radar/overview">Радар</RouterLink>
+          <RouterLink v-if="radarInSiteNav" to="/radar/overview">Радар</RouterLink>
           <RouterLink to="/legal">Условия</RouterLink>
         </nav>
       </div>
@@ -341,22 +349,24 @@ onUnmounted(() => {
             </article>
           </div>
           <nav class="side" aria-label="Страницы чекапов">
-            <section v-for="group in checkupNav" :key="group.title">
+            <section>
               <RouterLink
-                v-for="item in group.items"
+                v-for="item in panelBody"
                 :key="item.to"
                 :to="item.to"
-                :class="{ here: route.path === item.to }"
+                :class="{ here: sideHere(item) }"
               >
                 {{ item.text }}
               </RouterLink>
             </section>
             <RouterLink
-              class="prep"
-              :to="prepEntry.to"
-              :class="{ here: route.path.startsWith('/checkup/prep') }"
+              v-for="item in panelFoot"
+              :key="item.to"
+              class="apart"
+              :to="item.to"
+              :class="{ here: sideHere(item) }"
             >
-              {{ prepEntry.text }}
+              {{ item.text }}
             </RouterLink>
           </nav>
         </div>
@@ -572,7 +582,7 @@ onUnmounted(() => {
 .side a.here {
   font-weight: 700;
 }
-.side a.prep {
+.side a.apart {
   margin-top: 22px;
 }
 .sticky {
@@ -843,7 +853,7 @@ onUnmounted(() => {
     background: var(--light-press);
     text-decoration: none;
   }
-  .side a.prep {
+  .side a.apart {
     margin-top: 4px;
   }
 }
