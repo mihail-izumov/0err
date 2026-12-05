@@ -120,8 +120,6 @@ const REVIEW_TICKS = [0, 1, 2, 3, 4, 5]
     </div>
 
     <div v-if="open === 'checkups'" id="nonstop-checkups" class="panel">
-      <p><b>Чекап</b> — осмотр бизнеса за день: выручка, гости, средний чек, сданы ли цифры. Каждое утро, включая выходные.</p>
-      <p class="panel-next"><b>Сигнал</b> — итог чекапа, когда пора вмешаться: что случилось и что сделать сегодня, пока день можно догнать. Команда оценивает каждый сигнал от 0 до 10 — оценки на графике ниже.</p>
       <div class="block">
         <span class="kicker">Чекапы по неделям</span>
         <div class="chart">
@@ -205,8 +203,6 @@ const REVIEW_TICKS = [0, 1, 2, 3, 4, 5]
     </div>
 
     <div v-if="open === 'reviews' && outcome" id="nonstop-reviews" class="panel">
-      <p><b>Разбор</b> — встреча, на которой сигналы недели становятся задачами. У каждой — кто делает, срок и число, которое должно измениться.</p>
-      <p class="panel-next">После встречи участники ставят две оценки: <b>ясность</b> — насколько понятно, что делать до следующего разбора, и <b>пользу</b> — насколько встреча помогла их делу.</p>
       <p v-if="!outcome.publish" class="note">
         Здесь встанут две оценки встречи: ясность и польза.
         Публикуются вместе, от {{ formatInt(outcome.need) }} оценок — сейчас {{ formatInt(outcome.votes) }}.
@@ -366,12 +362,7 @@ const REVIEW_TICKS = [0, 1, 2, 3, 4, 5]
   line-height: 1.45;
 }
 .panel p { margin: 0; }
-.panel b { color: var(--light-ink); font-weight: 600; }
-.panel-next {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--light-line);
-}
+.block:first-child { margin-top: 0; }
 .note {
   margin-top: 8px;
   padding: 12px;
