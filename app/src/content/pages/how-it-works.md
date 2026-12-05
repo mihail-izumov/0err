@@ -3,18 +3,18 @@ outline: true
 prev: false
 next: false
 pageClass: centered-page
-title: Чекапы Модуля Роста®
+title: Чекапы Честной цифры
 description: Глубокий чекап эффективности для компаний, готовых к радикальной оптимизации.
 ---
 
 <span class="signal-badge">
   ⚡️ Работает 
-  <a href="/technology/overview" class="signal-link">на технологии</a>
-  Модуля Роста®
+  <a href="/checkups/deep" class="signal-link">на технологии</a>
+  Честной цифры
 </span> <br><br>
 
 <h1>
-  <span>Чекапы</span><br class="mobile-break"> <span>Модуля Роста®</span>
+  <span>Чекапы</span><br class="mobile-break"> <span>Честной цифры</span>
 </h1>
 <h3>
   <strong>Чекап → план DMAIC → быстрые внедрения → постоянные улучшения</strong>
@@ -31,17 +31,11 @@ description: Глубокий чекап эффективности для ко�
 
 <CheckupHowWorks />
 
-<br>
-
 ## Разбираем бизнес по 10 направлениям и 180 взаимосвязанным метрикам. 
 
 <CheckupOverviewTabs />
 
-<br>
-
 ## Чекапы приносят пользу, если:
-
-<br>
 
 <CheckupProblemsAccordion />
 

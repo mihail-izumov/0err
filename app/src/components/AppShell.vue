@@ -25,7 +25,7 @@ const fly = ref<HTMLElement | null>(null)
 const cards = [
   {
     title: 'Предпродажный чекап',
-    mark: '/brand/mark-17.svg',
+    mark: '/brand/mark-vpravo.svg',
     links: [
       { text: 'Подробнее', to: '/checkups/presale' },
       { text: 'Заявка', to: '/apply#sell' },
@@ -33,17 +33,17 @@ const cards = [
   },
   {
     title: 'Глубокий чекап',
-    mark: '/brand/mark-04.svg',
+    mark: '/brand/mark-stupeni.svg',
     links: [
-      { text: 'Подробнее', to: '/checkup/deep' },
+      { text: 'Подробнее', to: '/checkups/deep' },
       { text: 'Заявка', to: '/apply' },
     ],
   },
   {
     title: 'Чекап инвестпроекта',
-    mark: '/brand/mark-31.svg',
+    mark: '/brand/mark-k-shvu.svg',
     links: [
-      { text: 'Подробнее', to: '/checkup/invest' },
+      { text: 'Подробнее', to: '/checkups/invest' },
       { text: 'Заявка', to: '/apply' },
     ],
   },

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Стоп-кадр печати «к шву»: две стрелки сходятся к середине. Дыры прозрачные. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <g fill="#242820">
+    <rect x="2" y="2" width="92" height="4" rx="1"/>
+    <rect x="2" y="90" width="92" height="4" rx="1"/>
+    <rect x="2" y="10" width="14" height="4" rx="1"/>
+    <rect x="32" y="10" width="62" height="4" rx="1"/>
+    <rect x="2" y="18" width="14" height="4" rx="1"/>
+    <rect x="32" y="18" width="62" height="4" rx="1"/>
+    <rect x="2" y="26" width="14" height="4" rx="1"/>
+    <rect x="48" y="26" width="46" height="4" rx="1"/>
+    <rect x="2" y="34" width="14" height="4" rx="1"/>
+    <rect x="48" y="34" width="46" height="4" rx="1"/>
+    <rect x="2" y="42" width="14" height="4" rx="1"/>
+    <rect x="64" y="42" width="30" height="4" rx="1"/>
+    <rect x="2" y="50" width="30" height="4" rx="1"/>
+    <rect x="80" y="50" width="14" height="4" rx="1"/>
+    <rect x="2" y="58" width="46" height="4" rx="1"/>
+    <rect x="80" y="58" width="14" height="4" rx="1"/>
+    <rect x="2" y="66" width="46" height="4" rx="1"/>
+    <rect x="80" y="66" width="14" height="4" rx="1"/>
+    <rect x="2" y="74" width="62" height="4" rx="1"/>
+    <rect x="80" y="74" width="14" height="4" rx="1"/>
+    <rect x="2" y="82" width="62" height="4" rx="1"/>
+    <rect x="80" y="82" width="14" height="4" rx="1"/>
+  </g>
+</svg>

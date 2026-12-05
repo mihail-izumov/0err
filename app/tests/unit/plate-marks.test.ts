@@ -10,18 +10,18 @@ function bars(file: string): string[] {
     .map((match) => `${match[2]}:${match[1]}x${match[3]}`)
 }
 
-describe('иконки пластин', () => {
-  it('кадр 04 совпадает с неподвижной печатью', () => {
-    expect(bars('mark-04.svg')).toEqual(bars('honest-digit.svg'))
-  })
+const plates = ['mark-vpravo.svg', 'mark-stupeni.svg', 'mark-k-shvu.svg']
 
-  it('три кадра разные, тёмные и без анимации', () => {
-    const shapes = ['mark-17.svg', 'mark-04.svg', 'mark-31.svg'].map((file) => bars(file).join('|'))
+describe('иконки пластин', () => {
+  it('три узнаваемых кадра разные, тёмные и без анимации', () => {
+    const shapes = plates.map((file) => bars(file).join('|'))
     expect(new Set(shapes).size).toBe(3)
-    for (const file of ['mark-17.svg', 'mark-04.svg', 'mark-31.svg']) {
+    const still = bars('honest-digit.svg').join('|')
+    for (const file of plates) {
       const svg = read(file)
       expect(svg).toContain('fill="#242820"')
       expect(svg).not.toMatch(/animate|style=/)
+      expect(bars(file).join('|')).not.toBe(still)
     }
   })
 })

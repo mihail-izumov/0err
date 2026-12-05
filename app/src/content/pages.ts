@@ -47,7 +47,7 @@ export const checkupNav: DocGroup[] = [
   },
 ]
 
-const bareDocs = new Set(['/how-it-works', '/checkup/deep', '/checkup/invest'])
+const bareDocs = new Set(['/how-it-works', '/checkups/deep', '/checkups/invest'])
 
 export function isBareDoc(path: string): boolean {
   return bareDocs.has(path)

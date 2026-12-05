@@ -6,6 +6,13 @@ marked.setOptions({ gfm: true, breaks: false })
 
 const OLD_SITE = 'https://runscale.ru'
 
+const ON_SITE = ['/checkup', '/radar', '/how-it-works', '/apply', '/archive', '/legal', '/responses', '/requests']
+
+function staysOnSite(path: string): boolean {
+  if (path === '/' || path === '') return true
+  return ON_SITE.some((root) => path === root || path.startsWith(`${root}/`) || path.startsWith(root))
+}
+
 export interface HtmlBlock {
   kind: 'html'
   html: string
@@ -30,7 +37,7 @@ export function rewriteLinks(html: string): string {
     const path = hashAt >= 0 ? href.slice(0, hashAt) : href
     const hash = hashAt >= 0 ? href.slice(hashAt) : ''
     const clean = path.replace(/\.html$/, '')
-    if (clean.startsWith('/checkup') || clean.startsWith('/radar') || clean === '/how-it-works') {
+    if (staysOnSite(clean)) {
       return `href="${withSiteBase(clean, import.meta.env.BASE_URL)}${hash}"`
     }
     return `href="${OLD_SITE}${clean}${hash}"`

@@ -184,7 +184,7 @@ const activeTab = ref('data-collection')
 
     <!-- Вкладка: Верификация -->
     <div v-show="activeTab === 'verification'" class="content-mr">
-      <h3>Этап 4: Финальный вердикт выносят опытные аналитики Модуля Роста®</h3>
+      <h3>Этап 4: Финальный вердикт выносят опытные аналитики Честной цифры</h3>
       
       <div class="experience-grid">
         <div class="experience-card">

@@ -9,6 +9,8 @@ const route = useRoute()
 
 const key = computed(() => {
   if (route.path === '/how-it-works') return 'how-it-works'
+  if (route.path === '/checkups/deep') return 'checkup/deep'
+  if (route.path === '/checkups/invest') return 'checkup/invest'
   return pageKey(String(route.params.section), route.params.slug as string | string[] | undefined)
 })
 const page = computed(() => loadPage(key.value))
@@ -63,15 +65,18 @@ watchEffect(() => {
   justify-content: start;
   gap: 28px;
   align-items: start;
-  padding: 8px 28px 80px;
+  padding: 40px 28px 80px;
 }
 .doc.bare {
   grid-template-columns: minmax(0, 960px);
   justify-content: center;
 }
-.doc.bare .prose {
+.doc.bare :deep(.prose p),
+.doc.bare :deep(.prose li) {
   max-width: 66ch;
-  margin-inline: auto;
+}
+.doc.bare :deep(.prose h2) {
+  margin-top: 16px;
 }
 aside {
   position: sticky;

@@ -151,7 +151,7 @@ export const PAGE = {
   cartChange: 'Изменить выбор',
   cartChangeClose: 'Оставить как есть',
   cartModels: 'Модели и сравнение планов',
-  footer: 'Ранскеил × Модуль Роста',
+  footer: 'Ранскеил × Честная цифра',
 } as const
 
 // ── Шаг 1 · План — карточки один в один с WHOOP «Choose a plan»: плашка над

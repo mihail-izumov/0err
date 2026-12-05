@@ -44,7 +44,7 @@ const openLink = (url) => {
         <li><strong>Фокус на тотальной эффективности:</strong> выявление скрытых потерь, неэффективных процессов, лишних затрат и потерь времени/ресурсов.</li>
       </ul>
       <div class="mr-linkbox">
-        <button @click="openLink('/checkup/deep')" class="mr-lime-link">
+        <button @click="openLink('/checkups/deep')" class="mr-lime-link">
           Подробнее о Глубоком Чекапе
           <span class="mr-arrow">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -66,7 +66,7 @@ const openLink = (url) => {
         <li><strong>Контролируем:</strong> результаты через систему раннего предупреждения и регулярных чекапов.</li>
       </ul>
       <div class="mr-linkbox">
-        <button @click="openLink('/technology/analytics-360')" class="mr-lime-link">
+        <button @click="openLink('/checkup/roadmap')" class="mr-lime-link">
           Аналитика 360°
           <span class="mr-arrow">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
