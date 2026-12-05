@@ -133,7 +133,7 @@
         </div>
         <div class="spec-item">
           <span class="spec-value">
-            <a href="/checkup/overview">Чекап</a>, 
+            <a href="/how-it-works">Чекап</a>, 
             <a href="/system/overview">Система Роста Бизнеса</a>
           </span>
           <p class="spec-label">Доступные услуги</p>

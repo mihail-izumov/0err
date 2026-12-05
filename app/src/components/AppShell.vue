@@ -25,6 +25,7 @@ const fly = ref<HTMLElement | null>(null)
 const cards = [
   {
     title: 'Предпродажный чекап',
+    mark: '/brand/mark-17.svg',
     links: [
       { text: 'Подробнее', to: '/checkups/presale' },
       { text: 'Заявка', to: '/apply#sell' },
@@ -32,6 +33,7 @@ const cards = [
   },
   {
     title: 'Глубокий чекап',
+    mark: '/brand/mark-04.svg',
     links: [
       { text: 'Подробнее', to: '/checkup/deep' },
       { text: 'Заявка', to: '/apply' },
@@ -39,6 +41,7 @@ const cards = [
   },
   {
     title: 'Чекап инвестпроекта',
+    mark: '/brand/mark-31.svg',
     links: [
       { text: 'Подробнее', to: '/checkup/invest' },
       { text: 'Заявка', to: '/apply' },
@@ -231,7 +234,7 @@ onUnmounted(() => {
         class="mega"
         :class="{ on: open }"
         role="region"
-        aria-label="Что оцениваем"
+        aria-label="Что проверяем"
         :aria-hidden="open ? undefined : 'true'"
         :style="{ paddingTop: `${top}px` }"
         @pointerenter="hold"
@@ -242,7 +245,9 @@ onUnmounted(() => {
         <div class="sheet">
           <div class="board">
             <article v-for="card in cards" :key="card.title" class="stub">
-              <div class="plate" />
+              <div class="plate">
+                <img :src="card.mark" alt="" />
+              </div>
               <h3>{{ card.title }}</h3>
               <p>
                 <RouterLink v-for="link in card.links" :key="link.text + card.title" :to="link.to">
@@ -302,9 +307,9 @@ onUnmounted(() => {
           </button>
         </div>
         <nav class="rows" aria-label="Разделы">
-          <RouterLink to="/">Главная</RouterLink>
+          <RouterLink to="/how-it-works">Как работаем</RouterLink>
           <button type="button" @click="drawer = 'checkup'">
-            Что оцениваем
+            Что проверяем
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
           <RouterLink to="/radar/overview">Радар</RouterLink>
@@ -316,7 +321,7 @@ onUnmounted(() => {
           <button type="button" class="icon" aria-label="Назад" @click="drawer = 'root'">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12l7 7" /></svg>
           </button>
-          <p>Что оцениваем</p>
+          <p>Что проверяем</p>
           <button ref="subClose" type="button" class="icon" aria-label="Закрыть меню" @click="closeDrawer">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
@@ -324,7 +329,9 @@ onUnmounted(() => {
         <div class="sheet">
           <div class="board">
             <article v-for="card in cards" :key="card.title" class="stub">
-              <div class="plate" />
+              <div class="plate">
+                <img :src="card.mark" alt="" />
+              </div>
               <h3>{{ card.title }}</h3>
               <p>
                 <RouterLink v-for="link in card.links" :key="link.text + card.title" :to="link.to">
@@ -485,11 +492,20 @@ onUnmounted(() => {
 }
 .plate {
   flex: none;
+  position: relative;
   width: 100%;
   height: auto;
   aspect-ratio: 14 / 9;
   border-radius: 16px;
   background: var(--light-plate);
+}
+.plate img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 72%;
+  width: auto;
+  transform: translate(-50%, -50%);
 }
 .stub h3 {
   margin: 4px 0 0;

@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { computed, watchEffect } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { checkupNav, loadPage, pageKey, prepNav, radarNav } from '../content/pages'
+import { checkupNav, isBareDoc, loadPage, pageKey, prepNav, radarNav } from '../content/pages'
 import { isArchivePath } from '../shared/archive'
 import { widgets } from '../widgets'
 
 const route = useRoute()
 
-const key = computed(() => pageKey(String(route.params.section), route.params.slug as string | string[] | undefined))
+const key = computed(() => {
+  if (route.path === '/how-it-works') return 'how-it-works'
+  return pageKey(String(route.params.section), route.params.slug as string | string[] | undefined)
+})
 const page = computed(() => loadPage(key.value))
+const bare = computed(() => isBareDoc(route.path))
 const groups = computed(() => {
+  if (bare.value) return []
   if (route.params.section === 'radar') return radarNav
   if (route.path.startsWith('/checkup/prep')) return prepNav
   return checkupNav
@@ -22,8 +27,8 @@ watchEffect(() => {
 </script>
 
 <template>
-  <main class="doc">
-    <aside>
+  <main class="doc" :class="{ bare }">
+    <aside v-if="!bare">
       <nav v-for="group in groups" :key="group.title" :aria-label="group.title">
         <p>{{ group.title }}</p>
         <RouterLink
@@ -59,6 +64,14 @@ watchEffect(() => {
   gap: 28px;
   align-items: start;
   padding: 8px 28px 80px;
+}
+.doc.bare {
+  grid-template-columns: minmax(0, 960px);
+  justify-content: center;
+}
+.doc.bare .prose {
+  max-width: 66ch;
+  margin-inline: auto;
 }
 aside {
   position: sticky;

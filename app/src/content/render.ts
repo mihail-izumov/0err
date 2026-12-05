@@ -30,7 +30,7 @@ export function rewriteLinks(html: string): string {
     const path = hashAt >= 0 ? href.slice(0, hashAt) : href
     const hash = hashAt >= 0 ? href.slice(hashAt) : ''
     const clean = path.replace(/\.html$/, '')
-    if (clean.startsWith('/checkup') || clean.startsWith('/radar')) {
+    if (clean.startsWith('/checkup') || clean.startsWith('/radar') || clean === '/how-it-works') {
       return `href="${withSiteBase(clean, import.meta.env.BASE_URL)}${hash}"`
     }
     return `href="${OLD_SITE}${clean}${hash}"`

@@ -40,15 +40,18 @@ export const checkupNav: DocGroup[] = [
   {
     title: 'Чекап',
     items: [
-      { text: 'Обзор', to: '/checkup/overview' },
       { text: 'Карта чекапа', to: '/checkup/roadmap' },
-      { text: 'Глубокий чекап', to: '/checkup/deep' },
-      { text: 'Чекап инвестпроекта', to: '/checkup/invest' },
       { text: 'Оплата по мере движения', to: '/checkup/pay-as-you-go' },
       { text: 'Чек-лист', to: '/checkup/checklist' },
     ],
   },
 ]
+
+const bareDocs = new Set(['/how-it-works', '/checkup/deep', '/checkup/invest'])
+
+export function isBareDoc(path: string): boolean {
+  return bareDocs.has(path)
+}
 
 export const prepEntry: DocLink = { text: 'Подготовка к чекапу', to: '/checkup/prep/overview' }
 
