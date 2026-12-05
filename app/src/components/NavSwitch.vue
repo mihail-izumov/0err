@@ -156,10 +156,14 @@ button {
 }
 a.on,
 button.on,
-button.open {
+button.open,
+.desk a:hover,
+.desk button:hover {
   opacity: 1;
 }
-button.open {
+button.open,
+.desk a:hover,
+.desk button:hover {
   background: var(--light-press);
   color: var(--light-ink);
 }
