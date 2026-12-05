@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import Transparent from '../../presale/Transparent.vue'
 import IntakeSheet from './IntakeSheet.vue'
+import Transparent from '../../presale/Transparent.vue'
+import { postApplication } from './sheet'
 import { formatApplyHash, type IntentId } from '../../shared/apply-request'
 import { trackMarketName, writeMarketChoice, type TrackMarketId } from '../../shared/market-choice'
 import { TRACK_MARKETS } from '../../shared/track-markets'
@@ -18,7 +19,6 @@ import {
   DOCS,
   formatPhone,
   GOALS,
-  letterHref,
   LIMITS,
   OFFER,
   PACK_VAT,
@@ -48,6 +48,8 @@ const editDigits = ref('')
 const editSumInput = ref<HTMLInputElement | null>(null)
 const sheetOpen = ref(false)
 const tried = ref(false)
+const sending = ref(false)
+const sendError = ref('')
 
 const niche = ref<TrackMarketId | ''>('')
 const premises = ref('')
@@ -67,9 +69,9 @@ const contact = reactive({
 })
 
 const editSumText = computed(() => groupDigits(editDigits.value))
-const dealLabel = computed(() => dealName(intent.value) || 'Выберите')
+const dealLabel = computed(() => dealName(intent.value) || 'Какой запрос')
 const priceText = computed(() => priceFace(rubles.value))
-const priceCaption = computed(() => priceLabel(intent.value))
+const priceCaption = computed(() => priceLabel())
 const formatName = computed(() => trackMarketName(niche.value))
 const marketLabel = computed(() => (formatName.value ? `Рынок: ${formatName.value}` : 'Все рынки'))
 const marketShown = computed(() => {
@@ -139,11 +141,17 @@ function goStep(next: 1 | 2 | 3) {
 }
 
 function back() {
-  if (sent.value || step.value === 1) {
+  if (sent.value) {
     void router.push('/')
     return
   }
-  step.value = (step.value - 1) as 1 | 2
+  if (step.value > 1) {
+    step.value = (step.value - 1) as 1 | 2
+    return
+  }
+  const from = router.options.history.state.back
+  if (typeof from === 'string' && from !== '') void router.back()
+  else void router.push('/')
 }
 
 function writeHash() {
@@ -229,18 +237,34 @@ function onPhone(event: Event) {
   contact.phone = formatPhone((event.target as HTMLInputElement).value)
 }
 
-function send() {
+async function send() {
   tried.value = true
-  if (problem.value) return
-  window.location.href = letterHref(facts.value, [
-    { label: 'Имя', value: contact.name.trim() },
-    { label: 'Роль', value: contact.role },
-    { label: 'Телефон', value: contact.phone },
-    { label: 'Канал', value: contact.channel },
-    { label: 'Почта или ИНН', value: contact.email.trim() || '—' },
-    { label: 'Согласие', value: 'да' },
-  ])
-  sent.value = true
+  if (problem.value || sending.value) return
+  sending.value = true
+  sendError.value = ''
+  try {
+    await postApplication({
+      deal: dealName(intent.value),
+      price: `${priceCaption.value}: ${priceText.value}`,
+      market: formatName.value || 'Все рынки',
+      premises: premises.value,
+      checks: checks.value.join(', '),
+      link: link.value.trim(),
+      goal: goal.value,
+      limits: limits.value.join(', '),
+      growthLink: growthLink.value.trim(),
+      name: contact.name.trim(),
+      role: contact.role,
+      phone: contact.phone,
+      channel: contact.channel,
+      email: contact.email.trim(),
+    })
+    sent.value = true
+  } catch {
+    sendError.value = 'Заявка не ушла. Попробуйте ещё раз.'
+  } finally {
+    sending.value = false
+  }
 }
 </script>
 
@@ -274,25 +298,30 @@ function send() {
 
     <main class="stage">
       <section v-if="sent" class="done" aria-live="polite">
-        <h1>Запрос принят! Готовим черновик вашей Заявки</h1>
+        <h1>Запрос принят</h1>
         <ol class="after">
           <li>
-            <b>В течение 2 часов в рабочее время</b>
-            <template v-if="contact.channel === 'Звонок'">ведущий аналитик Михаил Изюмов позвонит вам</template>
-            <template v-else>ведущий аналитик Михаил Изюмов напишет вам в {{ contact.channel }}</template>
-            и направит счет на стартовый пакет 25 000 ₽ (10 000 ₽ обработка + 15 000 ₽ оргсессия).
+            <span>
+              <b>В течение 2 часов в рабочее время</b>
+              свяжемся в {{ contact.channel === 'Звонок' ? 'телефонном разговоре' : contact.channel }}
+              и запросим реквизиты для счета на стартовый пакет 25 000 ₽ (10 000 ₽ обработка + 15 000 ₽ оргсессия)
+            </span>
           </li>
           <li>
-            <b>Дальше</b>
-            проведём первичный разбор вводных и подготовим персональную Заявку-план диагностики под ваш объект.
+            <span>
+              <b>После оплаты</b>
+              за 3 дня проведём первичный разбор запроса и подготовим персональный план чекапа под ваш объект
+            </span>
           </li>
           <li>
-            <b>Затем</b>
-            проведём 60-минутную организационную сессию и согласуем старт Основного чекапа (30 рабочих дней).
+            <span>
+              <b>Затем</b>
+              проведём 60-минутную организационную сессию и согласуем старт чекапа
+            </span>
           </li>
         </ol>
         <div class="after-links">
-          <RouterLink class="cta ghost-link" to="/checkups/presale/scope">Изучить состав 5 блоков диагностики</RouterLink>
+          <RouterLink class="cta ghost-link" to="/checkups/presale">Изучить состав 5 блоков диагностики</RouterLink>
           <RouterLink class="text-link" to="/legal/sla">Посмотреть регламент работы (SLA)</RouterLink>
         </div>
       </section>
@@ -353,13 +382,15 @@ function send() {
             {{ priceCaption }}: {{ priceText }}
             <button type="button" class="text-btn" @click="openPrice">изменить</button>
           </p>
-          <h2>{{ OFFER }}</h2>
-          <ol class="docs">
-            <li v-for="(doc, index) in DOCS" :key="doc.title">
-              <span class="num" aria-hidden="true">{{ index + 1 }}</span>
-              <span><b>{{ doc.title }}</b> — {{ doc.text }}</span>
-            </li>
-          </ol>
+          <div class="offer">
+            <h2>{{ OFFER }}</h2>
+            <ol class="docs">
+              <li v-for="(doc, index) in DOCS" :key="doc.title">
+                <span class="num" aria-hidden="true">{{ index + 1 }}</span>
+                <span><b>{{ doc.title }}</b> — {{ doc.text }}</span>
+              </li>
+            </ol>
+          </div>
         </div>
       </section>
 
@@ -504,12 +535,13 @@ function send() {
       </section>
     </main>
 
-    <div class="rail">
+    <div v-if="!sent" class="rail">
       <Transparent />
     </div>
     <div v-if="!sent" class="sb" role="region" aria-label="Обработка запроса">
       <div class="sb-in">
         <p v-if="step === 3 && problem" class="sb-warn" role="alert">{{ problem }}</p>
+        <p v-else-if="sendError" class="sb-warn" role="alert">{{ sendError }}</p>
         <div class="sb-row">
           <div class="sb-left">
             <button type="button" class="sb-price" @click="sheetOpen = true">25 000 ₽</button>
@@ -518,7 +550,7 @@ function send() {
               <span class="sb-change">что в цене</span>
             </button>
           </div>
-          <button type="button" class="sb-btn" :class="{ off: forwardBlocked }" :disabled="forwardBlocked" :aria-label="step === 3 ? 'Отправить запрос и получить черновик Заявки' : undefined" @click="stickyGo">{{ stickyCta }}</button>
+          <button type="button" class="sb-btn" :class="{ off: forwardBlocked || sending }" :disabled="forwardBlocked || sending" :aria-label="step === 3 ? 'Отправить запрос и получить черновик Заявки' : undefined" @click="stickyGo">{{ sending ? 'Отправляем…' : stickyCta }}</button>
         </div>
       </div>
     </div>
@@ -630,7 +662,7 @@ function send() {
 }
 .step.on { background: var(--light-ink); color: var(--light-on-ink); border-color: var(--light-ink); }
 .step.past { color: var(--light-ink); border-color: var(--light-ink); background: var(--light-paper); }
-.stage { flex: 1; min-height: 0; display: flex; align-items: center; padding: 4px 0 12px; }
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: stretch; padding: 4px 0 12px; }
 .stage > section { width: 100%; }
 .solo, .sheet, .done { width: 100%; }
 .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 32px; align-items: start; }
@@ -638,12 +670,13 @@ function send() {
 h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; }
 .lead {
   text-align: center;
+  margin-bottom: 10px;
   font-size: clamp(32px, 8vw, 44px);
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.03em;
 }
-.picks { display: flex; justify-content: center; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.picks { display: flex; justify-content: center; align-items: flex-start; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .deal, .market { position: relative; }
 .deal-btn, .market-btn {
   display: inline-flex;
@@ -695,7 +728,13 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   cursor: pointer;
 }
 .deal-pop button:hover, .deal-pop button[aria-selected='true'] { background: var(--light-plate); }
-.price-line { margin: 0; text-align: center; font-size: 16px; font-weight: 600; }
+.price-line { margin: 0 0 28px; text-align: center; font-size: 16px; font-weight: 600; }
+.offer {
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  background: var(--light-paper);
+}
+.offer h2 { margin: 0; }
 .veil {
   position: fixed;
   inset: 0;
@@ -764,7 +803,7 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
 }
 .market-list button[aria-selected='true'], .market-list button:hover { background: var(--light-plate); }
 .market-empty { margin: 0; padding: 8px 10px; color: var(--light-quiet); font-size: 13px; }
-.col > h2 { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 600; letter-spacing: 0; }
+.offer h2 { margin: 0 0 16px; font-size: 15px; line-height: 1.35; font-weight: 600; letter-spacing: 0; }
 .sheet > h1 { font-size: 28px; line-height: 1.15; }
 .badge {
   display: flex;
@@ -853,10 +892,10 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   border-top-left-radius: 14px;
   border-top-right-radius: 14px;
   box-shadow: 0 -8px 24px var(--light-shadow);
-  padding: 0 16px env(safe-area-inset-bottom, 0px);
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
 }
-.sb-in { width: 100%; max-width: 480px; margin: 0 auto; padding: 12px 0; display: grid; gap: 10px; }
-.sb-row { display: flex; align-items: center; gap: 12px; }
+.sb-in { width: min(640px, calc(100% - 40px)); margin: 0 auto; padding: 12px 0; display: grid; gap: 10px; }
+.sb-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .sb-left { flex: 1; max-width: none; display: grid; justify-items: start; gap: 3px; min-width: 0; }
 .sb-price {
   border: 0;
@@ -903,7 +942,7 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   cursor: pointer;
 }
 .sb-btn {
-  flex: 1;
+  flex: 0 0 auto;
   border: 0;
   border-radius: 12px;
   padding: 14px;
@@ -954,18 +993,18 @@ input:focus { outline: 2px solid var(--light-ink); outline-offset: 1px; }
 .sum-list dd { margin: 0; font-size: 14px; font-weight: 600; }
 .warn { margin: 0; color: var(--light-ink); font-size: 13px; font-weight: 700; }
 .back-under { justify-self: center; }
-.done { max-width: 720px; }
-.after { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: n; }
+.done { width: 100%; max-width: none; }
+.after { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; width: 100%; }
 .after li {
-  counter-increment: n;
   display: grid;
-  grid-template-columns: 28px 1fr;
+  grid-template-columns: 28px minmax(0, 1fr);
   gap: 10px;
   font-size: 15px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 .after li::before {
   content: counter(n);
+  counter-increment: n;
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -976,19 +1015,19 @@ input:focus { outline: 2px solid var(--light-ink); outline-offset: 1px; }
   font-size: 13px;
   font-weight: 700;
 }
+.after { counter-reset: n; }
 .after b { display: block; }
-.after-links { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+.after-links { display: grid; justify-items: center; gap: 12px; margin-top: 8px; }
 .ghost-link { width: auto; }
 .page .rail :deep(.lx) { width: 100%; max-width: none; margin: 36px 0 0; padding-bottom: 72px; }
 @media (max-width: 860px) {
-  .bar, .stage, .rail { width: calc(100% - 28px); }
+  .bar, .stage, .rail, .sb-in { width: calc(100% - 28px); }
   .bar { display: grid; justify-items: center; min-height: 0; padding: 10px 0; }
   .back { justify-self: start; }
   .steps { position: static; transform: none; }
   .grid { grid-template-columns: 1fr; gap: 16px; }
   h1 { font-size: 30px; }
   .page { height: auto; overflow: visible; }
-  .stage { align-items: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sb { transition: none; }

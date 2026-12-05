@@ -72,7 +72,7 @@ watch(() => route.hash, () => sync())
         За 30 рабочих дней проведем чекап бизнеса, чтобы вы точно решили: продавать сейчас, растить или оставлять актив себе.
       </p>
       <div class="actions">
-        <RouterLink class="btn" to="/apply#sell">Оставить заявку на чекап</RouterLink>
+        <RouterLink class="btn" to="/apply#sell">Отправить заявку</RouterLink>
       </div>
     </section>
 

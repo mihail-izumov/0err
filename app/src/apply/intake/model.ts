@@ -109,8 +109,8 @@ export function priceFace(rubles: number | null): string {
   return rubles ? formatSum(rubles) : 'уточнить цифру'
 }
 
-export function priceLabel(intent: IntentId | ''): string {
-  return intent === 'boost' ? 'Целевая цифра' : 'Целевая цена'
+export function priceLabel(): string {
+  return 'Цель'
 }
 
 export function stepTitle(intent: IntentId | ''): string {
@@ -135,7 +135,7 @@ export function summaryItems(input: SummaryInput): { label: string; value: strin
   const rows: { label: string; value: string }[] = []
   const name = dealName(input.intent)
   if (name) rows.push({ label: 'Запрос', value: name })
-  if (name || input.rubles) rows.push({ label: priceLabel(input.intent), value: priceFace(input.rubles) })
+  if (name || input.rubles) rows.push({ label: priceLabel(), value: priceFace(input.rubles) })
   if (input.format) rows.push({ label: 'Рынок', value: input.format })
   if (input.intent === 'boost') {
     if (input.goal) rows.push({ label: 'Цель на 12 месяцев', value: input.goal })

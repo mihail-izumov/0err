@@ -20,7 +20,6 @@ describe('прокрутка при открытии', () => {
 
   it('документы с собственным якорем при полной загрузке не отдают прокрутку роутеру', () => {
     expect(pageScroll({ name: 'legal', hash: '#start' }, 0, saved)).toEqual({ kind: 'keep' })
-    expect(pageScroll({ name: 'presale-scope', hash: '#finance' }, 0, null)).toEqual({ kind: 'keep' })
   })
 
   it('назад внутри сайта возвращает записанное место', () => {

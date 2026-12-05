@@ -32,8 +32,7 @@ describe('запрос на /apply', () => {
     expect(dealName('buy')).toBe('Купить бизнес')
     expect(dealName('boost')).toBe('Усилить бизнес')
     expect(priceFace(70_100_000)).toBe('70,1 млн ₽')
-    expect(priceLabel('sell')).toBe('Целевая цена')
-    expect(priceLabel('boost')).toBe('Целевая цифра')
+    expect(priceLabel()).toBe('Цель')
   })
 
   it('с главной приходят режим, сумма и рынок', () => {
@@ -57,7 +56,7 @@ describe('запрос на /apply', () => {
       limits: ['Низкая маржа / высокие расходы'],
       growthLink: 'https://example.test',
     })
-    expect(sell.map((row) => row.label)).toEqual(['Запрос', 'Целевая цена', 'Рынок', 'Помещение', 'Приоритеты', 'Пакет'])
+    expect(sell.map((row) => row.label)).toEqual(['Запрос', 'Цель', 'Рынок', 'Помещение', 'Приоритеты', 'Пакет'])
     expect(sell.at(-1)?.value).toContain('25 000 ₽')
 
     const growth = summaryItems({

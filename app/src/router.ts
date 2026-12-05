@@ -31,7 +31,7 @@ export const router = createRouter({
     { path: '/archive', name: 'archive', component: () => import('./screens/ArchiveScreen.vue') },
     { path: '/checkups/presale', name: 'presale', component: () => import('./screens/PresaleOverview.vue') },
     { path: '/checkups/presale/overview', redirect: '/checkups/presale' },
-    { path: '/checkups/presale/scope', name: 'presale-scope', component: () => import('./screens/PresaleScope.vue') },
+    { path: '/checkups/presale/scope', redirect: '/checkups/presale' },
     { path: '/checkups/presale/legal/:slug', name: 'presale-legal', component: legal },
     { path: '/legal', name: 'legal-index', component: () => import('./screens/LegalIndex.vue') },
     { path: '/legal/:slug', name: 'legal', component: legal },

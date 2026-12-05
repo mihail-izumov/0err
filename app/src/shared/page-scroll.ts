@@ -9,7 +9,7 @@ export type PageScroll =
   | { kind: 'keep' }
   | { kind: 'top' }
 
-const SELF_HASH = new Set(['legal', 'presale-legal', 'presale-scope'])
+const SELF_HASH = new Set(['legal', 'presale-legal'])
 
 let held: PageScroll = { kind: 'top' }
 
