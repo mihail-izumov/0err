@@ -146,13 +146,3 @@ body {
   border-left: 2px solid var(--dark-table-line);
   color: var(--dark-quiet);
 }
-
-.signal-badge {
-  display: inline-block;
-  padding: 2px 12px;
-  border-radius: 16px;
-  background: var(--dark-signal-bg);
-  border: 1px solid var(--dark-signal);
-  color: var(--dark-signal);
-  font-size: 14px;
-}

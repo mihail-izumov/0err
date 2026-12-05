@@ -4,6 +4,7 @@ export const widgetNames = new Set([
   'CheckupOverviewTabs',
   'CheckupProblemsAccordion',
   'CoffeeGlossaryTabs',
+  'DeepProcedure',
   'DialogTables',
   'GrowthIndexMethod',
   'GrowthPotentialMethod',

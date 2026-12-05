@@ -6,6 +6,7 @@ import CheckupHowWorks from './CheckupHowWorks.vue'
 import CheckupOverviewTabs from './CheckupOverviewTabs.vue'
 import CheckupProblemsAccordion from './CheckupProblemsAccordion.vue'
 import CoffeeGlossaryTabs from './CoffeeGlossaryTabs.vue'
+import DeepProcedure from './DeepProcedure.vue'
 import DialogTables from './DialogTables.vue'
 import GrowthIndexMethod from './GrowthIndexMethod.vue'
 import GrowthPotentialMethod from './GrowthPotentialMethod.vue'
@@ -30,6 +31,7 @@ export const widgets: Record<string, Component> = {
   CheckupOverviewTabs,
   CheckupProblemsAccordion,
   CoffeeGlossaryTabs,
+  DeepProcedure,
   DialogTables,
   GrowthIndexMethod,
   GrowthPotentialMethod,

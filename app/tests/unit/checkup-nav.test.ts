@@ -60,7 +60,24 @@ describe('меню чекапа', () => {
   })
 
   it('держит глубокий чекап и чекап инвестпроекта', () => {
-    expect(loadPage('checkup/deep')?.title).toBe('Процедура глубокого чекапа')
+    const deep = loadPage('checkup/deep')
+    const html = deep?.blocks.map((block) => (block.kind === 'html' ? block.html : block.name)).join('\n') ?? ''
+    const how = loadPage('how-it-works')
+    const howHtml = how?.blocks.map((block) => (block.kind === 'html' ? block.html : block.name)).join('\n') ?? ''
+    expect(deep?.title).toBe('Процедура глубокого чекапа')
+    expect(html).toContain('От ₽650,000')
+    expect(html).toContain('Глубокий чекап эффективности')
+    expect(html).toContain('Системный подход шаг за шагом')
+    expect(html.indexOf('Пройти Чекап')).toBeGreaterThan(html.indexOf('Системный подход шаг за шагом'))
+    expect(html).not.toContain('план DMAIC')
+    expect(html).not.toContain('Не ещё один отчёт')
+    expect(html).toContain('CheckupHowWorks')
+    expect(html).toContain('DeepProcedure')
+    expect(howHtml).not.toContain('От ₽650,000')
+    expect(howHtml).not.toContain('CheckupHowWorks')
+    expect(howHtml).not.toContain('signal-badge')
+    expect(howHtml).not.toContain('на технологии')
+    expect(howHtml).toContain('Разбираем бизнес по 10 направлениям')
     expect(loadPage('checkup/invest')?.title).toContain('бизнес и инвесторов')
   })
 
