@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nonstopFaces } from '../../src/components/nonstop'
+import { alignWeeks, nonstopFaces, scoreChart, scoreNow, weekSpine } from '../../src/components/nonstop'
 import type { CounterItem } from '../../src/data/runscaleCounters'
 
 const items: CounterItem[] = [
@@ -18,5 +18,25 @@ describe('плитки чекапов нон-стоп', () => {
 
   it('без одного счётчика блок не собирается', () => {
     expect(nonstopFaces(items.filter((item) => item.key !== 'signals'))).toBeNull()
+  })
+})
+
+describe('ряды разворота', () => {
+  it('неделя без чекапа остаётся нулём на общей оси', () => {
+    const checkups = [{ week: '2026-W49', month: 'dec', from: '2026-11-30', n: 4 }]
+    const reviews = [{ week: '2026-W50', month: 'dec', from: '2026-12-07', n: 2 }]
+    const spine = weekSpine(checkups, reviews)
+    const aligned = alignWeeks(spine, checkups)
+    const last = aligned[aligned.length - 1]
+    expect(last?.from).toBe('2026-12-07')
+    expect(last?.n).toBe(0)
+    expect(aligned.some((row) => row.n === 4)).toBe(true)
+  })
+
+  it('оценка стоит в свой день, последняя — правый край', () => {
+    const chart = scoreChart([8, 4.5], ['2026-12-01', '2026-12-04'], 280)
+    expect(chart.last).toBe('04.12')
+    expect(chart.dots[1]?.cx).toBeGreaterThan(chart.dots[0]?.cx ?? 0)
+    expect(scoreNow([8, 4.5])).toBe(4.5)
   })
 })
