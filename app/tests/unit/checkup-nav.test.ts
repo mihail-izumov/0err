@@ -63,4 +63,12 @@ describe('меню чекапа', () => {
     expect(loadPage('checkup/deep')?.title).toBe('Процедура глубокого чекапа')
     expect(loadPage('checkup/invest')?.title).toContain('бизнес и инвесторов')
   })
+
+  it('быстрый старт показывает план первого дня', () => {
+    const page = loadPage('checkup/checklist')
+    const html = page?.blocks.map((block) => (block.kind === 'html' ? block.html : '')).join('') ?? ''
+    expect(page?.title).toBe('Как мы запускаем чекап')
+    expect(html).toContain('установочную сессию 90 минут')
+    expect(html).not.toContain('5-дневный')
+  })
 })

@@ -1,3 +1,4 @@
+import dayOneMd from '../presale/day-one.md?raw'
 import { renderMarkdown, type RenderedPage } from './render'
 
 export interface DocLink {
@@ -23,6 +24,9 @@ for (const [file, source] of Object.entries(files)) {
   const rel = (at >= 0 ? file.slice(at + marker.length) : file).replace(/\.md$/, '')
   pages.set(rel, source)
 }
+
+/** «Быстрый старт» — тот же план, что окно «Список». Р-77 */
+pages.set('checkup/checklist', dayOneMd)
 
 export function pageKey(section: string, slug: string | string[] | undefined): string {
   const rest = Array.isArray(slug) ? slug.filter(Boolean).join('/') : (slug ?? '')
