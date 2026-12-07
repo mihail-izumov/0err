@@ -157,8 +157,11 @@ import Transparent from '../presale/Transparent.vue'
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
     column-gap: 40px;
+    width: 100%;
+    max-width: 960px;
+    margin-inline: auto;
     min-height: calc(100dvh - 72px);
-    padding: 12px 48px 48px;
+    padding: 12px 16px 48px;
   }
   .lead {
     text-align: left;

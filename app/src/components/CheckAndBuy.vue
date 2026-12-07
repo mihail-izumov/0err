@@ -1,27 +1,24 @@
 <script setup lang="ts">
 import { ChevronRight, Heart } from 'lucide-vue-next'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { ref } from 'vue'
 
 const investHref = '/optima-space/invest'
 const presaleHref = '/checkups/presale'
 const siteHref = 'https://optimaspace.ru/'
 
-const sellOpen = ref(false)
+const slides = ['optima', 'presale'] as const
+type SlideId = (typeof slides)[number]
+
+const slide = ref<SlideId>('optima')
+
+function goSlide(id: SlideId) {
+  slide.value = id
+}
 
 function openSell() {
-  sellOpen.value = true
+  goSlide('presale')
 }
 
-function closeSell() {
-  sellOpen.value = false
-}
-
-function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape' && sellOpen.value) closeSell()
-}
-
-onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
@@ -29,85 +26,107 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <h2 id="check-buy-title">Проверить и купить.</h2>
 
     <div class="card-wrap">
-      <article class="card">
-        <div class="media">
-          <img
-            class="media-photo"
-            src="/brand/optima-space-hero.webp"
-            alt=""
-            width="640"
-            height="400"
-            loading="lazy"
-            decoding="async"
-          />
-          <span class="media-mask" aria-hidden="true" />
-          <span class="round-badge">Раунд закрыт</span>
-        </div>
+      <article class="card" :class="{ 'card--presale': slide === 'presale' }">
+        <div class="slides">
+          <div
+            class="slide slide--optima"
+            :class="{ 'slide--off': slide !== 'optima' }"
+            :aria-hidden="slide !== 'optima'"
+          >
+            <div class="media">
+              <img
+                class="media-photo"
+                src="/brand/optima-space-hero.webp"
+                alt=""
+                width="640"
+                height="400"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="media-mask" aria-hidden="true" />
+              <span class="round-badge">Раунд закрыт</span>
+            </div>
 
-        <div class="body">
-          <div class="brand">
-            <span class="brand-mark" role="img" aria-label="Optima Space" />
-            <span class="brand-name">Optima Space</span>
-          </div>
+            <div class="body">
+              <div class="brand">
+                <span class="brand-mark" role="img" aria-label="Optima Space" />
+                <span class="brand-name">Optima Space</span>
+              </div>
 
-          <div class="actions">
-            <a class="cta" :href="investHref">
-              <span>Терминал инвестора</span>
-              <ChevronRight :size="18" :stroke-width="2.2" aria-hidden="true" />
-            </a>
+              <div class="actions">
+                <a class="cta" :href="investHref">
+                  <span>Терминал инвестора</span>
+                  <ChevronRight :size="18" :stroke-width="2.2" aria-hidden="true" />
+                </a>
 
-            <a
-              class="cta"
-              :href="siteHref"
-              target="_blank"
-              rel="noopener noreferrer"
+                <a
+                  class="cta"
+                  :href="siteHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>Смотреть сайт</span>
+                  <ChevronRight :size="18" :stroke-width="2.2" aria-hidden="true" />
+                </a>
+              </div>
+
+              <p class="pitch">
+                Сеть гибких сервисных офисов. Готовые изолированные рабочие пространства
+                класса А с полным бытовым и IT-обслуживанием. Компаниям больше не нужно замораживать
+                миллионы рублей в ремонт, мебель и долгие договоры.
+              </p>
+
+              <div class="tags">
+                <span class="tag tag-fill">НЕДВИЖИМОСТЬ</span>
+                <span class="tag tag-line">ИНВЕСТИЦИИ</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="fav"
+              aria-label="Продать бизнес с Честной цифрой"
+              :tabindex="slide === 'optima' ? 0 : -1"
+              @click="openSell"
             >
-              <span>Смотреть сайт</span>
-              <ChevronRight :size="18" :stroke-width="2.2" aria-hidden="true" />
-            </a>
+              <Heart :size="22" :stroke-width="2" aria-hidden="true" />
+            </button>
           </div>
 
-          <p class="pitch">
-            Сеть гибких сервисных офисов в Самаре. Готовые изолированные рабочие пространства
-            класса А с полным бытовым и IT-обслуживанием. Компаниям больше не нужно замораживать
-            миллионы рублей в ремонт, мебель и долгие договоры.
-          </p>
-
-          <div class="tags">
-            <span class="tag tag-fill">НЕДВИЖИМОСТЬ</span>
-            <span class="tag tag-line">ИНВЕСТИЦИИ</span>
+          <div
+            class="slide presale-slide"
+            :class="{ 'slide--off': slide !== 'presale' }"
+            :aria-hidden="slide !== 'presale'"
+            aria-labelledby="sell-title"
+          >
+            <div class="presale-copy">
+              <h3 id="sell-title" class="sell-title">
+                <span>Пройдите проверку, чтобы</span>
+                <span>продать бизнес с Честной цифрой</span>
+              </h3>
+              <p class="sell-text">
+                За 30 рабочих дней проведем чекап бизнеса, чтобы вы точно решили: продавать сейчас,
+                растить или оставлять актив себе.
+              </p>
+              <a class="sell-cta" :href="presaleHref" :tabindex="slide === 'presale' ? 0 : -1">
+                Предпродажный чекап
+              </a>
+            </div>
           </div>
         </div>
-
-        <button
-          type="button"
-          class="fav"
-          aria-label="Продать бизнес с Честной цифрой"
-          @click="openSell"
-        >
-          <Heart :size="22" :stroke-width="2" aria-hidden="true" />
-        </button>
       </article>
-    </div>
 
-    <div v-if="sellOpen" class="sell" role="presentation" @pointerdown.self="closeSell">
-      <div
-        class="sell-card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="sell-title"
-      >
-        <button type="button" class="sell-close" aria-label="Закрыть" @click="closeSell">×</button>
-        <h3 id="sell-title" class="sell-title">
-          <span>Пройдите проверку, чтобы</span>
-          <span>продать бизнес</span>
-          <span>с Честной цифрой</span>
-        </h3>
-        <p class="sell-text">
-          За 30 рабочих дней проведем чекап бизнеса, чтобы вы точно решили: продавать сейчас,
-          растить или оставлять актив себе.
-        </p>
-        <a class="sell-cta" :href="presaleHref">Предпродажный чекап</a>
+      <div class="pager" role="tablist" aria-label="Карточки блока">
+        <button
+          v-for="id in slides"
+          :key="id"
+          type="button"
+          class="pager-dot"
+          role="tab"
+          :aria-selected="slide === id"
+          :aria-label="id === 'optima' ? 'Optima Space' : 'Предпродажный чекап'"
+          @click="goSlide(id)"
+        />
       </div>
     </div>
   </section>
@@ -136,14 +155,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .card {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  align-items: stretch;
   overflow: hidden;
   border: 1px solid var(--light-line);
   border-radius: 20px;
   background: var(--light-paper);
   box-shadow: 0 12px 32px var(--light-shadow);
+}
+.slides {
+  display: grid;
+  grid-template-areas: 'stack';
+  align-items: stretch;
+}
+.slide {
+  grid-area: stack;
+  min-height: 100%;
+}
+.slide--off {
+  visibility: hidden;
+  pointer-events: none;
+}
+.slide--optima {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: stretch;
 }
 .media {
   position: relative;
@@ -306,45 +340,66 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   background: var(--light-muted);
   color: var(--light-on-ink);
 }
-.sell {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: var(--light-field);
-}
-.sell-card {
-  position: relative;
-  width: min(420px, 100%);
-  padding: 24px 22px 22px;
-  border: 1.5px solid color-mix(in srgb, var(--light-field) 35%, transparent);
-  border-radius: 12px;
+.card--presale {
   background: var(--light-ink);
+  border-color: color-mix(in srgb, var(--light-field) 35%, transparent);
+  box-shadow: 0 12px 32px var(--light-shadow);
+}
+.presale-slide {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 28px 32px;
+  text-align: center;
   color: var(--light-on-ink);
 }
-.sell-close {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 32px;
-  height: 32px;
+.presale-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.presale-slide .sell-title {
+  margin: 0 0 12px;
+  width: 100%;
+  font-size: clamp(20px, 4.2vw, 28px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.presale-slide .sell-text {
+  margin: 0 0 12px;
+  width: 100%;
+  font-size: clamp(15px, 2.2vw, 17px);
+  line-height: 1.5;
+}
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.pager-dot {
+  width: 8px;
+  height: 8px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--light-on-ink-soft);
-  font-size: 24px;
-  line-height: 1;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--light-ink) 22%, transparent);
   cursor: pointer;
+  transition: width 0.15s ease, background 0.15s ease;
 }
-.sell-close:hover {
-  color: var(--light-on-ink);
+.pager-dot:hover {
+  background: color-mix(in srgb, var(--light-ink) 40%, transparent);
+}
+.pager-dot[aria-selected='true'] {
+  width: 22px;
+  background: var(--light-ink);
 }
 .sell-title {
-  margin: 0 36px 12px 0;
+  margin: 0 0 12px;
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
   font-size: clamp(18px, 4.5vw, 22px);
   font-weight: 700;
@@ -381,8 +436,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .sell-cta:hover {
   background: var(--light-plate);
 }
+.presale-slide .sell-cta {
+  margin: 0;
+}
 @media (max-width: 640px) {
-  .card {
+  .slide--optima {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto;
   }
@@ -398,6 +456,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   .fav {
     grid-column: 1;
     grid-row: 1;
+  }
+  .presale-slide {
+    padding: 22px 20px 20px;
   }
 }
 </style>
