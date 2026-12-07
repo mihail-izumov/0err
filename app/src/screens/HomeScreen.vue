@@ -1,14 +1,25 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
 import CheckAndBuy from '../components/CheckAndBuy.vue'
 import CheckupsNonstop from '../components/CheckupsNonstop.vue'
+import HomeLandMore from '../components/HomeLandMore.vue'
 import HomeReadout from '../components/HomeReadout.vue'
 import HonestMark from '../components/HonestMark.vue'
 import Transparent from '../presale/Transparent.vue'
+
+const heroEl = ref<HTMLElement | null>(null)
+const scrollTarget = ref<HTMLElement | null>(null)
+const transparentRef = ref<ComponentPublicInstance | null>(null)
+const transparentEl = computed(() => {
+  const el = transparentRef.value?.$el
+  return el instanceof HTMLElement ? el : null
+})
 </script>
 
 <template>
   <div class="home-page">
-    <main class="home">
+    <main ref="heroEl" class="home">
       <header class="lead">
         <HonestMark class="hero-mark" />
         <h1>
@@ -19,12 +30,14 @@ import Transparent from '../presale/Transparent.vue'
           <span class="mob">Аналитика бизнеса</span>
           <span class="mob">по доступной цене</span>
         </h1>
+        <HomeLandMore :hero="heroEl" :target="scrollTarget" :land-end="transparentEl" />
       </header>
       <HomeReadout />
     </main>
+    <div id="home-more-land" ref="scrollTarget" class="home-more-land" aria-hidden="true" />
     <CheckAndBuy />
     <CheckupsNonstop />
-    <Transparent />
+    <Transparent ref="transparentRef" />
   </div>
 </template>
 
@@ -35,6 +48,11 @@ import Transparent from '../presale/Transparent.vue'
   flex: 1;
   width: 100%;
   background: var(--light-field);
+}
+/* Якорь «Больше»: выше «Проверено.», отступ под стики-пилюлю (~12px + капсула). */
+.home-more-land {
+  height: 0;
+  scroll-margin-top: 96px;
 }
 .home-page :deep(.lx) {
   padding-bottom: 72px;
@@ -100,7 +118,7 @@ import Transparent from '../presale/Transparent.vue'
     flex-direction: column;
     justify-content: space-between;
     align-items: stretch;
-    padding: 0 16px calc(52px + env(safe-area-inset-bottom));
+    padding: 0 16px calc(12px + env(safe-area-inset-bottom));
   }
   .lead {
     margin: auto 0;

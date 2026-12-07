@@ -22,7 +22,7 @@ function openSell() {
 </script>
 
 <template>
-  <section class="check-buy" aria-labelledby="check-buy-title">
+  <section id="check-buy" class="check-buy" aria-labelledby="check-buy-title">
     <h2 id="check-buy-title">Проверено.</h2>
 
     <div class="card-wrap">

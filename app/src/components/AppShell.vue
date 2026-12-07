@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { router } from '../router'
 import { checkupPanel, isPanelHere, radarInSiteNav, type PanelLink } from '../content/pages'
 import BrandLockup from './BrandLockup.vue'
+import CheckupMenuFlow from './CheckupMenuFlow.vue'
 import NavSwitch from './NavSwitch.vue'
 import SiteFooter from './SiteFooter.vue'
 
@@ -62,7 +63,16 @@ let pointing = false
 let stopRoute = () => {}
 
 function onScroll() {
-  stuck.value = window.scrollY > 72
+  if (route.path === '/') {
+    const hero = document.querySelector<HTMLElement>('.home-page .home')
+    if (hero) {
+      stuck.value = hero.getBoundingClientRect().top <= -hero.offsetHeight * 0.35
+    } else {
+      stuck.value = window.scrollY > 72
+    }
+  } else {
+    stuck.value = window.scrollY > 72
+  }
   if (open.value) place()
 }
 
@@ -158,7 +168,7 @@ function onNarrow(event: MediaQueryListEvent) {
 function onDocPointer(event: PointerEvent) {
   if (!open.value) return
   const node = event.target as HTMLElement | null
-  if (node?.closest('.mega, .switch')) {
+  if (node?.closest('.mega-layer, .switch')) {
     pointing = true
     return
   }
@@ -174,7 +184,12 @@ function onMenuEnd(event: TransitionEvent) {
   lit.value = false
 }
 
+function syncBodyScrollLock() {
+  document.body.style.overflow = open.value || drawer.value !== 'closed' ? 'hidden' : ''
+}
+
 watch(open, (value) => {
+  syncBodyScrollLock()
   if (value) {
     lit.value = true
     return
@@ -183,7 +198,7 @@ watch(open, (value) => {
 })
 
 watch(drawer, async (value) => {
-  document.body.style.overflow = value === 'closed' ? '' : 'hidden'
+  syncBodyScrollLock()
   await nextTick()
   if (value === 'root') rootClose.value?.focus()
   if (value === 'checkup') subClose.value?.focus()
@@ -238,52 +253,61 @@ onUnmounted(() => {
         <span class="balance" aria-hidden="true" />
       </header>
       <div
-        class="mega"
+        class="mega-layer"
         :class="{ on: open }"
-        role="region"
-        aria-label="Что проверяем"
         :aria-hidden="open ? undefined : 'true'"
-        :style="{ paddingTop: `${top}px` }"
         @pointerenter="hold"
         @pointerleave="onPanelLeave"
         @pointerdown="onPanelDown"
-        @transitionend="onMenuEnd"
       >
-        <div class="sheet">
-          <div class="board">
-            <article v-for="card in cards" :key="card.title" class="stub">
-              <div class="plate">
-                <img :src="card.mark" alt="" />
-              </div>
-              <h3>{{ card.title }}</h3>
-              <p>
-                <RouterLink v-for="link in card.links" :key="link.text + card.title" :to="link.to">
-                  {{ link.text }}
+        <div class="mega-scrim" aria-hidden="true" @click="close" />
+        <div
+          class="mega"
+          :class="{ on: open }"
+          role="region"
+          aria-label="Что проверяем"
+          :style="{ paddingTop: `${top}px` }"
+          @transitionend="onMenuEnd"
+        >
+        <div class="mega-body">
+          <div class="sheet">
+            <div class="board">
+              <article v-for="card in cards" :key="card.title" class="stub">
+                <div class="plate">
+                  <img :src="card.mark" alt="" />
+                </div>
+                <h3>{{ card.title }}</h3>
+                <p>
+                  <RouterLink v-for="link in card.links" :key="link.text + card.title" :to="link.to">
+                    {{ link.text }}
+                  </RouterLink>
+                </p>
+              </article>
+            </div>
+            <nav class="side" aria-label="Страницы чекапов">
+              <section>
+                <RouterLink
+                  v-for="item in panelBody"
+                  :key="item.to"
+                  :to="item.to"
+                  :class="{ here: sideHere(item) }"
+                >
+                  {{ item.text }}
                 </RouterLink>
-              </p>
-            </article>
-          </div>
-          <nav class="side" aria-label="Страницы чекапов">
-            <section>
+              </section>
               <RouterLink
-                v-for="item in panelBody"
+                v-for="item in panelFoot"
                 :key="item.to"
+                class="apart"
                 :to="item.to"
                 :class="{ here: sideHere(item) }"
               >
                 {{ item.text }}
               </RouterLink>
-            </section>
-            <RouterLink
-              v-for="item in panelFoot"
-              :key="item.to"
-              class="apart"
-              :to="item.to"
-              :class="{ here: sideHere(item) }"
-            >
-              {{ item.text }}
-            </RouterLink>
-          </nav>
+            </nav>
+          </div>
+          <CheckupMenuFlow />
+        </div>
         </div>
       </div>
     </div>
@@ -370,6 +394,7 @@ onUnmounted(() => {
               {{ item.text }}
             </RouterLink>
           </nav>
+          <CheckupMenuFlow />
         </div>
       </div>
     </div>
@@ -397,11 +422,14 @@ onUnmounted(() => {
   background: transparent;
 }
 .shell.field .pill {
-  background: color-mix(in srgb, var(--light-paper) 65%, transparent);
-  border-color: transparent;
-  box-shadow: 0 12px 40px var(--light-shadow);
-  backdrop-filter: blur(13px);
-  -webkit-backdrop-filter: blur(13px);
+  background: color-mix(in srgb, var(--light-field) 65%, transparent);
+  border: 1px solid color-mix(in srgb, var(--light-ink) 10%, transparent);
+  box-shadow:
+    0 14px 36px var(--light-shadow),
+    0 2px 8px color-mix(in srgb, var(--light-ink) 6%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--light-paper) 80%, transparent);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
 }
 .page {
   display: flex;
@@ -442,18 +470,52 @@ onUnmounted(() => {
 .balance {
   justify-self: end;
 }
-.mega {
+.mega-layer {
   position: fixed;
+  inset: 0;
   z-index: 35;
-  top: 0;
-  left: 0;
-  right: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.mega-layer.on {
+  pointer-events: auto;
+  visibility: visible;
+}
+.mega-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: default;
+  opacity: 0;
+  transition: opacity 0.32s ease;
+}
+.mega-layer.on .mega-scrim {
+  opacity: 1;
+}
+.shell.field .mega-scrim {
+  background: color-mix(in srgb, var(--light-ink) 20%, transparent);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+}
+.shell:not(.field) .mega-scrim {
+  background: color-mix(in srgb, var(--dark-canvas) 50%, transparent);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+.mega {
+  position: relative;
+  z-index: 1;
+  width: 100%;
   max-height: 100dvh;
   height: max-content;
   display: flex;
+  flex-direction: column;
   background: var(--light-paper);
   color: var(--light-ink);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
   pointer-events: none;
   visibility: hidden;
@@ -469,6 +531,12 @@ onUnmounted(() => {
   transition:
     clip-path 0.36s cubic-bezier(0.4, 0, 0.2, 1),
     visibility 0s linear 0s;
+}
+.mega-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
 }
 .sheet {
   flex: none;
@@ -596,16 +664,17 @@ onUnmounted(() => {
   z-index: 40;
   top: 12px;
   left: 50%;
-  width: min(720px, calc(100% - 24px));
-  transform: translate(-50%, -16px);
-  opacity: 0;
+  width: min(720px, calc(100% - 28px));
+  transform: translate(-50%, calc(-100% - 28px));
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 420ms;
 }
 .sticky.show {
-  opacity: 1;
   transform: translate(-50%, 0);
+  visibility: visible;
   pointer-events: auto;
+  transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0s;
 }
 .pill {
   display: flex;
@@ -671,12 +740,19 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .mega,
   .mega.on,
+  .mega-scrim,
+  .mega-layer.on .mega-scrim,
   .drawer,
-  .drawer.on {
+  .drawer.on,
+  .sticky,
+  .sticky.show {
     transition: none;
   }
 }
 @media (max-width: 900px) {
+  .mega-layer {
+    display: none;
+  }
   .bar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
