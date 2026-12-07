@@ -48,6 +48,11 @@ export const router = createRouter({
     { path: '/checkups/invest', name: 'checkup-invest', component: DocScreen },
     { path: '/checkup/deep', redirect: '/checkups/deep' },
     { path: '/checkup/invest', redirect: '/checkups/invest' },
+    {
+      path: '/optima-space/invest',
+      name: 'optima-invest',
+      component: () => import('./screens/OptimaSpaceInvestScreen.vue'),
+    },
     { path: '/radar', redirect: '/radar/overview' },
     { path: '/:section(checkup|radar)/:slug(.*)*', name: 'doc', component: DocScreen },
   ],

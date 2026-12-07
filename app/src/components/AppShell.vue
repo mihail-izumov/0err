@@ -14,6 +14,7 @@ const panelFoot = checkupPanel.filter((item) => item.apart)
 function sideHere(item: PanelLink): boolean {
   return isPanelHere(route.path, item)
 }
+const optimaInvest = computed(() => route.path.startsWith('/optima-space/'))
 const light = computed(() => route.path === '/' || route.path.startsWith('/checkups/presale') || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
 const presaleNav = computed(() => route.path.startsWith('/checkups/presale'))
 const responseNav = computed(() => route.path.startsWith('/responses/'))
@@ -228,7 +229,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="shell" :class="{ field: light, menu: lit, cover: drawerOpen }">
+  <div class="shell" :class="{ field: light, optima: optimaInvest, menu: lit, cover: drawerOpen }">
     <div class="page" :inert="drawerOpen">
     <div ref="fly" class="fly" @focusout="onFocusOut">
       <header class="bar">
@@ -391,6 +392,9 @@ onUnmounted(() => {
   color: var(--light-ink);
   --nav-action: var(--light-ink);
   --nav-action-ink: var(--light-on-ink);
+}
+.shell.optima {
+  background: transparent;
 }
 .shell.field .pill {
   background: var(--light-veil);
