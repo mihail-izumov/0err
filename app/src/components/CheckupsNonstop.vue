@@ -284,18 +284,18 @@ const REVIEW_TICKS = [0, 1, 2, 3, 4, 5]
   gap: 8px;
   padding: 14px;
   width: 100%;
-  border: 1px solid var(--light-line);
+  border: 1px solid transparent;
   border-radius: 16px;
-  background: var(--light-paper);
-  color: var(--light-ink);
+  background: var(--light-ink);
+  color: var(--light-on-ink);
   text-align: left;
   font: inherit;
   cursor: pointer;
 }
 .tile.is-open {
-  border-color: transparent;
-  background: var(--light-ink);
-  color: var(--light-on-ink);
+  border-color: var(--light-line);
+  background: var(--light-paper);
+  color: var(--light-ink);
 }
 .tile-top {
   display: flex;
@@ -307,12 +307,12 @@ const REVIEW_TICKS = [0, 1, 2, 3, 4, 5]
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--light-quiet);
+  color: var(--light-on-ink-soft);
 }
 .tile.is-open .tile-name,
 .tile.is-open .tile-go,
-.tile.is-open .tile-foot { color: var(--light-on-ink-soft); }
-.tile-go { color: var(--light-quiet); flex: none; transition: transform 0.2s; }
+.tile.is-open .tile-foot { color: var(--light-quiet); }
+.tile-go { color: var(--light-on-ink-soft); flex: none; transition: transform 0.2s; }
 .tile-go.is-open { transform: rotate(90deg); }
 .tile-num {
   margin-top: 4px;
@@ -320,9 +320,10 @@ const REVIEW_TICKS = [0, 1, 2, 3, 4, 5]
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  color: var(--light-on-ink);
 }
 .tile.is-open .tile-num,
-.tile.is-open .tile-foot b { color: var(--light-on-ink); }
+.tile.is-open .tile-foot b { color: var(--light-ink); }
 .tile-foot {
   display: flex;
   align-items: center;
@@ -330,12 +331,12 @@ const REVIEW_TICKS = [0, 1, 2, 3, 4, 5]
   margin-top: auto;
   min-height: 24px;
   font-size: 12px;
-  color: var(--light-muted);
+  color: var(--light-on-ink-soft);
 }
 .tile-foot b {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--light-ink);
+  color: var(--light-on-ink);
 }
 .tile-ico {
   display: flex;
@@ -345,12 +346,12 @@ const REVIEW_TICKS = [0, 1, 2, 3, 4, 5]
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: var(--light-plate);
-  color: var(--light-ink);
-}
-.tile.is-open .tile-ico {
   background: color-mix(in srgb, var(--light-field) 16%, transparent);
   color: var(--light-on-ink);
+}
+.tile.is-open .tile-ico {
+  background: var(--light-plate);
+  color: var(--light-ink);
 }
 .panel {
   margin-top: 8px;

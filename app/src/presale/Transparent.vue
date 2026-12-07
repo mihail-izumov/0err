@@ -79,8 +79,11 @@ function docHref(slug: DocSlug): string {
 <style scoped>
 .lx {
   scroll-margin-top: 84px;
-  max-width: 560px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
   margin: 0 auto;
+  padding: 0 16px;
   color: var(--light-ink);
 }
 .lx-head { text-align: center; margin-bottom: 26px; }

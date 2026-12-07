@@ -79,7 +79,7 @@ watch(open, (value) => {
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 16px 24px 32px;
+  padding: 16px 16px 32px;
   box-sizing: border-box;
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
   color: var(--dark-ink);

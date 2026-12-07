@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CheckAndBuy from '../components/CheckAndBuy.vue'
 import CheckupsNonstop from '../components/CheckupsNonstop.vue'
 import HomeReadout from '../components/HomeReadout.vue'
 import HonestMark from '../components/HonestMark.vue'
@@ -21,6 +22,7 @@ import Transparent from '../presale/Transparent.vue'
       </header>
       <HomeReadout />
     </main>
+    <CheckAndBuy />
     <CheckupsNonstop />
     <Transparent />
   </div>
