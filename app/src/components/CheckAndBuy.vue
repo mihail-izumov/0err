@@ -23,7 +23,7 @@ function openSell() {
 
 <template>
   <section class="check-buy" aria-labelledby="check-buy-title">
-    <h2 id="check-buy-title">Проверить и купить.</h2>
+    <h2 id="check-buy-title">Проверено.</h2>
 
     <div class="card-wrap">
       <article class="card" :class="{ 'card--presale': slide === 'presale' }">

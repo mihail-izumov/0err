@@ -32,7 +32,7 @@ const scenarios = computed(() => {
   // Порядок: Худший, Базовый, Оптимистичный
   return [
     { key: 'worst', label: 'Худший', occupancy: 50, ...calc(50), color: '#888888', bgColor: 'rgba(136,136,136,0.12)', borderColor: 'rgba(136,136,136,0.5)' },
-    { key: 'base', label: 'Базовый', occupancy: 90, ...calc(90), color: '#ffffff', bgColor: 'rgba(0,255,204,0.12)', borderColor: 'rgba(0,255,204,0.5)' },
+    { key: 'base', label: 'Базовый', occupancy: 90, ...calc(90), color: COLORS.primary, bgColor: 'rgba(235, 241, 229, 0.12)', borderColor: 'rgba(235, 241, 229, 0.55)' },
     { key: 'optimistic', label: 'Оптимистичный', occupancy: 95, ...calc(95), color: '#ebf1e5', bgColor: 'rgba(235, 241, 229,0.08)', borderColor: 'rgba(235, 241, 229,0.4)' }
   ]
 })

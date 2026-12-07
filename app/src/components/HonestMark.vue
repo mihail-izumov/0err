@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
-const props = withDefaults(defineProps<{ still?: boolean }>(), { still: false })
+const props = withDefaults(defineProps<{ still?: boolean; frame?: number }>(), {
+  still: false,
+  frame: 2,
+})
 
 // Кадры совпадают с materials/лого-честная-цифра/глифы-печати.html. Смысл — Р-10.
 // Квадрат не в кадрах: верх, низ и бока стоят. Едет только внутренность.
@@ -77,7 +80,7 @@ const frames = [
   },
 ]
 
-const frameIndex = ref(props.still ? 2 : 0)
+const frameIndex = ref(props.still ? props.frame : 0)
 const ready = ref(false)
 const walls = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
@@ -140,7 +143,7 @@ function play(): void {
 
 function hold(): void {
   window.clearTimeout(timer)
-  frameIndex.value = 2
+  frameIndex.value = props.frame
 }
 
 onMounted(() => {
@@ -161,6 +164,13 @@ watch(
   (still) => {
     if (still) hold()
     else play()
+  },
+)
+
+watch(
+  () => props.frame,
+  (frame) => {
+    if (props.still) frameIndex.value = frame
   },
 )
 

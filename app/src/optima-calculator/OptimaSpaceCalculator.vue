@@ -215,6 +215,7 @@ onMounted(() => {
           placement= "header"
           label= "Проверено Честной цифрой"
           :show-dot= "false"
+          show-mark
         />
         <h1 class= "osc-header-title">Инвестиции в Optima Space</h1>
       </header>
@@ -724,8 +725,6 @@ onMounted(() => {
     <footer class= "osc-footer">
       <p>Данный расчёт носит информационный характер. Инвестиции связаны с рисками.</p>
     </footer>
-
-    <HonestDigitBadge placement= "footer" />
 
     <!-- Access Modal -->
     <AccessModal 

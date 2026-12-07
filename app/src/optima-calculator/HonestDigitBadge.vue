@@ -1,4 +1,10 @@
 <script setup>
+import { onMounted, ref } from 'vue'
+import HonestMark from '../components/HonestMark.vue'
+
+// Только кадры role: 'code' в HonestMark.vue — без стрелок, «порядок как у QR».
+const HONEST_MARK_CODE_FRAMES = [0, 2, 4, 6, 8, 10]
+
 defineProps({
   label: {
     type: String,
@@ -7,6 +13,10 @@ defineProps({
   showDot: {
     type: Boolean,
     default: true,
+  },
+  showMark: {
+    type: Boolean,
+    default: false,
   },
   placement: {
     type: String,
@@ -17,13 +27,26 @@ defineProps({
     default: 'https://0err.ru/',
   },
 })
+
+const markFrame = ref(0)
+
+onMounted(() => {
+  const i = Math.floor(Math.random() * HONEST_MARK_CODE_FRAMES.length)
+  markFrame.value = HONEST_MARK_CODE_FRAMES[i]
+})
 </script>
 
 <template>
   <div class="osc-badge-wrapper" :class="`osc-badge-wrapper--${placement}`">
     <a :href="href" target="_blank" rel="noopener noreferrer" class="osc-partner-badge">
       <div class="osc-radar-scan"></div>
-      <div v-if="showDot" class="osc-radar-dot"></div>
+      <HonestMark
+        v-if="showMark"
+        class="osc-badge-mark"
+        :still="true"
+        :frame="markFrame"
+      />
+      <div v-else-if="showDot" class="osc-radar-dot"></div>
       <span class="osc-badge-text">{{ label }}</span>
     </a>
   </div>
@@ -79,6 +102,15 @@ defineProps({
 @keyframes osc-radar-scan {
   0% { left: -100%; }
   100% { left: 100%; }
+}
+
+.osc-badge-mark {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  color: var(--light-field);
 }
 
 .osc-radar-dot {

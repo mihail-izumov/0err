@@ -397,9 +397,11 @@ onUnmounted(() => {
   background: transparent;
 }
 .shell.field .pill {
-  background: var(--light-veil);
-  border-color: var(--light-veil-line);
+  background: color-mix(in srgb, var(--light-paper) 65%, transparent);
+  border-color: transparent;
   box-shadow: 0 12px 40px var(--light-shadow);
+  backdrop-filter: blur(13px);
+  -webkit-backdrop-filter: blur(13px);
 }
 .page {
   display: flex;
@@ -621,10 +623,11 @@ onUnmounted(() => {
 .shell.field .pill.req {
   justify-content: center;
   padding: 8px;
-  background: #fff;
-  border-color: rgba(36, 40, 32, 0.18);
+  background: color-mix(in srgb, var(--light-paper) 65%, transparent);
+  border-color: transparent;
   box-shadow: 0 10px 28px var(--light-shadow);
-  backdrop-filter: none;
+  backdrop-filter: blur(13px);
+  -webkit-backdrop-filter: blur(13px);
 }
 .req-switch {
   display: flex;
