@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, Heart } from 'lucide-vue-next'
+import { ChevronRight, Heart, Link } from 'lucide-vue-next'
 import { ref } from 'vue'
 
 const investHref = '/optima-space/invest'
@@ -55,8 +55,8 @@ function openSell() {
 
               <div class="actions">
                 <a class="cta" :href="investHref">
-                  <span>Терминал инвестора</span>
-                  <ChevronRight :size="18" :stroke-width="2.2" aria-hidden="true" />
+                  <span>Ссылка для покупателей</span>
+                  <Link :size="24" :stroke-width="2" class="preview-icon" aria-hidden="true" />
                 </a>
 
                 <a
