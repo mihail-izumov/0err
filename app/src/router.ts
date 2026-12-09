@@ -41,6 +41,7 @@ export const router = createRouter({
     { path: '/policy', redirect: (to) => ({ path: '/legal/policy', hash: to.hash }) },
     { path: '/consent', redirect: (to) => ({ path: '/legal/consent', hash: to.hash }) },
     { path: '/offer', redirect: (to) => ({ path: '/legal/offer', hash: to.hash }) },
+    { path: '/partner-offer', redirect: (to) => ({ path: '/legal/partner-offer', hash: to.hash }) },
     { path: '/sla', redirect: (to) => ({ path: '/legal/sla', hash: to.hash }) },
     { path: '/how-it-works', name: 'how', component: DocScreen },
     { path: '/checkup', redirect: '/how-it-works' },

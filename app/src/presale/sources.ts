@@ -1,6 +1,7 @@
 import confidentialityMd from './legal/confidentiality_0err.md?raw'
 import consentMd from './legal/consent_0err.md?raw'
 import offerMd from './legal/oferta_checkup_0err.md?raw'
+import partnerOfferMd from './legal/partner_offer_0err.md?raw'
 import policyMd from './legal/policy_0err.md?raw'
 import slaMd from './legal/sla_checkup_0err.md?raw'
 import termsMd from './legal/terms_0err.md?raw'
@@ -18,6 +19,7 @@ const RAW: Record<DocSlug, string> = {
   policy: policyMd,
   consent: consentMd,
   offer: offerMd,
+  'partner-offer': partnerOfferMd,
   sla: slaMd,
 }
 

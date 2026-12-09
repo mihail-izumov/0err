@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue'
+import { RouterLink } from 'vue-router'
 import { buildDynamicPartner, IZUMOV, telegramUserpic, type InvitePartner } from '../invite/content'
 import { readPartner } from '../invite/partner'
 import InviteSheet from '../invite/InviteSheet.vue'
@@ -8,7 +9,6 @@ const fullName = ref('')
 const tgUsername = ref('')
 const copiedLink = ref(false)
 const copiedPost = ref(false)
-const showOfferModal = ref(false)
 const invitePartner = shallowRef<InvitePartner>(IZUMOV)
 const previewPartner = ref<InvitePartner | null>(null)
 
@@ -253,7 +253,7 @@ onMounted(() => {
 
       <p class="pro-offer-footer">
         Генерируя ссылку и передавая проекты в «Честная цифра», вы присоединяетесь к партнёрской программе.
-        <button type="button" class="link-btn" @click="showOfferModal = true">Публичная агентская оферта</button>
+        <RouterLink class="link-btn" to="/legal/partner-offer" target="_blank" rel="noopener noreferrer">Публичная агентская оферта</RouterLink>
       </p>
     </main>
 
@@ -266,31 +266,6 @@ onMounted(() => {
       @close="previewPartner = null"
     />
 
-    <div v-if="showOfferModal" class="offer-backdrop" @click.self="showOfferModal = false">
-      <div class="offer-dialog" role="dialog" aria-modal="true" aria-labelledby="offer-title">
-        <div class="offer-dialog-head">
-          <h3 id="offer-title">Публичный агентский договор-оферта</h3>
-          <button type="button" class="close-x" aria-label="Закрыть" @click="showOfferModal = false">✕</button>
-        </div>
-        <div class="offer-dialog-body">
-          <p>
-            1. Предмет соглашения. Партнёр (аналитик) привлекает клиентов на бизнес-чекапы и сопровождение
-            сделок M&amp;A под стандартом «Честная цифра» с использованием персональной реферальной ссылки.
-          </p>
-          <p>
-            2. Вознаграждение и трекинг. Каждый привлечённый проект фиксируется за партнёром в системе.
-            Вознаграждение — до 50% от стоимости чекапа и до 15% от комиссии при закрытии сделки по мультиссылке.
-          </p>
-          <p>
-            3. Порядок выплат. Выплаты на расчётный счёт ИП, самозанятого или по договору ГПХ в течение
-            5 рабочих дней после оплаты клиентом закрытого этапа.
-          </p>
-          <p>
-            4. Акцепт оферты. Генерация персональной ссылки и направление первого клиента считаются акцептом оферты.
-          </p>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -594,6 +569,7 @@ onMounted(() => {
   margin: 0;
 }
 .link-btn {
+  display: inline;
   background: none;
   border: none;
   padding: 0;
@@ -601,50 +577,5 @@ onMounted(() => {
   color: var(--light-ink);
   text-decoration: underline;
   cursor: pointer;
-}
-.offer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: color-mix(in srgb, var(--light-ink-deep) 55%, transparent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 999;
-}
-.offer-dialog {
-  background: var(--light-paper);
-  color: var(--light-ink);
-  max-width: 600px;
-  width: 100%;
-  border-radius: 20px;
-  padding: 28px;
-}
-.offer-dialog-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-  gap: 12px;
-}
-.offer-dialog-head h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-}
-.close-x {
-  background: none;
-  border: none;
-  font-size: 18px;
-  cursor: pointer;
-  color: inherit;
-}
-.offer-dialog-body {
-  font-size: 14px;
-  line-height: 1.55;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  color: var(--light-muted);
 }
 </style>

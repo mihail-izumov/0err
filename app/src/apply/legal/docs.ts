@@ -33,7 +33,7 @@ export const OPERATOR = {
   inn: '772448908064',
   ogrnip: '321774600628846',
   address: '115211, Москва, Каширское шоссе, д. 53, к. 5, кв. 509',
-  email: 'info@runscale.ru',
+  email: 'info@0err.ru',
 } as const
 
 export type Block =

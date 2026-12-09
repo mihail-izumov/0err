@@ -93,4 +93,4 @@
 ИНН: 772448908064  
 Официальный сайт: https://0err.ru  
 Технологическая платформа: https://runscale.ru  
-E-mail: info@runscale.ru
+E-mail: info@0err.ru

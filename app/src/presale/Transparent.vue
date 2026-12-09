@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUpRight, BadgeCheck, ChevronRight, Cookie, FileLock, FileText, Mail, Receipt, Scale, ShieldCheck } from 'lucide-vue-next'
+import { ArrowUpRight, BadgeCheck, ChevronRight, Cookie, FileLock, FileText, Handshake, Mail, Receipt, Scale, ShieldCheck } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import { OPERATOR, ROWS, type DocSlug } from './catalog'
 
@@ -13,6 +13,7 @@ const ICONS = {
   policy: ShieldCheck,
   consent: BadgeCheck,
   offer: Receipt,
+  'partner-offer': Handshake,
   sla: Scale,
 } as const
 

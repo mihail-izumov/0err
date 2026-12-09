@@ -37,7 +37,7 @@ function go(event: Event) {
   if (isDocSlug(value)) router.push(href(value))
 }
 
-const switchRows = [DOCS.slice(0, 3), DOCS.slice(3)]
+const switchRows = [DOCS.slice(0, 4), DOCS.slice(4)]
 
 function toggle(id: string) {
   if (open.has(id)) open.delete(id)
@@ -84,7 +84,7 @@ watch(() => route.hash, () => {
 
 <template>
   <PresaleFrame :current="slug ?? undefined">
-    <p v-if="!meta" class="missing">Такого документа нет. Выберите один из шести в переключателе ниже.</p>
+    <p v-if="!meta" class="missing">Такого документа нет. Выберите один из документов в переключателе ниже.</p>
     <template v-else>
       <label class="pick">
         <span class="sr">Документ</span>
