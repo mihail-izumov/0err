@@ -759,7 +759,7 @@ onUnmounted(() => {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px;
-    padding: 12px 8px 12px 16px;
+    padding: 12px 12px 12px 16px;
   }
   .bar :deep(.switch) {
     justify-self: end;
@@ -944,7 +944,7 @@ onUnmounted(() => {
 @media (max-width: 760px) {
   .pill {
     border-radius: 24px;
-    padding: 8px 6px 8px 12px;
+    padding: 8px 8px 8px 12px;
   }
 }
 </style>

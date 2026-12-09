@@ -175,7 +175,7 @@ button.open,
     display: inline-flex;
     min-height: 40px;
     padding: 0 18px;
-    border-radius: 10px;
+    border-radius: 16px;
     background: var(--light-plate);
     color: var(--light-ink);
     opacity: 1;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { ExternalLink } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import { buildDynamicPartner, IZUMOV, telegramUserpic, type InvitePartner } from '../invite/content'
 import { readPartner } from '../invite/partner'
@@ -318,10 +319,28 @@ watch(
         </template>
       </section>
 
-      <p class="pro-offer-footer">
-        Генерируя ссылку и передавая проекты в «Честная цифра», вы присоединяетесь к партнёрской программе.
-        <RouterLink class="link-btn" to="/legal/partner-offer" target="_blank" rel="noopener noreferrer">Публичная агентская оферта</RouterLink>
-      </p>
+      <div class="pro-offer-footer-wrap">
+        <p class="pro-offer-footer">
+          Генерируя ссылку и передавая проекты в «Честная цифра», вы присоединяетесь к партнёрской программе.
+          <RouterLink
+            class="link-btn link-btn--inline"
+            to="/legal/partner-offer"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Публичная агентская оферта
+          </RouterLink>
+        </p>
+        <RouterLink
+          class="pro-offer-btn"
+          to="/legal/partner-offer"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Публичная агентская оферта</span>
+          <ExternalLink :size="20" :stroke-width="2" class="pro-offer-btn-icon" aria-hidden="true" />
+        </RouterLink>
+      </div>
     </main>
 
     <InviteSheet :partner="invitePartner" :welcome="showInviteWelcome" />
@@ -715,6 +734,19 @@ watch(
   display: none;
 }
 @media (max-width: 720px) {
+  .pro-hero-actions,
+  .output-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .pro-hero-actions .btn-primary,
+  .pro-hero-actions .btn-secondary,
+  .output-actions .btn-primary,
+  .output-actions .btn-secondary {
+    width: 100%;
+    box-sizing: border-box;
+  }
   .pro-steps-bar {
     grid-template-columns: 1fr;
     gap: 14px;
@@ -726,9 +758,15 @@ watch(
     display: block;
   }
 }
+.pro-offer-footer-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .pro-offer-footer {
   text-align: center;
   font-size: 13px;
+  line-height: 1.45;
   color: var(--light-muted);
   margin: 0;
 }
@@ -741,5 +779,35 @@ watch(
   color: var(--light-ink);
   text-decoration: underline;
   cursor: pointer;
+}
+.pro-offer-btn {
+  display: none;
+  box-sizing: border-box;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border: 1.5px solid var(--light-line);
+  border-radius: 12px;
+  background: var(--light-paper);
+  color: var(--light-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.pro-offer-btn-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 720px) {
+  .link-btn--inline {
+    display: none;
+  }
+  .pro-offer-btn {
+    display: inline-flex;
+  }
 }
 </style>
