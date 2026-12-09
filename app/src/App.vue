@@ -2,6 +2,7 @@
 import { computed, watchEffect } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import AppShell from './components/AppShell.vue'
+import CookieBanner from './apply/consent/CookieBanner.vue'
 import { isArchivePath } from './shared/archive'
 
 const route = useRoute()
@@ -34,4 +35,5 @@ watchEffect(() => {
     <RouterView />
   </AppShell>
   <RouterView v-else />
+  <CookieBanner />
 </template>

@@ -257,6 +257,12 @@ onMounted(() => {
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
+  transition: background 160ms ease, color 160ms ease;
+}
+.lx-row:hover .lx-pill,
+.lx-row:focus-visible .lx-pill {
+  background: var(--action);
+  color: var(--action-ink);
 }
 
 /* Почта — строкой, на которую хочется нажать: адрес крупно синим,

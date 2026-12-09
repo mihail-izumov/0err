@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed, onMounted } from 'vue'
 import { ArrowUpRight, BadgeCheck, ChevronRight, Cookie, FileLock, FileText, Handshake, Mail, Receipt, Scale, ShieldCheck } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
+import { choice, loadChoice, openCookieSettings } from '../apply/consent/consent'
 import { OPERATOR, ROWS, type DocSlug } from './catalog'
 
 defineProps<{ current?: DocSlug }>()
@@ -21,6 +23,12 @@ function docHref(slug: DocSlug): string {
   const prefix = route.path.startsWith('/checkups/presale/legal') ? '/checkups/presale/legal' : '/legal'
   return `${prefix}/${slug}`
 }
+
+const cookieState = computed(() =>
+  choice.value === 'all' ? 'Приняты все' : choice.value === 'necessary' ? 'Только необходимые' : 'Как устроены и как их отключить',
+)
+
+onMounted(() => { loadChoice() })
 </script>
 
 <template>
@@ -49,14 +57,14 @@ function docHref(slug: DocSlug): string {
         </span>
         <ChevronRight class="lx-go" :size="20" aria-hidden="true" />
       </RouterLink>
-      <RouterLink class="lx-row" to="/legal/policy#cookies" target="_blank" rel="noopener noreferrer">
+      <button type="button" class="lx-row" @click="openCookieSettings">
         <span class="lx-ico" aria-hidden="true"><Cookie :size="20" :stroke-width="1.9" /></span>
         <span class="lx-txt">
           <span class="lx-name">Cookies и Метрика</span>
-          <span class="lx-sub">Как устроены и как их отключить</span>
+          <span class="lx-sub">{{ cookieState }}</span>
         </span>
         <span class="lx-pill">Настроить</span>
-      </RouterLink>
+      </button>
       <a class="lx-row" :href="`mailto:${OPERATOR.email}`" target="_blank" rel="noopener noreferrer">
         <span class="lx-ico lx-ico--mail" aria-hidden="true"><Mail :size="20" :stroke-width="1.9" /></span>
         <span class="lx-txt">
@@ -111,9 +119,13 @@ function docHref(slug: DocSlug): string {
   gap: 14px;
   min-height: 72px;
   padding: 14px 18px 14px 16px;
+  border: 0;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
   color: inherit;
   background: transparent;
+  cursor: pointer;
 }
 .lx-card > * + * { border-top: 1px solid var(--light-line); }
 .lx-row:hover { background: var(--light-plate); }
@@ -137,8 +149,15 @@ function docHref(slug: DocSlug): string {
   padding: 8px 14px;
   border-radius: 999px;
   background: var(--light-plate);
+  color: var(--light-ink);
   font-size: 14px;
   font-weight: 600;
+  transition: background 160ms ease, color 160ms ease;
+}
+.lx-row:hover .lx-pill,
+.lx-row:focus-visible .lx-pill {
+  background: var(--light-ink);
+  color: var(--light-on-ink);
 }
 .lx-op {
   margin: 0;

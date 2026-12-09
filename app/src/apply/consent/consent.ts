@@ -20,6 +20,10 @@ type Decision = 'all' | 'necessary'
 
 /** Баннер на экране. */
 export const bannerOpen = ref(false)
+/** Нижняя карточка с двумя кнопками или модалка с переключателями. */
+export const bannerView = ref<'intro' | 'settings'>('intro')
+/** Черновик переключателя аналитики в настройках. */
+export const draftAnalytics = ref(false)
 /** Текущий выбор: `null`, пока человек не ответил. */
 export const choice = ref<Decision | null>(null)
 /** Номер записи согласия последней заявки — для связи заявки с согласием на сервере. */
@@ -74,6 +78,13 @@ export function loadChoice() {
   return saved
 }
 
+/** После перезагрузки — снова включить Метрику, если выбор «Принять все» сохранён. */
+export function applySavedConsent() {
+  if (typeof window === 'undefined') return
+  const saved = loadChoice()
+  if (saved?.decision === 'all') metrikaOn()
+}
+
 export function startConsent(delayMs = 900) {
   if (typeof window === 'undefined') return
   const saved = loadChoice()
@@ -83,12 +94,16 @@ export function startConsent(delayMs = 900) {
     window.location.pathname === '/pro'
     || (window.location.pathname === '/' && /[?&](from|i)=/.test(window.location.search))
   if (!invited) {
-    window.setTimeout(() => { bannerOpen.value = true }, delayMs)
+    window.setTimeout(() => {
+      bannerView.value = 'intro'
+      bannerOpen.value = true
+    }, delayMs)
     return
   }
   const onScroll = () => {
     if (window.scrollY < 120) return
     window.removeEventListener('scroll', onScroll)
+    bannerView.value = 'intro'
     bannerOpen.value = true
   }
   window.addEventListener('scroll', onScroll, { passive: true })
@@ -105,6 +120,7 @@ export function decide(decision: Decision) {
   saveChoice(safeStorage(window), decision, new Date().toISOString())
   choice.value = decision
   bannerOpen.value = false
+  bannerView.value = 'intro'
   if (decision === 'all') metrikaOn()
   else if (before === 'all') metrikaOff()
   void journal()?.record({
@@ -117,9 +133,39 @@ export function decide(decision: Decision) {
   })
 }
 
-/** «Настройки cookies» в подвале — баннер снова на экране. */
-export function openCookieSettings() {
+function syncDraftAnalytics() {
+  if (typeof window === 'undefined') return
+  const saved = readChoice(safeStorage(window))
+  draftAnalytics.value = saved?.analytics ?? choice.value === 'all'
+}
+
+/** Карточка с «Принять все» / «Только необходимые». */
+export function openCookieIntro() {
+  if (typeof window === 'undefined') return
+  bannerView.value = 'intro'
   bannerOpen.value = true
+}
+
+/** «Настроить» в блоке «Всё прозрачно» — модалка с переключателями. */
+export function openCookieSettings() {
+  if (typeof window === 'undefined') return
+  syncDraftAnalytics()
+  bannerView.value = 'settings'
+  bannerOpen.value = true
+}
+
+/** Закрыть настройки: при уже сохранённом выборе — убрать окно; иначе — назад к карточке. */
+export function closeCookieBanner() {
+  if (choice.value) {
+    bannerOpen.value = false
+    bannerView.value = 'intro'
+    return
+  }
+  bannerView.value = 'intro'
+}
+
+export function saveCookieSettings() {
+  decide(draftAnalytics.value ? 'all' : 'necessary')
 }
 
 /**
