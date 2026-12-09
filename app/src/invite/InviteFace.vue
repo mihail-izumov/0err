@@ -52,9 +52,8 @@ function onError() {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 12%;
-  transform: scale(1.75);
+  object-fit: contain;
+  object-position: center center;
   filter: grayscale(1) contrast(1.08);
 }
 .invite-face-tint {

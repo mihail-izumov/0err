@@ -4,9 +4,10 @@ import { buildDynamicPartner, IZUMOV, partnerByKey, telegramUserpic } from '../.
 describe('приглашения', () => {
   it('izumov с новыми текстами и CTA на /pro', () => {
     const p = partnerByKey('izumov')
-    expect(p?.hello).toBe('Аналитика может больше')
+    expect(p?.hello).toBe('Аналитика может больше.')
     expect(p?.ctaHref).toBe('/pro#generator')
-    expect(IZUMOV.laterLabel).toBe('Посмотреть стандарт')
+    expect(IZUMOV.laterLabel).toBe('Оценить предложение')
+    expect(IZUMOV.laterHref).toBe('/pro')
   })
 
   it('динамический партнёр собирает ref и фото Telegram', () => {

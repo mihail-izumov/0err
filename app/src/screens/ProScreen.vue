@@ -30,7 +30,7 @@ const previewPartner = ref<InvitePartner | null>(null)
 
 const cleanTg = computed(() => tgUsername.value.trim().replace(/^@+/, ''))
 const linkReady = computed(() => Boolean(fullName.value.trim() || cleanTg.value))
-const displayName = computed(() => fullName.value.trim() || 'Алексей Смирнов')
+const displayName = computed(() => fullName.value.trim() || 'Алексей')
 const firstName = computed(() => displayName.value.split(/\s+/)[0])
 
 const generatedUrl = computed(() => {
@@ -95,8 +95,14 @@ onMounted(() => {
       <section class="pro-hero">
         <h1 class="pro-h1">Аналитика может больше.</h1>
         <p class="pro-lead">
-          Точная и быстрая аналитика Честной цифры стала стандартом рынка благодаря технологиям Ранскеил.
-          Добавьте Честную цифру к своей экспертизе и получайте больше на сопровождении сделок M&amp;A
+          Точная и быстрая аналитика Честной цифры каждый день становится стандартом рынка благодаря
+          <a
+            class="pro-lead-link"
+            href="https://runscale.ru/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >технологиям Ранскеил</a>.
+          Ваша экспертиза + Честная цифра = получать больше на сопровождении сделок M&amp;A
           с полной поддержкой нашего бэк-офиса.
         </p>
         <div class="pro-hero-actions">
@@ -138,7 +144,11 @@ onMounted(() => {
 
       <section class="pro-system">
         <div class="system-header">
-          <h2>Вы отвечаете за суть. Мы берём на себя всё остальное.</h2>
+          <h2>
+            Вы отвечаете за суть.
+            <br>
+            Мы берём на себя всё остальное.
+          </h2>
           <p>
             Сегодня отчёты и дашборды стали никому не нужны. Каждый — сам себе аналитик. Мы видим в этом
             большой вызов и возможность для профессионалов проявить экспертизу и получить свою часть пирога.
@@ -151,14 +161,14 @@ onMounted(() => {
             <h3>Отлаженные процессы</h3>
             <p>
               Забираем данные из учётных систем, работаем в системе Ранскеил Фокус по отлаженным шаблонам
-              и гарантируем скорость и точность каждой цифры без ручной рутины.
+              и гарантируем скорость и точность каждой цифры без рутины.
             </p>
           </article>
           <article class="system-col">
             <span class="col-tag">Бэк-офис под ключ</span>
             <h3>Вместе с командой</h3>
             <p>
-              Личный проект-менеджер ведёт всё от и до, следит за сроками и берёт на себя общение с клиентом,
+              Личный проект-менеджер ведёт всё от и до, следит за сроками и берёт на себя общение с клиентами,
               инженеры строят автоматизации под задачи день в день, команда маркетологов превращает тонны
               файлов в готовый продукт.
             </p>
@@ -186,8 +196,8 @@ onMounted(() => {
         <div class="gen-layout">
           <div class="gen-form">
             <label class="field-label">
-              Имя и Фамилия
-              <input v-model="fullName" class="field-input" type="text" autocomplete="name" placeholder="Алексей Смирнов" />
+              Имя
+              <input v-model="fullName" class="field-input" type="text" autocomplete="given-name" placeholder="Алексей" />
             </label>
             <label class="field-label">
               Telegram
@@ -203,7 +213,7 @@ onMounted(() => {
               >
               <div class="mini-info">
                 <div class="mini-status">{{ firstName }} из Честной цифры</div>
-                <div class="mini-sub">Персональное обращение от Честной цифры</div>
+                <div class="mini-sub">Статус профессионала</div>
               </div>
               <button type="button" class="btn-outline-sm" @click="openPartnerPreview">
                 Тест инвайта
@@ -241,7 +251,7 @@ onMounted(() => {
               </div>
             </div>
             <div class="output-block">
-              <div class="output-label">Готовый пост для Telegram-канала или лички</div>
+              <div class="output-label">Готовый пост для Telegram-канала или личного сообщения</div>
               <textarea class="output-textarea" :value="generatedPostText" rows="8" readonly />
               <button type="button" class="btn-outline-sm" @click="copyText(generatedPostText, 'post')">
                 {{ copiedPost ? 'Текст скопирован ✓' : 'Скопировать текст поста' }}
@@ -326,6 +336,14 @@ onMounted(() => {
   line-height: 1.55;
   color: var(--light-muted);
   margin: 0 0 28px;
+}
+.pro-lead-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pro-lead-link:hover {
+  color: var(--light-ink);
 }
 .pro-hero-actions {
   display: flex;
@@ -427,16 +445,27 @@ onMounted(() => {
   gap: 24px;
 }
 .col-tag {
-  display: block;
-  font-size: 14px;
+  display: inline-block;
+  max-width: 100%;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--light-ink);
-  margin-bottom: 10px;
+  margin: 0 0 12px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--light-plate);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 .gen-head .gen-badge {
-  margin-bottom: 12px;
+  display: block;
+  padding: 0;
+  margin: 0 0 10px;
+  background: transparent;
+  border-radius: 0;
+  color: var(--light-quiet);
 }
 .system-col h3 {
   font-size: 18px;
@@ -452,7 +481,7 @@ onMounted(() => {
 .pro-generator {
   background: var(--light-field);
   border-radius: 24px;
-  padding: 36px;
+  padding: 28px 36px 36px;
 }
 .gen-head { max-width: 680px; margin-bottom: 28px; }
 .gen-head h2 {
@@ -510,7 +539,9 @@ onMounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center center;
+  background: var(--light-track);
 }
 .mini-info { flex: 1 1 160px; }
 .mini-status { font-size: 14px; font-weight: 700; }

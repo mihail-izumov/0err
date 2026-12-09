@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import type { InvitePartner } from './content'
 import { keep } from './typography'
 import BottomSheet from './BottomSheet.vue'
@@ -13,16 +14,31 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ close: [] }>()
 
+const route = useRoute()
+const router = useRouter()
+
 const open = ref(false)
 const barReady = ref(false)
 
 const RISE = 600
 const SEEN = '0err-invite-seen'
 
-function marked(text: string) {
+type RichChunk =
+  | { kind: 'text'; t: string }
+  | { kind: 'mark'; t: string }
+  | { kind: 'link'; href: string; t: string }
+
+function richParts(text: string): RichChunk[] {
   return text.split(/(\[\[[^\]]+\]\])/).filter(Boolean).map((part) => {
-    const m = part.startsWith('[[') && part.endsWith(']]')
-    return { m, t: keep(m ? part.slice(2, -2) : part) }
+    if (!part.startsWith('[[') || !part.endsWith(']]')) {
+      return { kind: 'text' as const, t: keep(part) }
+    }
+    const inner = part.slice(2, -2)
+    const link = inner.match(/^(https?:\/\/[^|]+)\|(.+)$/)
+    if (link) {
+      return { kind: 'link' as const, href: link[1], t: keep(link[2]) }
+    }
+    return { kind: 'mark' as const, t: keep(inner) }
   })
 }
 
@@ -32,6 +48,28 @@ function show() {
 function hide() {
   open.value = false
   if (props.preview) emit('close')
+}
+
+function scrollPageTop() {
+  window.scrollTo({ left: 0, top: 0, behavior: 'auto' })
+}
+
+function onLater() {
+  const href = props.partner.laterHref
+  hide()
+  if (!href?.startsWith('/') || href.startsWith('//')) return
+
+  const [path, hashPart] = href.split('#')
+  const hash = hashPart ? `#${hashPart}` : ''
+
+  if (route.path === path && route.hash === hash) {
+    scrollPageTop()
+    return
+  }
+
+  router.push({ path, hash }).then(() => {
+    if (!hashPart) scrollPageTop()
+  })
 }
 
 const THRESHOLD = 12
@@ -139,26 +177,41 @@ onBeforeUnmount(() => {
   <BottomSheet :open="open" @close="hide">
     <div class="inv-body">
       <h2 class="inv-hi">{{ partner.hello }}</h2>
-      <p v-if="partner.title" class="inv-title">{{ keep(partner.title) }}</p>
-      <p v-for="(line, i) in partner.letter" :key="i" class="inv-line">{{ keep(line) }}</p>
-
-      <p v-if="partner.more" class="inv-line">
-        <template v-for="(p, i) in marked(partner.more)" :key="i">
-          <mark v-if="p.m" class="inv-mark">{{ p.t }}</mark>
+      <div v-if="partner.title" class="inv-title-row">
+        <InviteFace :src="partner.photo" :name="partner.name" size="36px" ring="2px" />
+        <p class="inv-title">{{ keep(partner.title) }}</p>
+      </div>
+      <p v-for="(line, i) in partner.letter" :key="i" class="inv-line">
+        <template v-for="(p, j) in richParts(line)" :key="j">
+          <a
+            v-if="p.kind === 'link'"
+            class="inv-link"
+            :href="p.href"
+            target="_blank"
+            rel="noopener noreferrer"
+          >{{ p.t }}</a>
+          <mark v-else-if="p.kind === 'mark'" class="inv-mark">{{ p.t }}</mark>
           <template v-else>{{ p.t }}</template>
         </template>
       </p>
 
-      <div class="inv-sign">
-        <span class="inv-faces" aria-hidden="true">
-          <InviteFace :src="partner.photo" :name="partner.name" size="30px" ring="2px" />
-        </span>
-        <span>{{ partner.sign }}</span>
-      </div>
+      <p v-if="partner.more" class="inv-line">
+        <template v-for="(p, i) in richParts(partner.more)" :key="i">
+          <a
+            v-if="p.kind === 'link'"
+            class="inv-link"
+            :href="p.href"
+            target="_blank"
+            rel="noopener noreferrer"
+          >{{ p.t }}</a>
+          <mark v-else-if="p.kind === 'mark'" class="inv-mark">{{ p.t }}</mark>
+          <template v-else>{{ p.t }}</template>
+        </template>
+      </p>
 
       <div class="inv-act">
         <InviteCta :partner="partner" @close="hide" />
-        <button type="button" class="inv-later" @click="hide">{{ partner.laterLabel }}</button>
+        <button type="button" class="inv-later" @click="onLater">{{ partner.laterLabel }}</button>
       </div>
     </div>
   </BottomSheet>
@@ -273,8 +326,16 @@ onBeforeUnmount(() => {
   letter-spacing: -0.02em;
   color: var(--text);
 }
+.inv-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
 .inv-title {
-  margin: 10px 0 0;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
   font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.3;
@@ -286,14 +347,8 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   color: var(--text-secondary);
 }
-.inv-sign {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 16px;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--text);
+.inv-line + .inv-line {
+  margin-top: 20px;
 }
 .inv-act {
   position: sticky;
@@ -342,6 +397,14 @@ onBeforeUnmount(() => {
   font-weight: 600;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+.inv-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.inv-link:hover {
+  color: var(--text);
 }
 
 @media (prefers-reduced-motion: reduce) {
