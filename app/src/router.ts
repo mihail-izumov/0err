@@ -9,6 +9,7 @@ export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: HomeScreen },
+    { path: '/pro', name: 'pro', component: () => import('./screens/ProScreen.vue') },
     { path: '/apply', name: 'apply', component: () => import('./screens/ApplyScreen.vue') },
     { path: '/apply2', name: 'apply2', component: () => import('./screens/ApplyLegacyScreen.vue') },
     {

@@ -24,6 +24,7 @@ const checkupOpen = computed(() => menu?.open.value ?? false)
 const items = [
   { label: 'Как работаем', to: '/how-it-works', match: 'how' },
   { label: 'Что проверяем', to: '/checkup/roadmap', match: 'checkup' },
+  { label: 'Аналитикам', to: '/pro', match: 'pro' },
   { label: 'Радар', to: '/radar/overview', match: 'radar' },
   { label: 'Условия', to: '/legal', match: 'legal' },
 ] as const
@@ -37,6 +38,7 @@ const current = computed(() => {
   if (route.path === '/how-it-works') return 'how'
   if (route.path.startsWith('/legal')) return 'legal'
   if (route.path.startsWith('/checkup')) return 'checkup'
+  if (route.path.startsWith('/pro')) return 'pro'
   if (route.path.startsWith('/radar')) return 'radar'
   return ''
 })

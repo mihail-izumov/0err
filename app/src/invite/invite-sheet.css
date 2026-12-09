@@ -1,0 +1,103 @@
+/* Токены шторки приглашения на главной — светлая палитра 0err. */
+[data-theme='invite'] {
+  --sheet: var(--light-paper);
+  --surface: var(--light-paper);
+  --rim: var(--light-tick);
+  --line: var(--light-tick);
+  --text: var(--light-ink);
+  --text-secondary: var(--light-muted);
+  --scrim: color-mix(in srgb, var(--light-ink-deep) 45%, transparent);
+  --action: var(--light-ink);
+  --action-ink: var(--light-on-ink);
+  --action-text: var(--light-ink);
+  --action-halo: color-mix(in srgb, var(--light-ink) 12%, transparent);
+}
+
+.invite-sheet-overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(var(--gr-vv-top, 0px) - 50vh);
+  height: calc(var(--gr-vv-h, 100dvh) + 100vh);
+  padding-bottom: 50vh;
+  overscroll-behavior: none;
+  overflow: hidden;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.invite-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  backdrop-filter: blur(4px);
+}
+
+.invite-sheet-panel {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  max-height: calc(var(--gr-vv-h, 100dvh) * 0.88);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px 16px 0 0;
+  background: var(--sheet);
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  transform: translateY(var(--gr-dy, 0px));
+  transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+
+.invite-sheet-panel.is-dragging {
+  transition: none;
+}
+
+.invite-sheet-grab-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  background: var(--sheet);
+  padding: 10px 0 8px;
+}
+
+.invite-sheet-grab {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.gr-sheet-enter-active .invite-sheet-panel {
+  transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.gr-sheet-leave-active .invite-sheet-panel {
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.gr-sheet-enter-from .invite-sheet-panel,
+.gr-sheet-leave-to .invite-sheet-panel {
+  transform: translateY(100%);
+}
+
+.invite-sheet-scrim {
+  transition: opacity 0.3s ease;
+}
+.gr-sheet-enter-from .invite-sheet-scrim,
+.gr-sheet-leave-to .invite-sheet-scrim {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invite-sheet-panel,
+  .gr-sheet-enter-active .invite-sheet-panel,
+  .gr-sheet-leave-active .invite-sheet-panel,
+  .invite-sheet-scrim {
+    transition: none;
+  }
+}

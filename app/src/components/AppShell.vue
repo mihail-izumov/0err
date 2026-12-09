@@ -16,7 +16,7 @@ function sideHere(item: PanelLink): boolean {
   return isPanelHere(route.path, item)
 }
 const optimaInvest = computed(() => route.path.startsWith('/optima-space/'))
-const light = computed(() => route.path === '/' || route.path.startsWith('/checkups/presale') || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
+const light = computed(() => route.path === '/' || route.path === '/pro' || route.path.startsWith('/checkups/presale') || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
 const presaleNav = computed(() => route.path.startsWith('/checkups/presale'))
 const responseNav = computed(() => route.path.startsWith('/responses/'))
 const responseCode = computed(() => route.path.split('/')[2] ?? '')
@@ -345,6 +345,7 @@ onUnmounted(() => {
             Что проверяем
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
+          <RouterLink to="/pro">Аналитикам</RouterLink>
           <RouterLink v-if="radarInSiteNav" to="/radar/overview">Радар</RouterLink>
           <RouterLink to="/legal">Условия</RouterLink>
         </nav>

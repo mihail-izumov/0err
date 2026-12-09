@@ -16,6 +16,7 @@ export interface ApplicationBody {
   phone: string
   channel: string
   email: string
+  partnerRef: string
 }
 
 export async function postApplication(body: ApplicationBody): Promise<void> {

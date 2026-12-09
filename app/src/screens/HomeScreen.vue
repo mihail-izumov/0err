@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 import CheckAndBuy from '../components/CheckAndBuy.vue'
 import CheckupsNonstop from '../components/CheckupsNonstop.vue'
@@ -7,6 +7,32 @@ import HomeLandMore from '../components/HomeLandMore.vue'
 import HomeReadout from '../components/HomeReadout.vue'
 import HonestMark from '../components/HonestMark.vue'
 import Transparent from '../presale/Transparent.vue'
+import InviteSheet from '../invite/InviteSheet.vue'
+import { readPartner } from '../invite/partner'
+import type { InvitePartner } from '../invite/content'
+
+const invitePartner = shallowRef<InvitePartner | null>(null)
+
+let detachEdges: (() => void) | null = null
+onMounted(() => {
+  invitePartner.value = readPartner()
+  const vv = window.visualViewport
+  if (!vv) return
+  const update = () => {
+    const bottom = Math.abs(vv.scale - 1) > 0.01
+      ? 0
+      : Math.max(0, Math.round(window.innerHeight - vv.offsetTop - vv.height))
+    document.documentElement.style.setProperty('--lp-edge-bottom', `${bottom}px`)
+  }
+  vv.addEventListener('resize', update)
+  vv.addEventListener('scroll', update)
+  update()
+  detachEdges = () => {
+    vv.removeEventListener('resize', update)
+    vv.removeEventListener('scroll', update)
+  }
+})
+onBeforeUnmount(() => detachEdges?.())
 
 const heroEl = ref<HTMLElement | null>(null)
 const scrollTarget = ref<HTMLElement | null>(null)
@@ -38,6 +64,7 @@ const transparentEl = computed(() => {
     <CheckAndBuy />
     <CheckupsNonstop />
     <Transparent ref="transparentRef" />
+    <InviteSheet v-if="invitePartner" :partner="invitePartner" />
   </div>
 </template>
 

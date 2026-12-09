@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { captureRefFromSearch, readPartnerRef } from '../../invite/partner-ref'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import IntakeSheet from './IntakeSheet.vue'
 import Transparent from '../../presale/Transparent.vue'
@@ -34,6 +35,10 @@ import {
 
 const route = useRoute()
 const router = useRouter()
+
+onMounted(() => {
+  captureRefFromSearch(route.fullPath.includes('?') ? `?${route.fullPath.split('?')[1]}` : '')
+})
 
 const step = ref<1 | 2 | 3>(1)
 const sent = ref(false)
@@ -258,6 +263,7 @@ async function send() {
       phone: contact.phone,
       channel: contact.channel,
       email: contact.email.trim(),
+      partnerRef: readPartnerRef(),
     })
     sent.value = true
   } catch {

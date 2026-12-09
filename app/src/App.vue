@@ -20,6 +20,7 @@ function syncRobots(path: string) {
 
 watchEffect(() => {
   if (route.name === 'home') document.title = 'Честная цифра'
+  if (route.name === 'pro') document.title = 'Аналитикам — Честная цифра'
   if (route.name === 'apply') document.title = 'Заявка — Честная цифра'
   if (route.name === 'apply2') document.title = 'Чекап — Честная цифра'
   if (route.name === 'archive') document.title = 'Архив — Честная цифра'
