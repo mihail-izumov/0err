@@ -33,6 +33,7 @@ var HEAD = [
   'Телефон',
   'Канал',
   'Почта или ИНН',
+  'Партнёр (ref)',
 ]
 
 function doPost(e) {
@@ -55,6 +56,7 @@ function doPost(e) {
     text_(data.phone),
     text_(data.channel),
     text_(data.email),
+    text_(data.partnerRef),
   ])
   sendTelegram_(data)
   return ContentService.createTextOutput(JSON.stringify({ ok: true }))
@@ -81,6 +83,7 @@ function probe() {
     phone: '—',
     channel: '—',
     email: '—',
+    partnerRef: '',
   }
   var sheet = bookSheet_()
   ensureHeader_(sheet)
@@ -100,6 +103,7 @@ function probe() {
     text_(data.phone),
     text_(data.channel),
     text_(data.email),
+    text_(data.partnerRef),
   ])
   sendTelegram_(data)
 }
@@ -136,6 +140,7 @@ function sendTelegram_(data) {
     'Телефон: ' + text_(data.phone),
     'Канал: ' + text_(data.channel),
     'Почта или ИНН: ' + text_(data.email),
+    'Партнёр (ref): ' + text_(data.partnerRef),
   ]
   var response = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
     method: 'post',

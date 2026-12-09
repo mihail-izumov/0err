@@ -24,9 +24,9 @@ const checkupOpen = computed(() => menu?.open.value ?? false)
 const items = [
   { label: 'Как работаем', to: '/how-it-works', match: 'how' },
   { label: 'Что проверяем', to: '/checkup/roadmap', match: 'checkup' },
-  { label: 'Аналитикам', to: '/pro', match: 'pro' },
   { label: 'Радар', to: '/radar/overview', match: 'radar' },
   { label: 'Условия', to: '/legal', match: 'legal' },
+  { label: 'Аналитикам', to: '/pro', match: 'pro' },
 ] as const
 
 const visibleItems = computed(() =>

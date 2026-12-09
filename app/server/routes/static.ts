@@ -20,6 +20,8 @@ export async function registerStaticRoutes(app: FastifyInstance, root = resolve(
   })
 
   app.get('/', async (_request, reply) => reply.sendFile('index.html'))
+  app.get('/pro', async (_request, reply) => reply.sendFile('pro/index.html'))
+  app.get('/pro/', async (_request, reply) => reply.sendFile('pro/index.html'))
 
   app.get('/api/*', async (_request, reply) => {
     return reply.code(404).send({

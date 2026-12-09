@@ -345,9 +345,9 @@ onUnmounted(() => {
             Что проверяем
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
-          <RouterLink to="/pro">Аналитикам</RouterLink>
           <RouterLink v-if="radarInSiteNav" to="/radar/overview">Радар</RouterLink>
           <RouterLink to="/legal">Условия</RouterLink>
+          <RouterLink to="/pro">Аналитикам</RouterLink>
         </nav>
       </div>
       <div v-show="drawer === 'checkup'" class="pane">

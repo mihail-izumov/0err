@@ -1,8 +1,9 @@
 import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { isAbsolute, relative, resolve } from 'node:path'
 import { isArchivePath } from './src/shared/archive'
+import { applyOgShell, PRO_OG_SHELL } from './src/shared/og-shell'
 import { pagesBaseFrom, prefixLocationAssign, prefixPublicUrls, prefixVueSfc } from './src/shared/site-base'
 
 const packageJson = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')) as {
@@ -93,8 +94,12 @@ function pagesShellPlugin(): Plugin {
       const dir = isAbsolute(outDir) ? outDir : resolve(root, outDir)
       const indexPath = resolve(dir, 'index.html')
       if (!existsSync(indexPath)) return
-      writeFileSync(resolve(dir, '404.html'), readFileSync(indexPath))
+      const shell = readFileSync(indexPath, 'utf8')
+      writeFileSync(resolve(dir, '404.html'), shell)
       writeFileSync(resolve(dir, '.nojekyll'), '')
+      const proDir = resolve(dir, PRO_OG_SHELL.distDir)
+      mkdirSync(proDir, { recursive: true })
+      writeFileSync(resolve(proDir, 'index.html'), applyOgShell(shell, PRO_OG_SHELL))
     },
   }
 }

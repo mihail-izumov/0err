@@ -11,6 +11,7 @@ const showOfferModal = ref(false)
 const previewPartner = ref<InvitePartner | null>(null)
 
 const cleanTg = computed(() => tgUsername.value.trim().replace(/^@+/, ''))
+const linkReady = computed(() => Boolean(fullName.value.trim() || cleanTg.value))
 const displayName = computed(() => fullName.value.trim() || 'Алексей Смирнов')
 const firstName = computed(() => displayName.value.split(/\s+/)[0])
 
@@ -192,12 +193,29 @@ onMounted(() => {
           <div class="gen-output">
             <div class="output-block">
               <div class="output-label">Ваша персональная ссылка</div>
-              <div class="output-url-box">{{ generatedUrl }}</div>
+              <p v-if="!linkReady" class="output-hint">
+                Введите имя или @username слева, чтобы сформировать ссылку
+              </p>
+              <div v-else class="output-url-box">{{ generatedUrl }}</div>
               <div class="output-actions">
-                <button type="button" class="btn-primary" @click="copyText(generatedUrl, 'link')">
+                <button
+                  type="button"
+                  class="btn-primary"
+                  :disabled="!linkReady"
+                  @click="copyText(generatedUrl, 'link')"
+                >
                   {{ copiedLink ? 'Ссылка скопирована ✓' : 'Скопировать ссылку' }}
                 </button>
-                <a class="btn-secondary link-like" :href="telegramShareUrl" target="_blank" rel="noopener noreferrer">
+                <a
+                  class="btn-secondary link-like"
+                  :class="{ 'is-disabled': !linkReady }"
+                  :href="linkReady ? telegramShareUrl : undefined"
+                  :tabindex="linkReady ? 0 : -1"
+                  :aria-disabled="linkReady ? undefined : 'true'"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  @click="!linkReady && $event.preventDefault()"
+                >
                   Отправить в Telegram
                 </a>
               </div>
@@ -325,6 +343,10 @@ onMounted(() => {
   font-weight: 600;
   cursor: pointer;
 }
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .btn-secondary {
   background: var(--light-field);
   color: var(--light-ink);
@@ -340,6 +362,11 @@ onMounted(() => {
   justify-content: center;
 }
 .link-like { text-decoration: none; }
+.link-like.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+  cursor: not-allowed;
+}
 .btn-outline-sm {
   background: transparent;
   border: 1px solid var(--light-line);
@@ -471,6 +498,10 @@ onMounted(() => {
   border-radius: 14px;
   margin-top: 4px;
 }
+.preview-card-mini .btn-outline-sm {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .mini-avatar {
   width: 44px;
   height: 44px;
@@ -492,6 +523,12 @@ onMounted(() => {
   font-size: 12px;
   font-weight: 600;
   color: var(--light-quiet);
+}
+.output-hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--light-muted);
 }
 .output-url-box {
   font-family: 'CHC-IBM-Plex-Mono', monospace;
