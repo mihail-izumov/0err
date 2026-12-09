@@ -7,6 +7,7 @@ import { readPartner } from '../invite/partner'
 import DotGridArrow from '../components/DotGridArrow.vue'
 import InviteSheet from '../invite/InviteSheet.vue'
 import { scrollToAnchor } from '../invite/scroll-to-anchor'
+import { MAIL } from '../apply/intake/model'
 
 const route = useRoute()
 const showInviteWelcome = computed(() => route.hash !== '#generator')
@@ -330,6 +331,10 @@ watch(
           >
             Публичная агентская оферта
           </RouterLink>
+        </p>
+        <p class="pro-offer-footer">
+          Связь:
+          <a class="link-btn" :href="`mailto:${MAIL}`">{{ MAIL }}</a>
         </p>
         <RouterLink
           class="pro-offer-btn"
