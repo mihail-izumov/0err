@@ -1,3 +1,9 @@
+/* Высота нижней полоски инвайта — резерв под подвалом (SiteFooter). */
+:root {
+  --invite-bar-reserve: 76px;
+  --invite-bar-gap: 12px;
+}
+
 /* Токены шторки приглашения на главной — светлая палитра 0err. */
 [data-theme='invite'] {
   --sheet: var(--light-paper);

@@ -3,6 +3,7 @@ import type { InvitePartner } from './content'
 import { savePartnerRef } from './partner-ref'
 import InviteGoArrows from './InviteGoArrows.vue'
 import { useRoute, useRouter } from 'vue-router'
+import { scrollToAnchor } from './scroll-to-anchor'
 
 const props = defineProps<{ partner: InvitePartner }>()
 const emit = defineEmits<{ close: [] }>()
@@ -19,14 +20,15 @@ function refFromHref(href: string): string | null {
   }
 }
 
-function onClick(event: MouseEvent) {
+async function onClick(event: MouseEvent) {
   const href = props.partner.ctaHref
+  const hashId = href.includes('#') ? href.split('#')[1] : ''
   const onPro = route.path === '/pro'
-  if (onPro && href.startsWith('/pro#')) {
+
+  if (onPro && href.startsWith('/pro#') && hashId) {
     event.preventDefault()
     emit('close')
-    const id = href.split('#')[1]
-    if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    await scrollToAnchor(hashId)
     return
   }
 
@@ -36,10 +38,9 @@ function onClick(event: MouseEvent) {
   if (href.startsWith('/') && !href.startsWith('//')) {
     event.preventDefault()
     emit('close')
-    const [path, hash = ''] = href.split('#')
-    router.push({ path, hash: hash ? `#${hash}` : '' }).then(() => {
-      if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
+    const [path] = href.split('#')
+    await router.push({ path, hash: hashId ? `#${hashId}` : '' })
+    if (hashId) await scrollToAnchor(hashId)
   }
 }
 </script>

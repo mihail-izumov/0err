@@ -270,3 +270,12 @@ watch(open, (value) => {
   font-display: swap;
 }
 </style>
+
+<style>
+/* Полоска инвайта fixed внизу — не наезжает на пилюлю Ранскеил. */
+body:has(.inv-bar) footer.partner {
+  padding-bottom: calc(
+    32px + var(--invite-bar-gap, 12px) + var(--invite-bar-reserve, 76px) + env(safe-area-inset-bottom, 0px)
+  );
+}
+</style>

@@ -11,10 +11,10 @@ describe('приглашения', () => {
   })
 
   it('динамический партнёр собирает ref и фото Telegram', () => {
-    const p = buildDynamicPartner('Алексей Смирнов', 'durov')
+    const p = buildDynamicPartner('Павел Смирнов', 'motorin')
     expect(p.key).toBe('partner')
-    expect(p.ctaHref).toBe('/apply?ref=durov')
-    expect(p.photo).toBe(telegramUserpic('durov'))
+    expect(p.ctaHref).toBe('/apply?ref=motorin')
+    expect(p.photo).toBe(telegramUserpic('motorin'))
     expect(partnerByKey('motorin')).toBeNull()
   })
 })

@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { buildDynamicPartner, IZUMOV, telegramUserpic, type InvitePartner } from '../invite/content'
 import { readPartner } from '../invite/partner'
 import DotGridArrow from '../components/DotGridArrow.vue'
 import InviteSheet from '../invite/InviteSheet.vue'
+import { scrollToAnchor } from '../invite/scroll-to-anchor'
+
+const route = useRoute()
+const showInviteWelcome = computed(() => route.hash !== '#generator')
 
 const proSteps = [
   {
@@ -27,10 +31,11 @@ const copiedLink = ref(false)
 const copiedPost = ref(false)
 const invitePartner = shallowRef<InvitePartner>(IZUMOV)
 const previewPartner = ref<InvitePartner | null>(null)
+const maTipOpen = ref(false)
 
 const cleanTg = computed(() => tgUsername.value.trim().replace(/^@+/, ''))
 const linkReady = computed(() => Boolean(fullName.value.trim() || cleanTg.value))
-const displayName = computed(() => fullName.value.trim() || 'Алексей')
+const displayName = computed(() => fullName.value.trim() || 'Павел')
 const firstName = computed(() => displayName.value.split(/\s+/)[0])
 
 const generatedUrl = computed(() => {
@@ -53,7 +58,7 @@ const telegramShareUrl = computed(
     )}`,
 )
 
-const previewAvatar = computed(() => telegramUserpic(cleanTg.value || 'durov'))
+const previewAvatar = computed(() => telegramUserpic(cleanTg.value || 'motorin'))
 
 async function copyText(text: string, target: 'link' | 'post') {
   try {
@@ -71,7 +76,7 @@ async function copyText(text: string, target: 'link' | 'post') {
 }
 
 function openPartnerPreview() {
-  previewPartner.value = buildDynamicPartner(displayName.value, cleanTg.value || 'durov')
+  previewPartner.value = buildDynamicPartner(displayName.value, cleanTg.value || 'motorin')
 }
 
 function openFounderModal() {
@@ -79,14 +84,28 @@ function openFounderModal() {
 }
 
 function scrollToGenerator() {
-  document.getElementById('generator')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  void scrollToAnchor('generator')
+}
+
+function onMaTipBlur(event: FocusEvent) {
+  const wrap = event.currentTarget as HTMLElement | null
+  const next = event.relatedTarget as Node | null
+  if (wrap && next && wrap.contains(next)) return
+  maTipOpen.value = false
 }
 
 onMounted(() => {
   document.title = 'Аналитикам — Честная цифра'
   invitePartner.value = readPartner() ?? IZUMOV
-  if (window.location.hash === '#generator') scrollToGenerator()
+  if (route.hash === '#generator') void scrollToAnchor('generator')
 })
+
+watch(
+  () => route.hash,
+  (hash) => {
+    if (hash === '#generator') void scrollToAnchor('generator')
+  },
+)
 </script>
 
 <template>
@@ -102,7 +121,26 @@ onMounted(() => {
             target="_blank"
             rel="noopener noreferrer"
           >технологиям Ранскеил</a>.
-          Ваша экспертиза + Честная цифра = получать больше на сопровождении сделок M&amp;A
+          Ваша экспертиза + Честная цифра = получать больше на сопровождении
+          <span
+            class="pro-tip-wrap"
+            :class="{ open: maTipOpen }"
+            @blur="onMaTipBlur"
+          >
+            <button
+              type="button"
+              class="pro-tip-trigger"
+              :aria-expanded="maTipOpen"
+              aria-describedby="pro-ma-tip"
+              @click="maTipOpen = !maTipOpen"
+            >
+              сделок M&amp;A
+            </button>
+            <span id="pro-ma-tip" class="pro-tip-body" role="tooltip">
+              Сделки по купле-продаже бизнеса. Вы помогаете оценить компанию перед покупкой или продажей
+              и получаете процент с закрытой сделки.
+            </span>
+          </span>
           с полной поддержкой нашего бэк-офиса.
         </p>
         <div class="pro-hero-actions">
@@ -197,7 +235,7 @@ onMounted(() => {
           <div class="gen-form">
             <label class="field-label">
               Имя
-              <input v-model="fullName" class="field-input" type="text" autocomplete="given-name" placeholder="Алексей" />
+              <input v-model="fullName" class="field-input" type="text" autocomplete="given-name" placeholder="Павел" />
             </label>
             <label class="field-label">
               Telegram
@@ -286,7 +324,7 @@ onMounted(() => {
       </p>
     </main>
 
-    <InviteSheet :partner="invitePartner" welcome />
+    <InviteSheet :partner="invitePartner" :welcome="showInviteWelcome" />
 
     <InviteSheet
       v-if="previewPartner"
@@ -344,6 +382,60 @@ onMounted(() => {
 }
 .pro-lead-link:hover {
   color: var(--light-ink);
+}
+.pro-tip-wrap {
+  position: relative;
+  display: inline;
+}
+.pro-tip-trigger {
+  display: inline;
+  margin: 0;
+  padding: 0.06em 0.38em;
+  border: 0;
+  border-radius: 5px;
+  background: var(--light-plate);
+  color: var(--light-ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  cursor: help;
+  vertical-align: baseline;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+.pro-tip-body {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  z-index: 30;
+  width: min(292px, calc(100vw - 48px));
+  transform: translateX(-50%);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--light-ink-deep);
+  color: var(--light-on-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+  box-shadow: 0 10px 28px var(--light-key-shadow);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
+}
+.pro-tip-wrap.open .pro-tip-body,
+.pro-tip-wrap:focus-within .pro-tip-body,
+.pro-tip-wrap:hover .pro-tip-body {
+  opacity: 1;
+  visibility: visible;
+}
+@media (max-width: 520px) {
+  .pro-tip-body {
+    left: 0;
+    transform: none;
+  }
 }
 .pro-hero-actions {
   display: flex;
@@ -479,6 +571,7 @@ onMounted(() => {
   margin: 0;
 }
 .pro-generator {
+  scroll-margin-top: 96px;
   background: var(--light-field);
   border-radius: 24px;
   padding: 28px 36px 36px;
