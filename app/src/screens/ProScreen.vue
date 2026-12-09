@@ -630,7 +630,8 @@ watch(
   border-radius: 12px;
   padding: 12px 14px;
   font-size: 15px;
-  font-family: inherit;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-weight: 500;
   color: inherit;
 }
 .preview-card-mini {
@@ -695,10 +696,11 @@ watch(
   border: 1px solid var(--light-line);
   border-radius: 10px;
   padding: 10px;
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.5;
   resize: vertical;
-  font-family: inherit;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-weight: 500;
   color: inherit;
   background: var(--light-field);
 }
