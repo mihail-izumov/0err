@@ -80,8 +80,8 @@ export function startConsent(delayMs = 900) {
   void journal()?.flush()
   if (saved) return
   const invited =
-    (window.location.pathname === '/' || window.location.pathname === '/pro')
-    && /[?&](from|i)=/.test(window.location.search)
+    window.location.pathname === '/pro'
+    || (window.location.pathname === '/' && /[?&](from|i)=/.test(window.location.search))
   if (!invited) {
     window.setTimeout(() => { bannerOpen.value = true }, delayMs)
     return

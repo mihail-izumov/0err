@@ -8,8 +8,8 @@ import InviteCta from './InviteCta.vue'
 import './invite-sheet.css'
 
 const props = withDefaults(
-  defineProps<{ partner: InvitePartner; preview?: boolean }>(),
-  { preview: false },
+  defineProps<{ partner: InvitePartner; preview?: boolean; welcome?: boolean }>(),
+  { preview: false, welcome: false },
 )
 const emit = defineEmits<{ close: [] }>()
 
@@ -73,6 +73,13 @@ onMounted(() => {
   if (props.preview) {
     barReady.value = false
     show()
+    return
+  }
+  if (props.welcome) {
+    riseTimer = setTimeout(() => {
+      riseTimer = null
+      show()
+    }, RISE)
     return
   }
   let seen = false

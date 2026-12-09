@@ -9,7 +9,7 @@ const tgUsername = ref('')
 const copiedLink = ref(false)
 const copiedPost = ref(false)
 const showOfferModal = ref(false)
-const invitePartner = shallowRef<InvitePartner | null>(null)
+const invitePartner = shallowRef<InvitePartner>(IZUMOV)
 const previewPartner = ref<InvitePartner | null>(null)
 
 const cleanTg = computed(() => tgUsername.value.trim().replace(/^@+/, ''))
@@ -68,7 +68,7 @@ function scrollToGenerator() {
 
 onMounted(() => {
   document.title = 'Аналитикам — Честная цифра'
-  invitePartner.value = readPartner()
+  invitePartner.value = readPartner() ?? IZUMOV
   if (window.location.hash === '#generator') scrollToGenerator()
 })
 </script>
@@ -257,7 +257,7 @@ onMounted(() => {
       </p>
     </main>
 
-    <InviteSheet v-if="invitePartner" :partner="invitePartner" />
+    <InviteSheet :partner="invitePartner" welcome />
 
     <InviteSheet
       v-if="previewPartner"
