@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
-import { ExternalLink } from 'lucide-vue-next'
+import { ExternalLink, Mail } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import { buildDynamicPartner, IZUMOV, telegramUserpic, type InvitePartner } from '../invite/content'
 import { readPartner } from '../invite/partner'
@@ -332,7 +332,7 @@ watch(
             Публичная агентская оферта
           </RouterLink>
         </p>
-        <p class="pro-offer-footer">
+        <p class="pro-offer-footer pro-offer-contact-text">
           Связь:
           <a class="link-btn" :href="`mailto:${MAIL}`">{{ MAIL }}</a>
         </p>
@@ -345,6 +345,10 @@ watch(
           <span>Публичная агентская оферта</span>
           <ExternalLink :size="20" :stroke-width="2" class="pro-offer-btn-icon" aria-hidden="true" />
         </RouterLink>
+        <a class="pro-offer-btn pro-offer-contact-btn" :href="`mailto:${MAIL}`">
+          <span>Связь: {{ MAIL }}</span>
+          <Mail :size="20" :stroke-width="2" class="pro-offer-btn-icon" aria-hidden="true" />
+        </a>
       </div>
     </main>
 
@@ -809,11 +813,20 @@ watch(
   width: 20px;
   height: 20px;
 }
+.pro-offer-contact-btn {
+  display: none;
+}
 @media (max-width: 720px) {
   .link-btn--inline {
     display: none;
   }
+  .pro-offer-contact-text {
+    display: none;
+  }
   .pro-offer-btn {
+    display: inline-flex;
+  }
+  .pro-offer-contact-btn {
     display: inline-flex;
   }
 }
