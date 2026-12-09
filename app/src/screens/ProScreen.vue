@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import { buildDynamicPartner, IZUMOV, telegramUserpic, type InvitePartner } from '../invite/content'
+import { readPartner } from '../invite/partner'
 import InviteSheet from '../invite/InviteSheet.vue'
 
 const fullName = ref('')
@@ -8,6 +9,7 @@ const tgUsername = ref('')
 const copiedLink = ref(false)
 const copiedPost = ref(false)
 const showOfferModal = ref(false)
+const invitePartner = shallowRef<InvitePartner | null>(null)
 const previewPartner = ref<InvitePartner | null>(null)
 
 const cleanTg = computed(() => tgUsername.value.trim().replace(/^@+/, ''))
@@ -66,6 +68,7 @@ function scrollToGenerator() {
 
 onMounted(() => {
   document.title = 'Аналитикам — Честная цифра'
+  invitePartner.value = readPartner()
   if (window.location.hash === '#generator') scrollToGenerator()
 })
 </script>
@@ -253,6 +256,8 @@ onMounted(() => {
         <button type="button" class="link-btn" @click="showOfferModal = true">Публичная агентская оферта</button>
       </p>
     </main>
+
+    <InviteSheet v-if="invitePartner" :partner="invitePartner" />
 
     <InviteSheet
       v-if="previewPartner"
