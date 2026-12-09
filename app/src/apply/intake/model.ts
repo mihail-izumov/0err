@@ -213,9 +213,7 @@ export function contactError(input: {
   role: string
   phone: string
   email: string
-  inn: string
   consent: boolean
-  intent: IntentId | ''
 }): string {
   if (!input.name.trim()) return 'Напишите, как к вам обращаться.'
   if (!input.role) return 'Выберите роль в сделке.'
@@ -223,13 +221,6 @@ export function contactError(input: {
   const email = input.email.trim()
   if (!email) return 'Укажите e-mail.'
   if (!isEmail(email)) return 'Введите корректный e-mail.'
-  const inn = innDigits(input.inn)
-  if (input.intent === 'sell') {
-    if (!inn) return 'При продаже укажите ИНН.'
-    if (!isInnValid(inn)) return 'ИНН: 10 цифр для юрлица или 12 для физлица и ИП.'
-  } else if (inn && !isInnValid(inn)) {
-    return 'ИНН: 10 цифр для юрлица или 12 для физлица и ИП.'
-  }
   if (!input.consent) return 'Нужно согласие с условиями и обработкой данных.'
   return ''
 }

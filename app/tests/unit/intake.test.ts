@@ -87,17 +87,12 @@ describe('запрос на /apply', () => {
       role: 'Собственник / Партнер',
       phone: '+7 (999) 123-45-67',
       email: 'a@b.ru',
-      inn: '',
       consent: true,
-      intent: 'buy' as const,
     }
-    expect(contactError({ ...base, name: '', role: '', phone: '', email: '', consent: false, intent: '' })).toMatch(/обращаться/)
+    expect(contactError({ ...base, name: '', role: '', phone: '', email: '', consent: false })).toMatch(/обращаться/)
     expect(contactError({ ...base, role: '' })).toMatch(/роль/)
     expect(contactError({ ...base, email: '' })).toMatch(/e-mail/)
     expect(contactError({ ...base, email: 'not-mail' })).toMatch(/корректный/)
-    expect(contactError({ ...base, intent: 'sell', inn: '' })).toMatch(/ИНН/)
-    expect(contactError({ ...base, intent: 'sell', inn: '1234567890' })).toMatch(/ИНН/)
-    expect(contactError({ ...base, intent: 'sell', inn: '7707083893' })).toBe('')
     expect(contactError({ ...base, consent: false })).toMatch(/согласие/)
     expect(contactError(base)).toBe('')
     expect(letterHref([{ label: 'Сценарий', value: 'Продажа бизнеса' }], [])).toContain('mailto:mikhail@gderost.ru')

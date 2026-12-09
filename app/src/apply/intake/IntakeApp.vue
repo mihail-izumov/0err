@@ -100,8 +100,7 @@ const facts = computed(() => summaryItems({
   limits: limits.value,
   growthLink: growthLink.value,
 }))
-const problem = computed(() => contactError({ ...contact, intent: intent.value }))
-const innRequired = computed(() => intent.value === 'sell')
+const problem = computed(() => contactError({ ...contact }))
 const forwardBlocked = computed(() => {
   if (step.value === 1) return !intent.value
   if (step.value === 3) return !!problem.value
@@ -487,7 +486,7 @@ async function send() {
           <h1>Контакты</h1>
           <label class="field">
             <span class="label">Как к вам обращаться</span>
-            <input v-model="contact.name" type="text" autocomplete="name" placeholder="Имя и фамилия" />
+            <input v-model="contact.name" type="text" autocomplete="name" placeholder="Имя и Фамилия" />
           </label>
           <div class="field">
             <p class="label" id="role-label">Ваша роль в сделке / проекте</p>
@@ -536,19 +535,18 @@ async function send() {
               type="email"
               inputmode="email"
               autocomplete="email"
-              placeholder="Для счёта на 25 000 ₽ и черновика Заявки"
+              placeholder="Для счёта на 25 000 ₽ и результата Заявки"
             />
           </label>
           <label class="field">
-            <span class="label">{{ innRequired ? 'ИНН' : 'ИНН (необязательно)' }}</span>
+            <span class="label">ИНН (необязательно)</span>
             <input
               :value="contact.inn"
               type="text"
               inputmode="numeric"
               autocomplete="off"
               maxlength="12"
-              :placeholder="innRequired ? '10 цифр — юрлицо, 12 — физлицо или ИП' : 'По желанию, если нужен счёт на организацию'"
-              :aria-required="innRequired"
+              placeholder="10 цифр — юрлицо, 12 — физлицо или ИП"
               @input="onInn"
             />
           </label>
@@ -564,7 +562,7 @@ async function send() {
               <RouterLink to="/legal/consent" target="_blank">Согласие на обработку данных</RouterLink>.
             </span>
           </label>
-          <p v-if="tried && problem" class="warn" role="alert">{{ problem }}</p>
+          <p v-if="problem" class="warn" role="alert">{{ problem }}</p>
         </div>
       </section>
     </main>
@@ -1006,7 +1004,7 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   text-decoration: none;
 }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
-input[type="text"], input[type="tel"] {
+input[type="text"], input[type="tel"], input[type="email"] {
   width: 100%;
   border: 1.5px solid var(--light-tick);
   background: var(--light-paper);

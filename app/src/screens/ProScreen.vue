@@ -3,7 +3,23 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { buildDynamicPartner, IZUMOV, telegramUserpic, type InvitePartner } from '../invite/content'
 import { readPartner } from '../invite/partner'
+import DotGridArrow from '../components/DotGridArrow.vue'
 import InviteSheet from '../invite/InviteSheet.vue'
+
+const proSteps = [
+  {
+    title: '1. Делитесь ссылкой',
+    text: 'Размещаете инвайт в соцсетях или отправляете владельцам бизнеса напрямую.',
+  },
+  {
+    title: '2. Проводим чекап',
+    text: 'Подключаем коннекторы Ранскеил, проверяем цифры и видим юнит-экономику в системе.',
+  },
+  {
+    title: '3. Выплата и M&A',
+    text: 'До 50% за чекап и до 15% от комиссии при сделке по мультиссылке.',
+  },
+] as const
 
 const fullName = ref('')
 const tgUsername = ref('')
@@ -27,7 +43,7 @@ const generatedUrl = computed(() => {
 })
 
 const generatedPostText = computed(() =>
-  `О чём говорят цифры бизнеса и как принять точное решение без лишних рисков?\n\nТеперь я провожу разборы и подготовку компаний к сделкам по стандарту «Честной цифры» на базе технологий Ранскеил. Подключаем коннекторы, проверяем реальную экономику и собираем живую мультиссылку для покупателей.\n\nПосмотреть, как это работает, и оставить заявку на разбор можно по моей персональной ссылке:\n${generatedUrl.value}`,
+  `О чём говорят цифры? Как принять точное и быстрое решение? Контроль над риском — это цифра, которой веришь, и быстрый ответ, который приходит вовремя.\n\nТеперь я провожу разборы и подготовку компаний к сделкам в системе «Честной цифры». Подключаем коннекторы, делаем глубокие чекапы и собираем живую мультиссылку для покупателей.\n\nПроверить цифры можно по моему персональному инвайту:\n${generatedUrl.value}`,
 )
 
 const telegramShareUrl = computed(
@@ -77,26 +93,25 @@ onMounted(() => {
   <div class="pro-page">
     <main class="pro-container">
       <section class="pro-hero">
-        <div class="pro-badge">СТАНДАРТ БИЗНЕС-АНАЛИТИКИ · 0ERR.RU</div>
         <h1 class="pro-h1">Аналитика может больше.</h1>
         <p class="pro-lead">
           Точная и быстрая аналитика Честной цифры стала стандартом рынка благодаря технологиям Ранскеил.
-          Превратите свою экспертизу в статус <strong>«Проверено Честной цифрой»</strong> и зарабатывайте
-          на сопровождении сделок M&amp;A с полной поддержкой нашего бэк-офиса.
+          Добавьте Честную цифру к своей экспертизе и получайте больше на сопровождении сделок M&amp;A
+          с полной поддержкой нашего бэк-офиса.
         </p>
         <div class="pro-hero-actions">
           <button type="button" class="btn-primary" @click="scrollToGenerator">
             Получить ссылку партнёра
           </button>
           <button type="button" class="btn-secondary" @click="openFounderModal">
-            Слово основателя
+            Привет от Михаила
           </button>
         </div>
       </section>
 
       <section class="pro-metrics">
         <article class="metric-card">
-          <div class="metric-value">1,5+ млн ₽</div>
+          <div class="metric-value">2.75+ млн ₽</div>
           <div class="metric-title">Выплачено аналитикам в 2026 году</div>
           <p class="metric-desc">
             Живой счётчик, который растёт с каждым вашим проектом. Прозрачный трекинг каждой сделки
@@ -125,25 +140,27 @@ onMounted(() => {
         <div class="system-header">
           <h2>Вы отвечаете за суть. Мы берём на себя всё остальное.</h2>
           <p>
-            Одиночкам с нейросетями всё сложнее продавать «просто отчёты». В Честной цифре клиент
-            получает артефакт — мультиссылку для покупателей со знаком «Проверено Честной цифрой».
+            Сегодня отчёты и дашборды стали никому не нужны. Каждый — сам себе аналитик. Мы видим в этом
+            большой вызов и возможность для профессионалов проявить экспертизу и получить свою часть пирога.
+            Мы — рядом:
           </p>
         </div>
         <div class="system-grid">
           <article class="system-col">
             <span class="col-tag">Технологии Ранскеил</span>
-            <h3>Коннекторы и единый стандарт</h3>
+            <h3>Отлаженные процессы</h3>
             <p>
-              Забираем данные из учётных систем, работаем по отлаженным шаблонам и гарантируем скорость
-              и точность каждой цифры без ручной рутины.
+              Забираем данные из учётных систем, работаем в системе Ранскеил Фокус по отлаженным шаблонам
+              и гарантируем скорость и точность каждой цифры без ручной рутины.
             </p>
           </article>
           <article class="system-col">
             <span class="col-tag">Бэк-офис под ключ</span>
-            <h3>ПМ, юристы, IT и маркетинг</h3>
+            <h3>Вместе с командой</h3>
             <p>
-              Проект-менеджеры ведут коммуникацию, юристы страхуют риски, команда упаковки превращает
-              разбор в готовый инвестиционный тизер.
+              Личный проект-менеджер ведёт всё от и до, следит за сроками и берёт на себя общение с клиентом,
+              инженеры строят автоматизации под задачи день в день, команда маркетологов превращает тонны
+              файлов в готовый продукт.
             </p>
           </article>
           <article class="system-col">
@@ -159,8 +176,8 @@ onMounted(() => {
 
       <section id="generator" class="pro-generator">
         <div class="gen-head">
-          <div class="pro-badge">МГНОВЕННЫЙ СТАРТ БЕЗ СОБЕСЕДОВАНИЙ</div>
-          <h2>Создайте вашу персональную ссылку</h2>
+          <div class="pro-badge gen-badge">БЫСТРЫЙ СТАРТ БЕЗ СОБЕСЕДОВАНИЙ</div>
+          <h2>Инвайт для ваших клиентов</h2>
           <p>
             Введите имя и Telegram — система подтянет фото из профиля и соберёт персональное окно
             приветствия для клиентов.
@@ -169,7 +186,7 @@ onMounted(() => {
         <div class="gen-layout">
           <div class="gen-form">
             <label class="field-label">
-              Имя и фамилия
+              Имя и Фамилия
               <input v-model="fullName" class="field-input" type="text" autocomplete="name" placeholder="Алексей Смирнов" />
             </label>
             <label class="field-label">
@@ -186,10 +203,10 @@ onMounted(() => {
               >
               <div class="mini-info">
                 <div class="mini-status">{{ firstName }} из Честной цифры</div>
-                <div class="mini-sub">Так будет подписана карточка при переходе клиента</div>
+                <div class="mini-sub">Персональное обращение от Честной цифры</div>
               </div>
               <button type="button" class="btn-outline-sm" @click="openPartnerPreview">
-                Предпросмотр модалки
+                Тест инвайта
               </button>
             </div>
           </div>
@@ -235,20 +252,22 @@ onMounted(() => {
       </section>
 
       <section class="pro-steps-bar" aria-label="Как это работает">
-        <div class="step-item">
-          <strong>1. Делитесь ссылкой</strong>
-          <span>Размещаете инвайт в соцсетях или отправляете владельцам бизнеса напрямую.</span>
-        </div>
-        <span class="step-arrow" aria-hidden="true">→</span>
-        <div class="step-item">
-          <strong>2. Проводим чекап</strong>
-          <span>Подключаем коннекторы Ранскеил, проверяем цифры и видим юнит-экономику в системе.</span>
-        </div>
-        <span class="step-arrow" aria-hidden="true">→</span>
-        <div class="step-item">
-          <strong>3. Выплата и M&amp;A</strong>
-          <span>До 50% за чекап и до 15% от комиссии при сделке по мультиссылке.</span>
-        </div>
+        <template v-for="(step, index) in proSteps" :key="step.title">
+          <div class="step-item">
+            <strong>{{ step.title }}</strong>
+            <span>{{ step.text }}</span>
+          </div>
+          <DotGridArrow
+            v-if="index < proSteps.length - 1"
+            class="step-arrow step-arrow--h"
+            dir="right"
+          />
+          <DotGridArrow
+            v-if="index < proSteps.length - 1"
+            class="step-arrow step-arrow--v"
+            dir="down"
+          />
+        </template>
       </section>
 
       <p class="pro-offer-footer">
@@ -408,11 +427,16 @@ onMounted(() => {
   gap: 24px;
 }
 .col-tag {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--light-quiet);
-  margin-bottom: 6px;
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--light-ink);
+  margin-bottom: 10px;
+}
+.gen-head .gen-badge {
+  margin-bottom: 12px;
 }
 .system-col h3 {
   font-size: 18px;
@@ -540,14 +564,13 @@ onMounted(() => {
   color: var(--light-field);
   border-radius: 20px;
   padding: 28px 32px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px 22px;
 }
 .step-item {
-  flex: 1 1 240px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -559,8 +582,25 @@ onMounted(() => {
   line-height: 1.4;
 }
 .step-arrow {
-  opacity: 0.4;
-  font-size: 20px;
+  align-self: center;
+  justify-self: center;
+  color: var(--light-tick);
+  opacity: 0.9;
+}
+.step-arrow--v {
+  display: none;
+}
+@media (max-width: 720px) {
+  .pro-steps-bar {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .step-arrow--h {
+    display: none;
+  }
+  .step-arrow--v {
+    display: block;
+  }
 }
 .pro-offer-footer {
   text-align: center;
