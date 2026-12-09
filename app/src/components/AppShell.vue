@@ -769,9 +769,14 @@ onUnmounted(() => {
   .drawer {
     position: fixed;
     z-index: 70;
-    inset: 0;
+    top: var(--gr-vv-top, 0);
+    left: var(--gr-vv-left, 0);
+    width: var(--gr-vv-w, 100%);
+    height: var(--gr-vv-h, 100dvh);
     display: block;
     overflow: auto;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
     background: var(--light-paper);
     color: var(--light-ink);
     opacity: 0;

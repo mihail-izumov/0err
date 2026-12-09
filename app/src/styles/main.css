@@ -80,10 +80,16 @@
 
 * { box-sizing: border-box; }
 
+html {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
+  overflow-x: clip;
+  max-width: 100%;
   background: var(--dark-canvas);
 }
 

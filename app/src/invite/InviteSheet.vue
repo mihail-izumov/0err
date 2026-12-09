@@ -224,12 +224,14 @@ onBeforeUnmount(() => {
 
 .inv-bar {
   position: fixed;
-  left: 50%;
+  left: calc(
+    var(--gr-vv-left, 0px) +
+    max(0px, (var(--gr-vv-w, 100%) - min(430px, var(--gr-vv-w, 100%))) / 2)
+  );
   bottom: var(--lp-edge-bottom, 0px);
   z-index: 55;
-  width: 100%;
-  max-width: 430px;
-  transform: translateX(-50%);
+  width: min(430px, var(--gr-vv-w, 100%));
+  max-width: var(--gr-vv-w, 100%);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -315,7 +317,7 @@ onBeforeUnmount(() => {
 .inv-bar-enter-active { transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease; }
 .inv-bar-leave-active { transition: transform 0.2s ease, opacity 0.2s ease; }
 .inv-bar-enter-from,
-.inv-bar-leave-to { transform: translate(-50%, 100%); opacity: 0; }
+.inv-bar-leave-to { transform: translateY(100%); opacity: 0; }
 
 .inv-body { text-align: left; padding-top: 4px; padding-bottom: 20px; }
 .inv-hi {

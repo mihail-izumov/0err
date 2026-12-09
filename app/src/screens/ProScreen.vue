@@ -428,7 +428,7 @@ watch(
   left: 50%;
   bottom: calc(100% + 10px);
   z-index: 30;
-  width: min(292px, calc(100vw - 48px));
+  width: min(292px, calc(100dvw - 48px));
   transform: translateX(-50%);
   padding: 12px 14px;
   border-radius: 12px;

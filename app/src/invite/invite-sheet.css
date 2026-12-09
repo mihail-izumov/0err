@@ -21,11 +21,10 @@
 
 .invite-sheet-overlay {
   position: fixed;
-  left: 0;
-  right: 0;
-  top: calc(var(--gr-vv-top, 0px) - 50vh);
-  height: calc(var(--gr-vv-h, 100dvh) + 100vh);
-  padding-bottom: 50vh;
+  left: var(--gr-vv-left, 0);
+  width: var(--gr-vv-w, 100%);
+  top: var(--gr-vv-top, 0);
+  height: var(--gr-vv-h, 100dvh);
   overscroll-behavior: none;
   overflow: hidden;
   z-index: 60;
