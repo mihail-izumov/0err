@@ -173,11 +173,63 @@ export function formatPhone(raw: string): string {
   return out
 }
 
-export function contactError(input: { name: string; role: string; phone: string; email: string; consent: boolean }): string {
+/** Только цифры, не больше 12 — длина ИНН юрлица или физлица / ИП. */
+export function innDigits(raw: string): string {
+  return raw.replace(/\D/g, '').slice(0, 12)
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export function isEmail(value: string): boolean {
+  return EMAIL_RE.test(value.trim())
+}
+
+function innCheckDigit(digits: number[], coeffs: number[]): number {
+  let sum = 0
+  for (let i = 0; i < coeffs.length; i++) sum += coeffs[i]! * digits[i]!
+  let n = sum % 11
+  if (n > 9) n %= 10
+  return n
+}
+
+/** ИНН юрлица (10) или физлица / ИП (12) с контрольными цифрами. */
+export function isInnValid(raw: string): boolean {
+  const digits = innDigits(raw).split('').map((ch) => Number(ch))
+  if (digits.length === 10) {
+    const n = innCheckDigit(digits, [2, 4, 10, 3, 5, 9, 4, 6, 8])
+    return n === digits[9]
+  }
+  if (digits.length === 12) {
+    const n10 = innCheckDigit(digits, [7, 2, 4, 10, 3, 5, 9, 4, 6, 8])
+    if (n10 !== digits[10]) return false
+    const n11 = innCheckDigit(digits, [3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8])
+    return n11 === digits[11]
+  }
+  return false
+}
+
+export function contactError(input: {
+  name: string
+  role: string
+  phone: string
+  email: string
+  inn: string
+  consent: boolean
+  intent: IntentId | ''
+}): string {
   if (!input.name.trim()) return 'Напишите, как к вам обращаться.'
   if (!input.role) return 'Выберите роль в сделке.'
-  if (phoneDigits(input.phone).length < 10) return 'Укажите телефон полностью.'
-  if (!input.email.trim()) return 'Укажите e-mail или ИНН.'
+  if (phoneDigits(input.phone).length !== 10) return 'Укажите телефон полностью: 10 цифр после +7.'
+  const email = input.email.trim()
+  if (!email) return 'Укажите e-mail.'
+  if (!isEmail(email)) return 'Введите корректный e-mail.'
+  const inn = innDigits(input.inn)
+  if (input.intent === 'sell') {
+    if (!inn) return 'При продаже укажите ИНН.'
+    if (!isInnValid(inn)) return 'ИНН: 10 цифр для юрлица или 12 для физлица и ИП.'
+  } else if (inn && !isInnValid(inn)) {
+    return 'ИНН: 10 цифр для юрлица или 12 для физлица и ИП.'
+  }
   if (!input.consent) return 'Нужно согласие с условиями и обработкой данных.'
   return ''
 }

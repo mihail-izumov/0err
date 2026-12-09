@@ -32,8 +32,9 @@ var HEAD = [
   'Роль',
   'Телефон',
   'Канал',
-  'Почта или ИНН',
+  'Почта',
   'Партнёр (ref)',
+  'ИНН',
 ]
 
 function doPost(e) {
@@ -53,10 +54,11 @@ function doPost(e) {
     text_(data.growthLink),
     text_(data.name),
     text_(data.role),
-    text_(data.phone),
+    phoneCell_(data.phone),
     text_(data.channel),
     text_(data.email),
     text_(data.partnerRef),
+    text_(data.inn),
   ])
   sendTelegram_(data)
   return ContentService.createTextOutput(JSON.stringify({ ok: true }))
@@ -80,10 +82,11 @@ function probe() {
     growthLink: '',
     name: 'Скрипт',
     role: '—',
-    phone: '—',
+    phone: '+7 (999) 123-45-67',
     channel: '—',
-    email: '—',
+    email: 'test@example.com',
     partnerRef: '',
+    inn: '',
   }
   var sheet = bookSheet_()
   ensureHeader_(sheet)
@@ -100,10 +103,11 @@ function probe() {
     text_(data.growthLink),
     text_(data.name),
     text_(data.role),
-    text_(data.phone),
+    phoneCell_(data.phone),
     text_(data.channel),
     text_(data.email),
     text_(data.partnerRef),
+    text_(data.inn),
   ])
   sendTelegram_(data)
 }
@@ -139,8 +143,9 @@ function sendTelegram_(data) {
     'Роль: ' + text_(data.role),
     'Телефон: ' + text_(data.phone),
     'Канал: ' + text_(data.channel),
-    'Почта или ИНН: ' + text_(data.email),
+    'Почта: ' + text_(data.email),
     'Партнёр (ref): ' + text_(data.partnerRef),
+    'ИНН: ' + text_(data.inn),
   ]
   var response = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
     method: 'post',
@@ -155,4 +160,11 @@ function sendTelegram_(data) {
 
 function text_(value) {
   return value == null ? '' : String(value)
+}
+
+/** Телефон с + не ломается как формула в ячейке Google Таблицы. */
+function phoneCell_(value) {
+  var s = text_(value)
+  if (s && /^[=+\-@]/.test(s)) return "'" + s
+  return s
 }

@@ -16,6 +16,7 @@ export interface ApplicationBody {
   phone: string
   channel: string
   email: string
+  inn: string
   partnerRef: string
 }
 

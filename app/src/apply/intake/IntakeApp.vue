@@ -19,6 +19,7 @@ import {
   dealName,
   DOCS,
   formatPhone,
+  innDigits,
   GOALS,
   LIMITS,
   OFFER,
@@ -70,6 +71,7 @@ const contact = reactive({
   phone: '',
   channel: 'MAX' as Channel,
   email: '',
+  inn: '',
   consent: false,
 })
 
@@ -98,7 +100,8 @@ const facts = computed(() => summaryItems({
   limits: limits.value,
   growthLink: growthLink.value,
 }))
-const problem = computed(() => contactError({ ...contact, email: contact.email }))
+const problem = computed(() => contactError({ ...contact, intent: intent.value }))
+const innRequired = computed(() => intent.value === 'sell')
 const forwardBlocked = computed(() => {
   if (step.value === 1) return !intent.value
   if (step.value === 3) return !!problem.value
@@ -242,6 +245,10 @@ function onPhone(event: Event) {
   contact.phone = formatPhone((event.target as HTMLInputElement).value)
 }
 
+function onInn(event: Event) {
+  contact.inn = innDigits((event.target as HTMLInputElement).value)
+}
+
 async function send() {
   tried.value = true
   if (problem.value || sending.value) return
@@ -263,6 +270,7 @@ async function send() {
       phone: contact.phone,
       channel: contact.channel,
       email: contact.email.trim(),
+      inn: innDigits(contact.inn),
       partnerRef: readPartnerRef(),
     })
     sent.value = true
@@ -504,6 +512,7 @@ async function send() {
               type="tel"
               inputmode="tel"
               autocomplete="tel"
+              maxlength="18"
               placeholder="+7 (___) ___-__-__"
               @input="onPhone"
             />
@@ -521,8 +530,27 @@ async function send() {
             </div>
           </div>
           <label class="field">
-            <span class="label">E-mail или ИНН</span>
-            <input v-model="contact.email" type="text" inputmode="email" autocomplete="email" placeholder="Для отправки счета на 25 000 ₽ и черновика Заявки" />
+            <span class="label">E-mail</span>
+            <input
+              v-model="contact.email"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              placeholder="Для счёта на 25 000 ₽ и черновика Заявки"
+            />
+          </label>
+          <label class="field">
+            <span class="label">{{ innRequired ? 'ИНН' : 'ИНН (необязательно)' }}</span>
+            <input
+              :value="contact.inn"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="12"
+              :placeholder="innRequired ? '10 цифр — юрлицо, 12 — физлицо или ИП' : 'По желанию, если нужен счёт на организацию'"
+              :aria-required="innRequired"
+              @input="onInn"
+            />
           </label>
           <label class="agree">
             <input v-model="contact.consent" type="checkbox" />

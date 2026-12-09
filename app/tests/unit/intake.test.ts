@@ -7,6 +7,8 @@ import {
   contactError,
   dealName,
   formatPhone,
+  innDigits,
+  isInnValid,
   letterHref,
   parseQueryAmount,
   priceFace,
@@ -76,11 +78,28 @@ describe('запрос на /apply', () => {
 
   it('телефон, контакт и письмо', () => {
     expect(formatPhone('89991234567')).toBe('+7 (999) 123-45-67')
-    expect(contactError({ name: '', role: '', phone: '', email: '', consent: false })).toMatch(/обращаться/)
-    expect(contactError({ name: 'Олег', role: '', phone: '+7 (999) 123-45-67', email: 'a@b.ru', consent: true })).toMatch(/роль/)
-    expect(contactError({ name: 'Олег', role: 'Собственник / Партнер', phone: '+7 (999) 123-45-67', email: '', consent: true })).toMatch(/e-mail/)
-    expect(contactError({ name: 'Олег', role: 'Собственник / Партнер', phone: '+7 (999) 123-45-67', email: 'a@b.ru', consent: false })).toMatch(/согласие/)
-    expect(contactError({ name: 'Олег', role: 'Собственник / Партнер', phone: '+7 (999) 123-45-67', email: 'a@b.ru', consent: true })).toBe('')
+    expect(formatPhone('+7 (999) 123-45-67-extra')).toBe('+7 (999) 123-45-67')
+    expect(innDigits('77 02-7083893')).toBe('77027083893'.slice(0, 12))
+    expect(isInnValid('7707083893')).toBe(true)
+    expect(isInnValid('1234567890')).toBe(false)
+    const base = {
+      name: 'Олег',
+      role: 'Собственник / Партнер',
+      phone: '+7 (999) 123-45-67',
+      email: 'a@b.ru',
+      inn: '',
+      consent: true,
+      intent: 'buy' as const,
+    }
+    expect(contactError({ ...base, name: '', role: '', phone: '', email: '', consent: false, intent: '' })).toMatch(/обращаться/)
+    expect(contactError({ ...base, role: '' })).toMatch(/роль/)
+    expect(contactError({ ...base, email: '' })).toMatch(/e-mail/)
+    expect(contactError({ ...base, email: 'not-mail' })).toMatch(/корректный/)
+    expect(contactError({ ...base, intent: 'sell', inn: '' })).toMatch(/ИНН/)
+    expect(contactError({ ...base, intent: 'sell', inn: '1234567890' })).toMatch(/ИНН/)
+    expect(contactError({ ...base, intent: 'sell', inn: '7707083893' })).toBe('')
+    expect(contactError({ ...base, consent: false })).toMatch(/согласие/)
+    expect(contactError(base)).toBe('')
     expect(letterHref([{ label: 'Сценарий', value: 'Продажа бизнеса' }], [])).toContain('mailto:mikhail@gderost.ru')
   })
 
