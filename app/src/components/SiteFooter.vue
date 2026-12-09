@@ -67,7 +67,7 @@ watch(open, (value) => {
         <div class="card">
           <p>О чём говорят цифры? Как принять точное и быстрое решение?</p>
           <p>Контроль над риском — это цифра, которой веришь, и быстрый ответ, который приходит вовремя. Словами это описать трудно, поэтому Честная цифра это делает. Каждый день.</p>
-          <p>Точная и быстрая аналитика Честной цифры стала стандартом бизнес-аналитики благодаря технологиям <a href="https://runscale.ru/" target="_blank" rel="noopener noreferrer">Ранскеил</a>.</p>
+          <p>Точная и быстрая аналитика Честной цифры каждый день становится стандартом бизнес-аналитики благодаря технологиям <a href="https://runscale.ru/" target="_blank" rel="noopener noreferrer">Ранскеил</a>.</p>
         </div>
       </div>
     </div>
@@ -208,7 +208,12 @@ watch(open, (value) => {
   opacity: 1;
   margin-top: 14px;
 }
-.clip { overflow: hidden; }
+.clip {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--dark-card);
+}
 .card {
   padding: clamp(22px, 5vw, 28px) clamp(20px, 5vw, 26px);
   border-radius: 22px;
