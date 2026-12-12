@@ -1,4 +1,4 @@
-export type SystemArt = 'honest' | 'track' | 'focus' | 'ultra' | 'fun' | 'aktiv' | 'bugfix'
+export type SystemArt = 'honest' | 'track' | 'focus' | 'ultra' | 'fun' | 'aktiv' | 'bugfix' | 'modul'
 
 export interface SystemProduct {
   id: SystemArt
@@ -8,10 +8,12 @@ export interface SystemProduct {
   tags: string[]
   href: string
   external: boolean
-  art: SystemArt
+  art?: SystemArt
+  /** Чернила и поле меняются местами: тёмная карточка, светлые плашки. */
+  invert?: boolean
 }
 
-/** Карточки главной gderost.ru, без «Честной цифры» и «Актива». */
+/** Карточки панели «Вся система»: пять с главной gderost.ru и «Модуль Роста». */
 export const systemProducts: SystemProduct[] = [
   {
     id: 'track',
@@ -28,7 +30,7 @@ export const systemProducts: SystemProduct[] = [
     title: 'Ранскеил Фокус',
     lead: 'Срочная помощь владельцу.',
     note: 'HADI-циклы: чекапы, авто-задачи, потоки данных, лайн ревью и ретроспектива. Разбор полётов каждую неделю.',
-    tags: ['Тест-драйв', 'Быстрый старт'],
+    tags: ['Багфикс 24/7', 'Тест-драйв'],
     href: 'https://ultra.runscale.ru/?product=focus',
     external: true,
     art: 'focus',
@@ -38,7 +40,7 @@ export const systemProducts: SystemProduct[] = [
     title: 'Ранскеил Ультра',
     lead: 'Бизнес-машина.',
     note: 'Инженеры Ранскеил внутри бизнеса. Непрерывные чекапы, сигналы вовремя, авто-задачи и планы, которые сбываются.',
-    tags: ['Контуры роста', 'Контроль рисков'],
+    tags: ['Точные прогнозы', 'Контроль рисков'],
     href: 'https://ultra.runscale.ru/?product=ultra',
     external: true,
     art: 'ultra',
@@ -48,7 +50,7 @@ export const systemProducts: SystemProduct[] = [
     title: 'Ранскеил Фан',
     lead: 'Игровая бизнес-машина.',
     note: 'Прогноз выручки, состояние аппаратов, кассовая дисциплина и задачи команды работают как единая система.',
-    tags: ['Быстрый старт', 'без ручного управления'],
+    tags: ['От автомата до парка', 'Без ручного управления'],
     href: 'https://fun.runscale.ru/',
     external: true,
     art: 'fun',
@@ -62,5 +64,16 @@ export const systemProducts: SystemProduct[] = [
     href: 'https://x.gderost.ru/bugfix/',
     external: true,
     art: 'bugfix',
+  },
+  {
+    id: 'modul',
+    title: 'Модуль Роста',
+    lead: 'От решения до работающей системы.',
+    note: '',
+    tags: ['Одна команда', 'Полный цикл', 'Запуск 59 дн.'],
+    href: 'https://gderost.ru/systems/modular.html',
+    external: true,
+    art: 'modul',
+    invert: true,
   },
 ]

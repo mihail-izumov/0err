@@ -16,6 +16,7 @@ function label(title: string) {
       v-for="product in systemProducts"
       :key="product.id"
       class="card"
+      :class="{ invert: product.invert }"
       :href="product.href"
       target="_blank"
       rel="noopener noreferrer"
@@ -23,11 +24,11 @@ function label(title: string) {
       @click="emit('pick')"
     >
         <span class="art">
-          <SystemFigure :kind="product.art" />
+          <SystemFigure v-if="product.art" :kind="product.art" />
         </span>
         <span class="name">{{ product.title }}</span>
         <span class="lead">{{ product.lead }}</span>
-        <span class="note">{{ product.note }}</span>
+        <span v-if="product.note" class="note">{{ product.note }}</span>
         <span class="tags">
           <span v-for="tag in product.tags" :key="tag" class="tag">{{ tag }}</span>
         </span>
@@ -82,6 +83,22 @@ function label(title: string) {
   outline: 2px solid var(--light-ink);
   outline-offset: 2px;
 }
+.card.invert {
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+}
+.card.invert:hover,
+.card.invert:focus-visible {
+  background: var(--light-ink-hover);
+}
+.card.invert:focus-visible {
+  outline-color: var(--light-on-ink);
+}
+.card.invert .tag,
+.card.invert .go {
+  background: var(--light-on-ink);
+  color: var(--light-ink);
+}
 .art {
   display: flex;
   align-items: center;
@@ -89,7 +106,7 @@ function label(title: string) {
   width: 100%;
   height: 96px;
   margin-bottom: 12px;
-  color: var(--light-ink);
+  color: inherit;
 }
 .name {
   padding-right: 36px;
