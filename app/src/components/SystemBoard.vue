@@ -51,14 +51,11 @@ function label(title: string) {
 }
 .sys.line {
   display: flex;
-  grid-template-columns: none;
-  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: stretch;
   gap: 12px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
+  overflow: visible;
   padding: 8px 16px 32px;
-  -webkit-overflow-scrolling: touch;
 }
 .card {
   position: relative;
@@ -74,9 +71,8 @@ function label(title: string) {
   text-decoration: none;
 }
 .sys.line .card {
-  flex: 0 0 min(78vw, 300px);
-  scroll-snap-align: start;
-  min-height: 0;
+  flex: none;
+  width: 100%;
 }
 .card:hover,
 .card:focus-visible {
@@ -124,7 +120,9 @@ function label(title: string) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 12px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 16px;
 }
 .tag {
   display: inline-flex;

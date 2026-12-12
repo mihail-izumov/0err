@@ -19,8 +19,8 @@ describe('меню «Вся система»', () => {
     expect(systemProducts.every((item) => item.external)).toBe(true)
   })
 
-  it('рисует петли Трека, Фокуса и Ультры', () => {
-    for (const kind of ['track', 'focus', 'ultra'] as const) {
+  it('рисует петли Трека и Фокуса', () => {
+    for (const kind of ['track', 'focus'] as const) {
       const art = loopArt(kind)
       expect(art.d.startsWith('M')).toBe(true)
       expect(art.planeD.startsWith('M')).toBe(true)

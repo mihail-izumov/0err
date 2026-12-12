@@ -6,7 +6,7 @@ import { loopArt } from './system/loop'
 const props = defineProps<{ kind: SystemArt }>()
 
 const loop = computed(() =>
-  props.kind === 'track' || props.kind === 'focus' || props.kind === 'ultra' ? loopArt(props.kind) : null,
+  props.kind === 'track' || props.kind === 'focus' ? loopArt(props.kind) : null,
 )
 
 const HONEST =
@@ -34,6 +34,7 @@ const HONEST =
   />
   <span v-else-if="kind === 'fun'" class="ink fun" aria-hidden="true" />
   <span v-else-if="kind === 'bugfix'" class="ink bugfix" aria-hidden="true" />
+  <span v-else-if="kind === 'ultra'" class="ink ultra" aria-hidden="true" />
   <svg
     v-else-if="loop"
     class="draw loop"
@@ -89,5 +90,9 @@ const HONEST =
   height: 48px;
   mask-image: url('/brand/system/bugfix-mark.svg');
   -webkit-mask-image: url('/brand/system/bugfix-mark.svg');
+}
+.ink.ultra {
+  mask-image: url('/brand/system/ultra-mark.svg');
+  -webkit-mask-image: url('/brand/system/ultra-mark.svg');
 }
 </style>
