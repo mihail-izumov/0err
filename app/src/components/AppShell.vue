@@ -7,6 +7,7 @@ import BrandLockup from './BrandLockup.vue'
 import CheckupMenuFlow from './CheckupMenuFlow.vue'
 import NavSwitch from './NavSwitch.vue'
 import SiteFooter from './SiteFooter.vue'
+import SystemBoard from './SystemBoard.vue'
 
 const route = useRoute()
 const panelBody = checkupPanel.filter((item) => !item.apart)
@@ -22,12 +23,16 @@ const responseNav = computed(() => route.path.startsWith('/responses/'))
 const responseCode = computed(() => route.path.split('/')[2] ?? '')
 const responseDoc = computed(() => route.path.split('/')[3] ?? '')
 const stuck = ref(false)
-const open = ref(false)
+type MenuKind = 'checkup' | 'system'
+const which = ref<MenuKind | null>(null)
+const shown = ref<MenuKind>('checkup')
+const open = computed(() => which.value !== null)
 const lit = ref(false)
-const drawer = ref<'closed' | 'root' | 'checkup'>('closed')
+const drawer = ref<'closed' | 'root' | 'checkup' | 'system'>('closed')
 const drawerOpen = computed(() => drawer.value !== 'closed')
 const rootClose = ref<HTMLButtonElement | null>(null)
 const subClose = ref<HTMLButtonElement | null>(null)
+const systemClose = ref<HTMLButtonElement | null>(null)
 const top = ref(0)
 const fly = ref<HTMLElement | null>(null)
 const cards = [
@@ -57,6 +62,7 @@ const cards = [
   },
 ]
 let anchor: HTMLElement | null = null
+let menuKind: MenuKind = 'checkup'
 let timer = 0
 let frame = 0
 let pointing = false
@@ -95,16 +101,24 @@ function place() {
   top.value = Math.max(0, Math.round(host.getBoundingClientRect().bottom))
 }
 
-function show(next: HTMLElement) {
+function showKind(kind: MenuKind, next: HTMLElement) {
   window.clearTimeout(timer)
+  menuKind = kind
   anchor = next
   place()
   const ticket = ++frame
-  if (open.value) return
+  if (which.value) {
+    which.value = kind
+    return
+  }
   requestAnimationFrame(() => {
     if (ticket !== frame) return
-    open.value = true
+    which.value = kind
   })
+}
+
+function show(next: HTMLElement) {
+  showKind('checkup', next)
 }
 
 function hide() {
@@ -112,19 +126,19 @@ function hide() {
   const ticket = ++frame
   timer = window.setTimeout(() => {
     if (ticket !== frame) return
-    open.value = false
+    which.value = null
   }, 90)
 }
 
 function hold() {
-  if (anchor) show(anchor)
+  if (anchor) showKind(menuKind, anchor)
   else window.clearTimeout(timer)
 }
 
 function close() {
   window.clearTimeout(timer)
   frame += 1
-  open.value = false
+  which.value = null
 }
 
 function onPanelLeave(event: PointerEvent) {
@@ -188,6 +202,10 @@ function syncBodyScrollLock() {
   document.body.style.overflow = open.value || drawer.value !== 'closed' ? 'hidden' : ''
 }
 
+watch(which, (value) => {
+  if (value) shown.value = value
+})
+
 watch(open, (value) => {
   syncBodyScrollLock()
   if (value) {
@@ -202,9 +220,21 @@ watch(drawer, async (value) => {
   await nextTick()
   if (value === 'root') rootClose.value?.focus()
   if (value === 'checkup') subClose.value?.focus()
+  if (value === 'system') systemClose.value?.focus()
 })
 
-provide('checkup-menu', { open, show, hide, close })
+provide('checkup-menu', {
+  open: computed(() => which.value === 'checkup'),
+  show,
+  hide,
+  close,
+})
+provide('system-menu', {
+  open: computed(() => which.value === 'system'),
+  show: (next: HTMLElement) => showKind('system', next),
+  hide,
+  close,
+})
 provide('site-nav', { drawerOpen, openDrawer, closeDrawer })
 
 const narrowQuery = window.matchMedia('(max-width: 900px)')
@@ -265,11 +295,12 @@ onUnmounted(() => {
           class="mega"
           :class="{ on: open }"
           role="region"
-          aria-label="Что проверяем"
+          :aria-label="shown === 'system' ? 'Вся система' : 'Что проверяем'"
           :style="{ paddingTop: `${top}px` }"
           @transitionend="onMenuEnd"
         >
-        <div class="mega-body">
+        <SystemBoard v-if="shown === 'system'" @pick="close" />
+        <div v-else class="mega-body">
           <div class="sheet">
             <div class="board">
               <article v-for="card in cards" :key="card.title" class="stub">
@@ -348,6 +379,10 @@ onUnmounted(() => {
           <RouterLink v-if="radarInSiteNav" to="/radar/overview">Радар</RouterLink>
           <RouterLink to="/legal">Условия</RouterLink>
           <RouterLink to="/pro">Аналитикам</RouterLink>
+          <button type="button" @click="drawer = 'system'">
+            Вся система
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
         </nav>
       </div>
       <div v-show="drawer === 'checkup'" class="pane">
@@ -397,6 +432,18 @@ onUnmounted(() => {
           </nav>
           <CheckupMenuFlow />
         </div>
+      </div>
+      <div v-show="drawer === 'system'" class="pane">
+        <div class="drawer-bar">
+          <button type="button" class="icon" aria-label="Назад" @click="drawer = 'root'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12l7 7" /></svg>
+          </button>
+          <p>Вся система</p>
+          <button ref="systemClose" type="button" class="icon" aria-label="Закрыть меню" @click="closeDrawer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        <SystemBoard line @pick="closeDrawer" />
       </div>
     </div>
   </div>

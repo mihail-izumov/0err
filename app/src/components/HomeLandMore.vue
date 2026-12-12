@@ -10,6 +10,7 @@ const props = defineProps<{
 const root = ref<HTMLButtonElement | null>(null)
 const isUp = ref(false)
 const hidden = ref(false)
+const sumEdit = ref(false)
 let signHold = false
 let signWas = 0
 let raf = 0
@@ -105,13 +106,23 @@ function onClick() {
   }
 }
 
+let sumWatch: MutationObserver | null = null
+
+function syncSumEdit() {
+  sumEdit.value = document.documentElement.classList.contains('sum-edit')
+}
+
 onMounted(() => {
   setSign(!onFirstScreen())
+  syncSumEdit()
+  sumWatch = new MutationObserver(syncSumEdit)
+  sumWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   raf = window.requestAnimationFrame(frame)
 })
 
 onUnmounted(() => {
   window.cancelAnimationFrame(raf)
+  sumWatch?.disconnect()
 })
 </script>
 
@@ -120,9 +131,9 @@ onUnmounted(() => {
     ref="root"
     type="button"
     class="land-more"
-    :class="{ 'is-up': isUp, 'is-hidden': hidden }"
-    :aria-hidden="hidden ? 'true' : undefined"
-    :tabindex="hidden ? -1 : undefined"
+    :class="{ 'is-up': isUp, 'is-hidden': hidden || sumEdit }"
+    :aria-hidden="hidden || sumEdit ? 'true' : undefined"
+    :tabindex="hidden || sumEdit ? -1 : undefined"
     aria-label="Больше"
     @click="onClick"
   >

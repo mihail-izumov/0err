@@ -30,15 +30,17 @@ const transparentEl = computed(() => {
   <div class="home-page">
     <main ref="heroEl" class="home">
       <header class="lead">
-        <HonestMark class="hero-mark" />
-        <h1>
-          <span class="desk">Аналитика</span>
-          <span class="desk">бизнеса по</span>
-          <span class="desk">доступной</span>
-          <span class="desk">цене</span>
-          <span class="mob">Аналитика бизнеса</span>
-          <span class="mob">по доступной цене</span>
-        </h1>
+        <div class="lead-copy">
+          <HonestMark class="hero-mark" />
+          <h1>
+            <span class="desk">Аналитика</span>
+            <span class="desk">бизнеса по</span>
+            <span class="desk">доступной</span>
+            <span class="desk">цене</span>
+            <span class="mob">Аналитика бизнеса</span>
+            <span class="mob">по доступной цене</span>
+          </h1>
+        </div>
         <HomeLandMore :hero="heroEl" :target="scrollTarget" :land-end="transparentEl" />
       </header>
       <HomeReadout />
@@ -87,7 +89,13 @@ const transparentEl = computed(() => {
   min-width: 0;
   text-align: center;
   margin: 0 0 2px;
+}
+/* Кегль заголовка. Контейнер не на .lead: в Safari container-type
+   становится содержащим блоком для position:fixed, и «Больше» липнет к «цене». */
+.lead-copy {
   container-type: inline-size;
+  width: 100%;
+  min-width: 0;
 }
 .lead h1 {
   margin: 0 auto;
@@ -137,6 +145,11 @@ const transparentEl = computed(() => {
     align-items: center;
     text-align: center;
   }
+  .lead-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
   .hero-mark {
     display: block;
     width: 44px;
@@ -171,6 +184,12 @@ const transparentEl = computed(() => {
   }
   .home :deep(.scene) {
     display: none;
+  }
+}
+@media (min-width: 700px) and (max-width: 999px) {
+  .lead h1 {
+    max-width: 560px;
+    font-size: clamp(40px, 5.2vw, 52px);
   }
 }
 @media (min-width: 901px) and (max-width: 999px) {

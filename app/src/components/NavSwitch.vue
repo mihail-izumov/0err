@@ -18,8 +18,8 @@ interface SiteNav {
 
 const route = useRoute()
 const menu = inject<CheckupMenu | null>('checkup-menu', null)
+const systemMenu = inject<CheckupMenu | null>('system-menu', null)
 const siteNav = inject<SiteNav | null>('site-nav', null)
-const checkupOpen = computed(() => menu?.open.value ?? false)
 
 const items = [
   { label: 'Как работаем', to: '/how-it-works', match: 'how' },
@@ -27,7 +27,18 @@ const items = [
   { label: 'Радар', to: '/radar/overview', match: 'radar' },
   { label: 'Условия', to: '/legal', match: 'legal' },
   { label: 'Аналитикам', to: '/pro', match: 'pro' },
+  { label: 'Вся система', to: '/', match: 'system' },
 ] as const
+
+function fly(match: string) {
+  if (match === 'checkup') return menu
+  if (match === 'system') return systemMenu
+  return null
+}
+
+function flyOpen(match: string) {
+  return fly(match)?.open.value ?? false
+}
 
 const visibleItems = computed(() =>
   items.filter((item) => item.match !== 'radar' || radarInSiteNav),
@@ -48,32 +59,37 @@ function finePointer() {
 }
 
 function onEnter(match: string, event: PointerEvent) {
-  if (match !== 'checkup' || event.pointerType !== 'mouse') return
-  menu?.show(event.currentTarget as HTMLElement)
+  const box = fly(match)
+  if (!box || event.pointerType !== 'mouse') return
+  box.show(event.currentTarget as HTMLElement)
 }
 
 function onLeave(match: string, event: PointerEvent) {
-  if (match !== 'checkup' || event.pointerType !== 'mouse') return
-  menu?.hide()
+  const box = fly(match)
+  if (!box || event.pointerType !== 'mouse') return
+  box.hide()
 }
 
 function onFocus(match: string, event: FocusEvent) {
-  if (match !== 'checkup' || !finePointer()) return
-  menu?.show(event.currentTarget as HTMLElement)
+  const box = fly(match)
+  if (!box || !finePointer()) return
+  box.show(event.currentTarget as HTMLElement)
 }
 
 function onClick(match: string, event: MouseEvent) {
-  if (match !== 'checkup') return
+  const box = fly(match)
+  if (!box) return
   event.preventDefault()
   const anchor = event.currentTarget as HTMLElement
-  if (checkupOpen.value) menu?.close()
-  else menu?.show(anchor)
+  if (box.open.value) box.close()
+  else box.show(anchor)
 }
 
 function onLinkClick(match: string, event: MouseEvent) {
-  if (!checkupOpen.value || current.value !== match) return
+  if (systemMenu?.open.value) systemMenu.close()
+  if (!menu?.open.value || current.value !== match) return
   event.preventDefault()
-  menu?.close()
+  menu.close()
 }
 
 function onBurger() {
@@ -87,11 +103,11 @@ function onBurger() {
     <span class="desk">
     <template v-for="item in visibleItems" :key="item.match">
       <button
-        v-if="item.match === 'checkup'"
+        v-if="item.match === 'checkup' || item.match === 'system'"
         type="button"
-        :class="{ on: current === item.match, open: checkupOpen }"
+        :class="{ on: current === item.match, open: flyOpen(item.match) }"
         :aria-current="current === item.match ? 'page' : undefined"
-        :aria-expanded="checkupOpen"
+        :aria-expanded="flyOpen(item.match)"
         aria-haspopup="true"
         @pointerenter="onEnter(item.match, $event)"
         @pointerleave="onLeave(item.match, $event)"

@@ -65,11 +65,17 @@ const draft = ref('')
 const sumInput = ref<HTMLInputElement | null>(null)
 const fieldEl = ref<HTMLElement | null>(null)
 const saveBtn = ref<HTMLButtonElement | null>(null)
+const askEl = ref<HTMLElement | null>(null)
 const pending = computed(() => draft.value !== committed.value)
 const showDraft = computed(() => editing.value || pending.value)
 const saved = computed(() => entryAmount(committed.value))
 const fieldText = computed(() => groupDigits(showDraft.value ? draft.value : committed.value))
 const fieldOpen = computed(() => editing.value || armed.value || pending.value)
+const sumChars = computed(() => {
+  const text = fieldText.value
+  const shown = text.length > 0 ? text : metricLabel.value
+  return Math.max(shown.length, 1)
+})
 
 function intentOf(id: ModeId): IntentId {
   if (id === 'buy') return 'buy'
@@ -272,6 +278,22 @@ function commitSum() {
   sumInput.value?.blur()
 }
 
+function placeAsk() {
+  const node = askEl.value
+  const view = window.visualViewport
+  if (!node || !view) return
+  node.style.top = `${view.offsetTop}px`
+  node.style.left = `${view.offsetLeft}px`
+  node.style.width = `${view.width}px`
+  node.style.height = `${view.height}px`
+  node.style.right = 'auto'
+  node.style.bottom = 'auto'
+}
+
+function onAskViewport() {
+  if (askOpen.value) placeAsk()
+}
+
 function discardSum() {
   draft.value = committed.value
   editing.value = false
@@ -320,7 +342,15 @@ watch(mode, () => {
 })
 
 watch(askOpen, (open) => {
-  if (open) void nextTick(() => saveBtn.value?.focus())
+  if (!open) return
+  void nextTick(() => {
+    placeAsk()
+    saveBtn.value?.focus()
+  })
+})
+
+watch(editing, (on) => {
+  document.documentElement.classList.toggle('sum-edit', on)
 })
 
 function onMotion() {
@@ -343,6 +373,8 @@ onMounted(() => {
   document.addEventListener('pointerdown', onDocPointerDown, true)
   document.addEventListener('click', onDocClick, true)
   document.addEventListener('keydown', onAskKey)
+  window.visualViewport?.addEventListener('resize', onAskViewport)
+  window.visualViewport?.addEventListener('scroll', onAskViewport)
   raf = window.requestAnimationFrame(tick)
 })
 
@@ -353,6 +385,9 @@ onUnmounted(() => {
   document.removeEventListener('pointerdown', onDocPointerDown, true)
   document.removeEventListener('click', onDocClick, true)
   document.removeEventListener('keydown', onAskKey)
+  window.visualViewport?.removeEventListener('resize', onAskViewport)
+  window.visualViewport?.removeEventListener('scroll', onAskViewport)
+  document.documentElement.classList.remove('sum-edit')
 })
 </script>
 
@@ -369,35 +404,38 @@ onUnmounted(() => {
     >
       {{ metricLabel }}
     </button>
-    <label v-else ref="fieldEl" class="cta-name money">
+    <form v-else ref="fieldEl" class="cta-name money" @submit.prevent="commitSum">
       <span class="cta-sum">
         <input
           ref="sumInput"
           :value="fieldText"
           :placeholder="metricLabel"
+          :size="sumChars"
+          :style="{ width: `${sumChars}ch` }"
           inputmode="numeric"
+          enterkeyhint="done"
           autocomplete="off"
           :aria-label="metricLabel"
           @pointerdown="beginEntry"
           @focus="beginEntry"
           @blur="onSumBlur"
           @input="onSumInput"
+          @keydown.enter.prevent.stop="commitSum"
         />
         <span class="cta-rub">₽</span>
         <button
           v-if="pending"
-          type="button"
+          type="submit"
           class="cta-ok"
           aria-label="Сохранить сумму"
           @pointerdown.prevent="commitSum"
-          @click.prevent.stop
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M3.2 8.4 6.4 11.5 12.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
       </span>
-    </label>
+    </form>
     <RouterLink class="cta-order" :to="applyTo" :aria-label="orderLabel">
       <span class="cta-order-label">{{ orderLabel }}</span>
       <svg class="cta-order-arrow" viewBox="0 0 16 16" aria-hidden="true">
@@ -575,7 +613,7 @@ onUnmounted(() => {
       </filter>
     </defs>
   </svg>
-  <div v-if="askOpen" class="ask" role="presentation" @pointerdown.stop>
+  <div v-if="askOpen" ref="askEl" class="ask" role="presentation" @pointerdown.stop>
     <div
       class="ask-card"
       role="dialog"
@@ -691,10 +729,11 @@ onUnmounted(() => {
   min-width: 0;
 }
 .cta-sum input {
-  flex: 0 0 auto;
-  width: auto;
+  flex: 0 1 auto;
+  width: 1ch;
   min-width: 1ch;
-  field-sizing: content;
+  max-width: 100%;
+  field-sizing: fixed;
   margin: 0;
   padding: 0;
   border: 0;
@@ -718,15 +757,16 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   margin: 0;
   padding: 0;
   border: 1.5px solid var(--light-tick);
   border-radius: 50%;
-  background: transparent;
-  color: var(--light-muted);
+  background: var(--light-paper);
+  color: var(--light-ink);
   cursor: pointer;
+  touch-action: manipulation;
 }
 .cta-ok:hover {
   border-color: var(--light-muted);
@@ -1046,6 +1086,19 @@ onUnmounted(() => {
   .market-list button {
     min-height: 44px;
     font-size: 16px;
+  }
+}
+@media (min-width: 700px) and (max-width: 999px) {
+  .cta-order {
+    width: auto;
+    height: 40px;
+    padding: 0 18px;
+  }
+  .cta-order-label {
+    display: inline;
+  }
+  .cta-order-arrow {
+    display: none;
   }
 }
 .market-layer.sheet {
