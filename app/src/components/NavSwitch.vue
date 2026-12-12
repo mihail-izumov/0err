@@ -185,6 +185,11 @@ button.open,
   background: var(--light-press);
   color: var(--light-ink);
 }
+@media (min-width: 1100px) {
+  .desk { gap: 8px; }
+  .desk a,
+  .desk button { padding: 0 20px; }
+}
 @media (max-width: 900px) {
   .desk { display: none; }
   .burger {

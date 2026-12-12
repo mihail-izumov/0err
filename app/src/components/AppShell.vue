@@ -712,7 +712,8 @@ onUnmounted(() => {
   z-index: 40;
   top: 12px;
   left: 50%;
-  width: min(720px, calc(100% - 28px));
+  width: max-content;
+  max-width: min(960px, calc(100% - 48px));
   transform: translate(-50%, calc(-100% - 28px));
   visibility: hidden;
   pointer-events: none;
@@ -736,6 +737,10 @@ onUnmounted(() => {
   border: 1px solid var(--dark-veil-line);
   box-shadow: 0 12px 40px var(--dark-shadow);
   backdrop-filter: blur(16px);
+}
+.pill > :deep(.lockup),
+.pill > :deep(.switch) {
+  flex-shrink: 0;
 }
 .shell.field .pill.req {
   justify-content: center;
@@ -991,6 +996,12 @@ onUnmounted(() => {
   }
   .side a.apart {
     margin-top: 4px;
+  }
+}
+@media (max-width: 900px) {
+  .sticky {
+    width: min(720px, calc(100% - 28px));
+    max-width: none;
   }
 }
 @media (max-width: 760px) {
