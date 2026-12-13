@@ -7,3 +7,5 @@ app/.env
 app/.env.*
 !app/.env.example
 *.log
+tools/excalidraw-animate/
+tools/схема/dist/
