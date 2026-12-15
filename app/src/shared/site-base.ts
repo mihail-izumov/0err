@@ -32,7 +32,7 @@ export function prefixRootAttributes(code: string, base: string): string {
   )
 }
 
-const PUBLIC_ASSET = /\.(?:woff2|svg|png|jpe?g|webp|gif|ico)$/i
+const PUBLIC_ASSET = /\.(?:woff2|svg|png|jpe?g|webp|gif|ico|mp4|webm|m4v)$/i
 
 export function prefixPublicUrls(code: string, base: string, files: readonly string[]): string {
   if (!siteRoot(base)) return code

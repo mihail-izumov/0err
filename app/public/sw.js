@@ -77,6 +77,9 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname === base + 'sw.js') return
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return
   if (url.pathname === base + 'api' || url.pathname.startsWith(base + 'api/')) return
+  if (request.headers.has('range')) return
+  if (/\.(mp4|webm|mov|m4v)$/i.test(url.pathname)) return
+  if (url.pathname.includes('/reels/')) return
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {

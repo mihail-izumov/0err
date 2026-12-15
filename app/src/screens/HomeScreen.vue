@@ -4,6 +4,7 @@ import type { ComponentPublicInstance } from 'vue'
 import CheckAndBuy from '../components/CheckAndBuy.vue'
 import CheckupsNonstop from '../components/CheckupsNonstop.vue'
 import HomeLandMore from '../components/HomeLandMore.vue'
+import HomeReels from '../components/HomeReels.vue'
 import HomeReadout from '../components/HomeReadout.vue'
 import HonestMark from '../components/HonestMark.vue'
 import Transparent from '../presale/Transparent.vue'
@@ -47,6 +48,7 @@ const transparentEl = computed(() => {
     </main>
     <div id="home-more-land" ref="scrollTarget" class="home-more-land" aria-hidden="true" />
     <CheckAndBuy />
+    <HomeReels />
     <CheckupsNonstop />
     <Transparent ref="transparentRef" />
     <InviteSheet v-if="invitePartner" :partner="invitePartner" />

@@ -6,6 +6,12 @@ declare module '*.vue' {
   export default component
 }
 
+declare module 'virtual:reels' {
+  import type { Reel } from './reels/list'
+  export type { Reel }
+  export const reels: Reel[]
+}
+
 interface ImportMetaEnv {
   readonly VITE_APP_VERSION: string
   readonly VITE_BUILD_ID: string

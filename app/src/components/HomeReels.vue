@@ -1,0 +1,225 @@
+<script setup lang="ts">
+import { Play, X } from 'lucide-vue-next'
+import { nextTick, ref } from 'vue'
+import { reels, type Reel } from 'virtual:reels'
+
+const current = ref<Reel | null>(null)
+const started = ref(false)
+const dialog = ref<HTMLDialogElement | null>(null)
+const player = ref<HTMLVideoElement | null>(null)
+
+function open(reel: Reel) {
+  started.value = false
+  current.value = reel
+  nextTick(() => {
+    dialog.value?.showModal()
+    void player.value?.play()
+  })
+}
+
+function close() {
+  player.value?.pause()
+  started.value = false
+  if (dialog.value?.open) dialog.value.close()
+  current.value = null
+}
+</script>
+
+<template>
+  <section v-if="reels.length" class="reels" aria-labelledby="home-reels-title">
+    <h2 id="home-reels-title">
+      <span>Выбрать проблему.</span>
+      <span>Забрать решение.</span>
+    </h2>
+    <div class="track">
+      <div v-for="reel in reels" :key="reel.src" class="slot">
+        <button
+          type="button"
+          class="card"
+          :aria-label="`Смотреть: ${reel.title}`"
+          @click="open(reel)"
+        >
+          <img v-if="reel.poster" class="shot" :src="reel.poster" alt="" />
+          <video
+            v-else
+            class="shot"
+            :src="`${reel.src}#t=0.5`"
+            muted
+            playsinline
+            preload="metadata"
+            tabindex="-1"
+          />
+          <span class="play" aria-hidden="true">
+            <Play :size="22" :stroke-width="2.2" />
+          </span>
+          <span class="caption">{{ reel.title }}</span>
+        </button>
+      </div>
+    </div>
+
+    <dialog ref="dialog" class="player" aria-label="Ролик" @cancel.prevent="close" @click.self="close">
+      <button type="button" class="close" aria-label="Закрыть" @click="close">
+        <X :size="22" :stroke-width="2" />
+      </button>
+      <div v-if="current" class="stage" @click.stop>
+        <video
+          ref="player"
+          class="film"
+          :src="current.src"
+          :poster="current.poster"
+          controls
+          playsinline
+          autoplay
+          preload="metadata"
+          @playing="started = true"
+        />
+        <img
+          v-if="current.poster && !started"
+          class="cover"
+          :src="current.poster"
+          alt=""
+        />
+      </div>
+    </dialog>
+  </section>
+</template>
+
+<style scoped>
+.reels {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 16px 24px;
+  color: var(--light-ink);
+  box-sizing: border-box;
+}
+.reels h2 {
+  margin: 0 0 26px;
+  text-align: center;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: clamp(32px, 8vw, 44px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+.reels h2 span {
+  display: block;
+}
+.track {
+  display: flex;
+  justify-content: safe center;
+  gap: 20px;
+  overflow-x: auto;
+  padding: 24px 20px 28px;
+  margin: 0 -20px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+.slot {
+  flex: none;
+  border-radius: 16px;
+  box-shadow: 0 8px 20px var(--light-shadow);
+  scroll-snap-align: center;
+}
+.card {
+  position: relative;
+  display: block;
+  width: min(50.4vw, 216px);
+  aspect-ratio: 9 / 16;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--light-line);
+  border-radius: 16px;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  cursor: pointer;
+}
+.shot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--light-on-ink);
+}
+.play :deep(svg) {
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--light-ink) 72%, transparent);
+}
+.caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 28px 10px 10px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--light-ink) 78%, transparent));
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+.player {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+.player::backdrop {
+  background: color-mix(in srgb, var(--light-ink) 88%, transparent);
+}
+.stage {
+  position: relative;
+  width: min(420px, calc(100vw - 48px));
+  max-height: calc(100dvh - 48px);
+  aspect-ratio: 9 / 16;
+}
+.film,
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  background: var(--light-ink-deep);
+}
+.film {
+  object-fit: contain;
+}
+.cover {
+  object-fit: cover;
+  pointer-events: none;
+}
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--light-paper);
+  color: var(--light-ink);
+  cursor: pointer;
+}
+</style>
