@@ -134,7 +134,7 @@ export const PACK: {
     ],
     value:
       'Умеем переводить сложную индустриальную и технологическую специфику на понятный международный язык, вызывая доверие крупных институциональных инвесторов.',
-    href: 'https://behance.net',
+    href: 'https://www.behance.net/gallery/156308617/World-Plastics-Summit-Brand-Identity-Website',
   },
   {
     id: 'khvorostovsky',
@@ -148,7 +148,7 @@ export const PACK: {
     ],
     value:
       'Выстраиваем визуальный и смысловой уровень доверия, соответствующий стандартам крупных фондов, попечительских советов и частного капитала.',
-    href: 'https://behance.net',
+    href: 'https://www.behance.net/gallery/175592297/sajt-fonda-hvorostovskogo',
   },
   {
     id: 'modelex',
@@ -162,7 +162,7 @@ export const PACK: {
     ],
     value:
       'Помогаем технологическим и сервисным проектам выглядеть зрелым, масштабируемым бизнесом уже на первой встрече с инвестором.',
-    href: 'https://behance.net',
+    href: 'https://www.behance.net/gallery/175486955/Modelex-Identity-Website',
   },
   {
     id: 'gala',
@@ -176,7 +176,7 @@ export const PACK: {
     ],
     value:
       'Умеем создавать сильное первое впечатление и упаковывать презентационные материалы так, чтобы выделять ваш проект среди десятков других питчей.',
-    href: 'https://behance.net',
+    href: 'https://www.behance.net/gallery/175498363/GALA-RUSSE-Identity-website',
   },
 ]
 

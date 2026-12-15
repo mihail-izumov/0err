@@ -77,10 +77,10 @@ describe('чекап инвестпроекта', () => {
     expect(METHODS[2]?.doing[0]).toContain('Define')
     expect(METHODS[3]?.result).toContain('roadmap')
     expect(PACK.map((item) => item.href)).toEqual([
-      'https://behance.net',
-      'https://behance.net',
-      'https://behance.net',
-      'https://behance.net',
+      'https://www.behance.net/gallery/156308617/World-Plastics-Summit-Brand-Identity-Website',
+      'https://www.behance.net/gallery/175592297/sajt-fonda-hvorostovskogo',
+      'https://www.behance.net/gallery/175486955/Modelex-Identity-Website',
+      'https://www.behance.net/gallery/175498363/GALA-RUSSE-Identity-website',
     ])
   })
 

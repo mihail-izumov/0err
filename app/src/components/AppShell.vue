@@ -18,8 +18,6 @@ function sideHere(item: PanelLink): boolean {
 }
 const optimaInvest = computed(() => route.path.startsWith('/optima-space/'))
 const light = computed(() => route.path === '/' || route.path === '/pro' || route.path.startsWith('/checkups/presale') || route.path === '/checkups/invest/ubud' || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
-const presaleNav = computed(() => route.path.startsWith('/checkups/presale'))
-const investNav = computed(() => route.path.startsWith('/checkups/invest'))
 const responseNav = computed(() => route.path.startsWith('/responses/'))
 const responseCode = computed(() => route.path.split('/')[2] ?? '')
 const responseDoc = computed(() => route.path.split('/')[3] ?? '')
@@ -352,9 +350,7 @@ onUnmounted(() => {
         </nav>
         <template v-else>
           <BrandLockup compact :still="stillMark" />
-          <RouterLink v-if="presaleNav" class="start" to="/apply#sell">Начать Чекап</RouterLink>
-          <RouterLink v-else-if="investNav" class="start" to="/apply#boost">Начать Чекап</RouterLink>
-          <NavSwitch v-else />
+          <NavSwitch />
         </template>
       </div>
     </div>
@@ -777,20 +773,6 @@ onUnmounted(() => {
 .req-switch a[aria-current='page'] {
   background: var(--light-ink);
   color: var(--light-on-ink);
-}
-.start {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: var(--nav-action);
-  color: var(--nav-action-ink);
-  text-decoration: none;
-  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
   .mega,

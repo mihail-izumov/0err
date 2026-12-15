@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ArrowUpRight, FileText } from 'lucide-vue-next'
+import { ArrowUpRight, FileText, SquareArrowOutUpRight } from 'lucide-vue-next'
 import { RouterLink, useRoute } from 'vue-router'
 import InvestFrame from '../invest/InvestFrame.vue'
 import {
@@ -281,7 +281,16 @@ watch(() => route.hash, () => {
       <h2 id="pack-h">Упаковка проекта под раунд</h2>
       <p class="block-lead">Цифры из чекапа должны работать на встрече с инвестором. После проверки модели мы можем собрать сайт проекта, инвест-презентацию и видеопитч — на уровне международных событий и фондов.</p>
       <div class="grid4">
-        <article v-for="item in PACK" :key="item.id" class="tile">
+        <article v-for="item in PACK" :key="item.id" class="tile pack">
+          <a
+            class="pack-out"
+            :href="item.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            :aria-label="`${item.title} на Behance`"
+          >
+            <SquareArrowOutUpRight :size="24" :stroke-width="2" class="preview-icon" aria-hidden="true" />
+          </a>
           <div>
             <h3>{{ item.title }}</h3>
             <p>{{ item.lead }}</p>
@@ -531,6 +540,18 @@ h1 {
   justify-content: space-between;
 }
 .tile .scope-btn { margin-left: 0; margin-top: 14px; }
+.pack { position: relative; }
+.pack > div { padding-right: 32px; }
+.pack-out {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  color: color-mix(in srgb, var(--dark-ink) 42%, transparent);
+  text-decoration: none;
+}
+.pack-out:hover { color: var(--dark-heading); }
+.pack-out .preview-icon { display: block; }
 .step { margin: 0; color: var(--dark-quiet); font-size: 14px; }
 .price { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
 .credit, .track {
