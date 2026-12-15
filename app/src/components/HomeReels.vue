@@ -31,6 +31,28 @@ function close() {
       <span>Выбрать проблему.</span>
       <span>Забрать решение.</span>
     </h2>
+    <a
+      class="channel"
+      href="https://www.youtube.com/@izumov"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Короткие разборы
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+      </svg>
+    </a>
     <div class="track">
       <div v-for="reel in reels" :key="reel.src" class="slot">
         <button
@@ -91,10 +113,11 @@ function close() {
   margin: 0 auto;
   padding: 40px 16px 24px;
   color: var(--light-ink);
+  text-align: center;
   box-sizing: border-box;
 }
 .reels h2 {
-  margin: 0 0 26px;
+  margin: 0;
   text-align: center;
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
   font-size: clamp(32px, 8vw, 44px);
@@ -104,6 +127,32 @@ function close() {
 }
 .reels h2 span {
   display: block;
+}
+.channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px auto 0;
+  color: var(--light-quiet);
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.channel svg {
+  flex: none;
+  transition: transform 0.2s ease;
+}
+.channel:hover,
+.channel:focus-visible {
+  color: var(--light-ink);
+}
+.channel:hover svg,
+.channel:focus-visible svg {
+  transform: translateX(2px);
 }
 .track {
   display: flex;
