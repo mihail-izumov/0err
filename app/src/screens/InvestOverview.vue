@@ -5,7 +5,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import InvestFrame from '../invest/InvestFrame.vue'
 import {
   APPLY,
-  CASE_ROW,
+  CASE_ROWS,
   METHODS,
   OUTCOMES,
   PACK,
@@ -18,7 +18,7 @@ import {
   type PackId,
   type ScopeId,
 } from '../invest/catalog'
-import { DAY_ONE_MD, SCOPE_MD } from '../invest/sources'
+import { DAY_ONE_MD, PACK_MD, SCOPE_MD } from '../invest/sources'
 import { renderMarkdown } from '../presale/parse'
 
 const route = useRoute()
@@ -34,6 +34,7 @@ const html = computed(() => (active.value ? renderMarkdown(SCOPE_MD[active.value
 const dayOneHtml = renderMarkdown(DAY_ONE_MD)
 const methodItem = computed(() => METHODS.find((item) => item.id === method.value) ?? null)
 const packItem = computed(() => PACK.find((item) => item.id === pack.value) ?? null)
+const packHtml = computed(() => (pack.value && PACK_MD[pack.value] ? renderMarkdown(PACK_MD[pack.value] ?? '') : ''))
 
 function hide(node: HTMLDialogElement | null) {
   if (node?.open) node.close()
@@ -307,7 +308,8 @@ watch(() => route.hash, () => {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
           </button>
         </div>
-        <div class="md">
+        <div v-if="packHtml" class="md" v-html="packHtml" />
+        <div v-else class="md">
           <h1>{{ packItem.title }}</h1>
           <p>{{ packItem.subtitle }}</p>
           <h2>Что сделали</h2>
@@ -352,11 +354,11 @@ watch(() => route.hash, () => {
 
     <section class="block cases" aria-labelledby="cases-h">
       <h2 id="cases-h">Кейсы</h2>
-      <RouterLink class="case-row" :to="CASE_ROW.to">
+      <RouterLink v-for="item in CASE_ROWS" :key="item.to" class="case-row" :to="item.to">
         <span class="case-ico" aria-hidden="true"><FileText :size="20" :stroke-width="1.9" /></span>
         <span class="case-txt">
-          <span class="case-name">{{ CASE_ROW.title }}</span>
-          <span class="case-sub">{{ CASE_ROW.sub }}</span>
+          <span class="case-name">{{ item.title }}</span>
+          <span class="case-sub">{{ item.sub }}</span>
         </span>
         <ArrowUpRight class="case-go" :size="20" aria-hidden="true" />
       </RouterLink>
@@ -547,10 +549,9 @@ h1 {
   top: 12px;
   right: 12px;
   display: flex;
-  color: color-mix(in srgb, var(--dark-ink) 42%, transparent);
+  color: var(--dark-heading);
   text-decoration: none;
 }
-.pack-out:hover { color: var(--dark-heading); }
 .pack-out .preview-icon { display: block; }
 .step { margin: 0; color: var(--dark-quiet); font-size: 14px; }
 .price { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
@@ -565,6 +566,7 @@ h1 {
 }
 .track { color: var(--dark-heading); }
 .pay-actions { margin-top: 18px; }
+.case-row + .case-row { margin-top: 8px; }
 .case-row {
   width: 100%;
   display: grid;

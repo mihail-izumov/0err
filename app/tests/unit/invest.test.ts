@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   APPLY,
   CASE_ROW,
+  CASE_ROWS,
   METHOD_IDS,
   METHODS,
   OUTCOMES,
@@ -15,7 +16,7 @@ import {
   isPackId,
   isScopeId,
 } from '../../src/invest/catalog'
-import { DAY_ONE_MD, SCOPE_MD } from '../../src/invest/sources'
+import { DAY_ONE_MD, PACK_MD, SCOPE_MD } from '../../src/invest/sources'
 import { renderMarkdown } from '../../src/presale/parse'
 
 const root = resolve(import.meta.dirname, '../../src/invest')
@@ -61,6 +62,10 @@ describe('чекап инвестпроекта', () => {
     expect(APPLY).toBe('/apply#boost')
     expect(CASE_ROW.to).toBe('/checkups/invest/ubud')
     expect(CASE_ROW.title).toBe('Виллы в Убуде')
+    expect(CASE_ROWS.map((item) => item.to)).toEqual([
+      '/checkups/invest/ubud',
+      '/checkups/invest/vaffel',
+    ])
   })
 
   it('в модалках есть тексты состава, список 1-го дня и 85%+', () => {
@@ -76,6 +81,10 @@ describe('чекап инвестпроекта', () => {
     expect(METHODS[1]?.heading).toContain('Стресс-тест преимуществ')
     expect(METHODS[2]?.doing[0]).toContain('Define')
     expect(METHODS[3]?.result).toContain('roadmap')
+    expect(PACK_MD.wps).toContain('Монако с 24 по 26 марта')
+    expect(PACK_MD.wps).toContain('фермент')
+    expect(PACK_MD.wps).toContain('Monaco Ocean Week')
+    expect(PACK_MD.wps).toContain('естественного жизненного цикла')
     expect(PACK.map((item) => item.href)).toEqual([
       'https://www.behance.net/gallery/156308617/World-Plastics-Summit-Brand-Identity-Website',
       'https://www.behance.net/gallery/175592297/sajt-fonda-hvorostovskogo',

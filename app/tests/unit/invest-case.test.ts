@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CASE_IDS, CASE_SCOPE, isCaseId } from '../../src/invest-case/catalog'
 import { CASE_MD, DECK_MD, SALES_MD } from '../../src/invest-case/sources'
-import { CASE_ROW } from '../../src/invest/catalog'
+import { CASE_ROW, CASE_ROWS } from '../../src/invest/catalog'
 import { renderMarkdown } from '../../src/presale/parse'
 
 const root = resolve(import.meta.dirname, '../../src/invest-case')
@@ -57,5 +57,6 @@ describe('кейс инвестпроекта Убуд', () => {
   it('со страницы чекапа инвестпроекта ведёт на кейс', () => {
     expect(CASE_ROW.to).toBe('/checkups/invest/ubud')
     expect(CASE_ROW.title).toBe('Виллы в Убуде')
+    expect(CASE_ROWS[1]?.to).toBe('/checkups/invest/vaffel')
   })
 })

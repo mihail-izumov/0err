@@ -1,10 +1,11 @@
 import dayOneMd from './day-one.md?raw'
+import wpsMd from './pack/wps.md?raw'
 import financeMd from './scope/finance.md?raw'
 import hrMd from './scope/hr.md?raw'
 import legalMd from './scope/legal.md?raw'
 import marketingMd from './scope/marketing.md?raw'
 import opsMd from './scope/ops.md?raw'
-import type { ScopeId } from './catalog'
+import type { PackId, ScopeId } from './catalog'
 
 export const SCOPE_MD: Record<ScopeId, string> = {
   finance: financeMd,
@@ -15,3 +16,7 @@ export const SCOPE_MD: Record<ScopeId, string> = {
 }
 
 export const DAY_ONE_MD = dayOneMd
+
+export const PACK_MD: Partial<Record<PackId, string>> = {
+  wps: wpsMd,
+}

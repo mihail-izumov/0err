@@ -17,7 +17,7 @@ function sideHere(item: PanelLink): boolean {
   return isPanelHere(route.path, item)
 }
 const optimaInvest = computed(() => route.path.startsWith('/optima-space/'))
-const light = computed(() => route.path === '/' || route.path === '/pro' || route.path.startsWith('/checkups/presale') || route.path === '/checkups/invest/ubud' || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
+const light = computed(() => route.path === '/' || route.path === '/pro' || route.path.startsWith('/checkups/presale') || route.path.startsWith('/checkups/invest/') || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
 const responseNav = computed(() => route.path.startsWith('/responses/'))
 const responseCode = computed(() => route.path.split('/')[2] ?? '')
 const responseDoc = computed(() => route.path.split('/')[3] ?? '')
