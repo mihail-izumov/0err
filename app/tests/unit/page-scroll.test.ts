@@ -21,6 +21,7 @@ describe('прокрутка при открытии', () => {
   it('документы с собственным якорем при полной загрузке не отдают прокрутку роутеру', () => {
     expect(pageScroll({ name: 'legal', hash: '#start' }, 0, saved)).toEqual({ kind: 'keep' })
     expect(pageScroll({ name: 'invest-case', hash: '#units' }, 0, saved)).toEqual({ kind: 'keep' })
+    expect(pageScroll({ name: 'invest-case-optima', hash: '#project' }, 0, saved)).toEqual({ kind: 'keep' })
     expect(pageScroll({ name: 'checkup-invest', hash: '#finance' }, 0, saved)).toEqual({ kind: 'keep' })
   })
 

@@ -238,4 +238,9 @@ export const CASE_ROWS = [
     sub: 'Презентация для инвесторов, сверка финплана и пакет для отдела продаж',
     to: '/checkups/invest/vaffel',
   },
+  {
+    title: 'Optima Space',
+    sub: 'Презентация для инвесторов, сверка модели и пакет для отдела продаж',
+    to: '/checkups/invest/optima-space',
+  },
 ] as const

@@ -7,7 +7,7 @@
   <a href="/apply" class="btn-cta">Отправить проект на Чекап</a>
 </div>
 
-<p class="case-line"><a href="/checkups/invest/ubud">Кейс: виллы в Убуде</a> — презентация для инвесторов и пакет отдела продаж. <a href="/checkups/invest/vaffel">Кейс: Vaffel</a> — цифры сети и франшизы.</p>
+<p class="case-line"><a href="/checkups/invest/ubud">Кейс: виллы в Убуде</a> — презентация для инвесторов и пакет отдела продаж. <a href="/checkups/invest/vaffel">Кейс: Vaffel</a> — цифры сети и франшизы. <a href="/checkups/invest/optima-space">Кейс: Optima Space</a> — сервисный офис в Самара-Сити.</p>
 
 ### Синхронизируем текущие вызовы бизнеса с амбициозными целями в стратегии и снижаем риски для инвесторов:
 

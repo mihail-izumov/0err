@@ -50,6 +50,7 @@ export const router = createRouter({
     { path: '/checkups/invest', name: 'checkup-invest', component: () => import('./screens/InvestOverview.vue') },
     { path: '/checkups/invest/ubud', name: 'invest-case', component: () => import('./screens/InvestCaseScreen.vue') },
     { path: '/checkups/invest/vaffel', name: 'invest-case-vaffel', component: () => import('./screens/VaffelCaseScreen.vue') },
+    { path: '/checkups/invest/optima-space', name: 'invest-case-optima', component: () => import('./screens/OptimaCaseScreen.vue') },
     { path: '/checkup/deep', redirect: '/checkups/deep' },
     { path: '/checkup/invest', redirect: '/checkups/invest' },
     {

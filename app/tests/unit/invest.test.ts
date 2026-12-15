@@ -65,6 +65,7 @@ describe('чекап инвестпроекта', () => {
     expect(CASE_ROWS.map((item) => item.to)).toEqual([
       '/checkups/invest/ubud',
       '/checkups/invest/vaffel',
+      '/checkups/invest/optima-space',
     ])
   })
 

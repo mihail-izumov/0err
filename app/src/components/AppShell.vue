@@ -34,6 +34,10 @@ const subClose = ref<HTMLButtonElement | null>(null)
 const systemClose = ref<HTMLButtonElement | null>(null)
 const top = ref(0)
 const fly = ref<HTMLElement | null>(null)
+const root = ref<HTMLElement | null>(null)
+const navGuard = ref(false)
+let navGuardTimer = 0
+const NAV_GUARD_MS = 400
 const cards = [
   {
     title: 'Предпродажный чекап',
@@ -100,7 +104,34 @@ function place() {
   top.value = Math.max(0, Math.round(host.getBoundingClientRect().bottom))
 }
 
+// Крестик модалки стоит на месте липкого меню. После close() клик и pointerenter
+// пробиваются в шапку — на 400 мс глушим её (`Р-177`).
+function armNavGuard() {
+  navGuard.value = true
+  root.value?.classList.add('nav-guard')
+}
+
+function releaseNavGuardSoon() {
+  window.clearTimeout(navGuardTimer)
+  navGuardTimer = window.setTimeout(() => {
+    navGuard.value = false
+    root.value?.classList.remove('nav-guard')
+  }, NAV_GUARD_MS)
+}
+
+function onDialogPointerDown(event: PointerEvent) {
+  const node = event.target
+  if (node instanceof Element && node.closest('dialog[open]')) armNavGuard()
+}
+
+function onDialogClosed(event: Event) {
+  if (!(event.target instanceof HTMLDialogElement)) return
+  armNavGuard()
+  releaseNavGuardSoon()
+}
+
 function showKind(kind: MenuKind, next: HTMLElement) {
+  if (navGuard.value) return
   window.clearTimeout(timer)
   menuKind = kind
   anchor = next
@@ -130,6 +161,7 @@ function hide() {
 }
 
 function hold() {
+  if (navGuard.value) return
   if (anchor) showKind(menuKind, anchor)
   else window.clearTimeout(timer)
 }
@@ -159,6 +191,7 @@ function onFocusOut(event: FocusEvent) {
 }
 
 function openDrawer() {
+  if (navGuard.value) return
   close()
   drawer.value = 'root'
 }
@@ -190,6 +223,7 @@ function onDocPointer(event: PointerEvent) {
 
 function onPointerUp() {
   pointing = false
+  if (navGuard.value) releaseNavGuardSoon()
 }
 
 function onMenuEnd(event: TransitionEvent) {
@@ -251,6 +285,8 @@ onMounted(() => {
   window.addEventListener('keydown', onKey)
   window.addEventListener('pointerup', onPointerUp)
   document.addEventListener('pointerdown', onDocPointer)
+  document.addEventListener('pointerdown', onDialogPointerDown, true)
+  document.addEventListener('close', onDialogClosed, true)
   narrowQuery.addEventListener('change', onNarrow)
   stillQuery.addEventListener('change', onStillNarrow)
   stopRoute = router.afterEach(() => {
@@ -264,16 +300,19 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('pointerup', onPointerUp)
   document.removeEventListener('pointerdown', onDocPointer)
+  document.removeEventListener('pointerdown', onDialogPointerDown, true)
+  document.removeEventListener('close', onDialogClosed, true)
   narrowQuery.removeEventListener('change', onNarrow)
   stillQuery.removeEventListener('change', onStillNarrow)
   document.body.style.overflow = ''
   window.clearTimeout(timer)
+  window.clearTimeout(navGuardTimer)
   stopRoute()
 })
 </script>
 
 <template>
-  <div class="shell" :class="{ field: light, optima: optimaInvest, menu: lit, cover: drawerOpen }">
+  <div ref="root" class="shell" :class="{ field: light, optima: optimaInvest, menu: lit, cover: drawerOpen, 'nav-guard': navGuard }">
     <div class="page" :inert="drawerOpen">
     <div ref="fly" class="fly" @focusout="onFocusOut">
       <header class="bar">
@@ -722,6 +761,11 @@ onUnmounted(() => {
   visibility: visible;
   pointer-events: auto;
   transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0s;
+}
+.shell.nav-guard .bar,
+.shell.nav-guard .sticky,
+.shell.nav-guard .sticky.show {
+  pointer-events: none;
 }
 .pill {
   display: flex;
