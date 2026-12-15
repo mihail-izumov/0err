@@ -47,7 +47,8 @@ export const router = createRouter({
     { path: '/checkup', redirect: '/how-it-works' },
     { path: '/checkup/overview', redirect: '/how-it-works' },
     { path: '/checkups/deep', name: 'checkup-deep', component: DocScreen },
-    { path: '/checkups/invest', name: 'checkup-invest', component: DocScreen },
+    { path: '/checkups/invest', name: 'checkup-invest', component: () => import('./screens/InvestOverview.vue') },
+    { path: '/checkups/invest/ubud', name: 'invest-case', component: () => import('./screens/InvestCaseScreen.vue') },
     { path: '/checkup/deep', redirect: '/checkups/deep' },
     { path: '/checkup/invest', redirect: '/checkups/invest' },
     {

@@ -17,8 +17,9 @@ function sideHere(item: PanelLink): boolean {
   return isPanelHere(route.path, item)
 }
 const optimaInvest = computed(() => route.path.startsWith('/optima-space/'))
-const light = computed(() => route.path === '/' || route.path === '/pro' || route.path.startsWith('/checkups/presale') || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
+const light = computed(() => route.path === '/' || route.path === '/pro' || route.path.startsWith('/checkups/presale') || route.path === '/checkups/invest/ubud' || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
 const presaleNav = computed(() => route.path.startsWith('/checkups/presale'))
+const investNav = computed(() => route.path.startsWith('/checkups/invest'))
 const responseNav = computed(() => route.path.startsWith('/responses/'))
 const responseCode = computed(() => route.path.split('/')[2] ?? '')
 const responseDoc = computed(() => route.path.split('/')[3] ?? '')
@@ -57,7 +58,7 @@ const cards = [
     mark: '/brand/mark-k-shvu.svg',
     links: [
       { text: 'Подробнее', to: '/checkups/invest' },
-      { text: 'Заявка', to: '/apply' },
+      { text: 'Заявка', to: '/apply#boost' },
     ],
   },
 ]
@@ -352,6 +353,7 @@ onUnmounted(() => {
         <template v-else>
           <BrandLockup compact :still="stillMark" />
           <RouterLink v-if="presaleNav" class="start" to="/apply#sell">Начать Чекап</RouterLink>
+          <RouterLink v-else-if="investNav" class="start" to="/apply#boost">Начать Чекап</RouterLink>
           <NavSwitch v-else />
         </template>
       </div>

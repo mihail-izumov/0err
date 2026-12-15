@@ -1,0 +1,17 @@
+import dayOneMd from './day-one.md?raw'
+import financeMd from './scope/finance.md?raw'
+import hrMd from './scope/hr.md?raw'
+import legalMd from './scope/legal.md?raw'
+import marketingMd from './scope/marketing.md?raw'
+import opsMd from './scope/ops.md?raw'
+import type { ScopeId } from './catalog'
+
+export const SCOPE_MD: Record<ScopeId, string> = {
+  finance: financeMd,
+  legal: legalMd,
+  hr: hrMd,
+  marketing: marketingMd,
+  ops: opsMd,
+}
+
+export const DAY_ONE_MD = dayOneMd

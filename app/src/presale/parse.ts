@@ -102,6 +102,6 @@ export function parseLegal(markdown: string, subheads = false): ParsedLegal {
 
 /** Собирает html и оставляет ссылки на документы внутри приложения. */
 export function renderMarkdown(markdown: string): string {
-  const html = marked.parse(markdown, { async: false }) as string
+  const html = marked.parse(markdown, { async: false, gfm: true }) as string
   return html.replaceAll('https://0err.ru/legal/', '/legal/')
 }

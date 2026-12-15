@@ -26,6 +26,7 @@ watchEffect(() => {
   if (route.name === 'apply2') document.title = 'Чекап — Честная цифра'
   if (route.name === 'archive') document.title = 'Архив — Честная цифра'
   if (route.name === 'optima-invest') document.title = 'Optima Space — Честная цифра'
+  if (route.name === 'checkup-invest') document.title = 'Чекап инвестпроекта — Честная цифра'
   syncRobots(route.path)
 })
 </script>

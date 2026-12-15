@@ -5,7 +5,20 @@ import { RouterLink, useRoute } from 'vue-router'
 import { choice, loadChoice, openCookieSettings } from '../apply/consent/consent'
 import { OPERATOR, ROWS, type DocSlug } from './catalog'
 
-defineProps<{ current?: DocSlug }>()
+const props = withDefaults(
+  defineProps<{
+    current?: DocSlug
+    tone?: 'light' | 'dark'
+    offerTitle?: string
+  }>(),
+  { tone: 'light' },
+)
+
+const rows = computed(() =>
+  ROWS.map((row) =>
+    row.slug === 'offer' && props.offerTitle ? { ...row, title: props.offerTitle } : row,
+  ),
+)
 
 const route = useRoute()
 
@@ -32,7 +45,7 @@ onMounted(() => { loadChoice() })
 </script>
 
 <template>
-  <section id="transparent" class="lx" aria-labelledby="lx-title">
+  <section id="transparent" class="lx" :class="{ 'tone-dark': tone === 'dark' }" aria-labelledby="lx-title">
     <header class="lx-head">
       <h2 id="lx-title">Всё прозрачно.</h2>
       <p>
@@ -42,7 +55,7 @@ onMounted(() => { loadChoice() })
     </header>
     <div class="lx-card">
       <RouterLink
-        v-for="row in ROWS"
+        v-for="row in rows"
         :key="row.slug"
         class="lx-row"
         :to="docHref(row.slug)"
@@ -177,4 +190,50 @@ onMounted(() => { loadChoice() })
 }
 .lx-op dd { margin: 0; font-size: 14px; color: var(--light-muted); font-variant-numeric: tabular-nums; }
 .lx-op-who dd { font-size: 15px; color: var(--light-ink); font-weight: 500; }
+.lx.tone-dark {
+  max-width: none;
+  margin: 56px 0 0;
+  padding: 0;
+  color: var(--dark-ink);
+}
+.lx.tone-dark .lx-head { text-align: left; }
+.lx.tone-dark .lx-head h2 {
+  font-size: clamp(26px, 4vw, 34px);
+  letter-spacing: -0.03em;
+}
+.lx.tone-dark .lx-head p {
+  margin: 12px 0 0;
+  max-width: 40rem;
+  color: var(--dark-quiet);
+}
+.lx.tone-dark .lx-card {
+  border-color: var(--dark-hairline);
+  background: var(--dark-card);
+}
+.lx.tone-dark .lx-card > * + * { border-top-color: var(--dark-hairline); }
+.lx.tone-dark .lx-row:hover { background: var(--dark-card-raise); }
+.lx.tone-dark .lx-ico {
+  background: var(--dark-card-raise);
+  color: var(--dark-ink);
+}
+.lx.tone-dark .lx-ico--mail {
+  background: var(--dark-ink);
+  color: var(--dark-lime-ink);
+}
+.lx.tone-dark .lx-sub,
+.lx.tone-dark .lx-go { color: var(--dark-quiet); }
+.lx.tone-dark .lx-mail { color: var(--dark-ink); }
+.lx.tone-dark .lx-pill {
+  background: var(--dark-card-raise);
+  color: var(--dark-ink);
+}
+.lx.tone-dark .lx-row:hover .lx-pill,
+.lx.tone-dark .lx-row:focus-visible .lx-pill {
+  background: var(--dark-ink);
+  color: var(--dark-lime-ink);
+}
+.lx.tone-dark .lx-op { background: var(--dark-card-raise); }
+.lx.tone-dark .lx-op dt { color: var(--dark-quiet); }
+.lx.tone-dark .lx-op dd { color: var(--dark-prose); }
+.lx.tone-dark .lx-op-who dd { color: var(--dark-ink); }
 </style>

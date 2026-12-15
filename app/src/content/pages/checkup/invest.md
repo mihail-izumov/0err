@@ -7,6 +7,8 @@
   <a href="/apply" class="btn-cta">Отправить проект на Чекап</a>
 </div>
 
+<p class="case-line"><a href="/checkups/invest/ubud">Кейс: виллы в Убуде</a> — презентация для инвесторов и пакет отдела продаж.</p>
+
 ### Синхронизируем текущие вызовы бизнеса с амбициозными целями в стратегии и снижаем риски для инвесторов:
 
 1. Объективно оцениваем реальность и снижаем риски инвестпроектов
@@ -226,6 +228,17 @@
 }
 
 /* --- Мобильная адаптация --- */
+.case-line {
+  margin: 8px 0 28px;
+  color: var(--dark-quiet);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.case-line a {
+  color: var(--dark-ink);
+  text-underline-offset: 3px;
+}
+
 @media (max-width: 767px) {
   .checkup-cta-section {
     display: flex;
