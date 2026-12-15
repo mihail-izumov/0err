@@ -170,14 +170,16 @@ function close() {
   text-align: left;
 }
 .player {
+  padding: 24px;
+  border: 0;
+  background: transparent;
+}
+.player[open] {
   width: 100vw;
   height: 100dvh;
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: 24px;
-  border: 0;
-  background: transparent;
   display: grid;
   place-items: center;
 }
