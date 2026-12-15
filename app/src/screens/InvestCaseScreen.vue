@@ -5,6 +5,8 @@ import PresaleFrame from '../presale/PresaleFrame.vue'
 import { CASE_SCOPE, isCaseId, type CaseId } from '../invest-case/catalog'
 import { CASE_MD, DECK_MD, SALES_MD } from '../invest-case/sources'
 import { renderMarkdown } from '../presale/parse'
+import { bindSpoilers, unbindSpoilers, wrapSpoilers } from '../vaffel-case/spoiler'
+import '../styles/spoiler.css'
 
 type DocId = 'deck' | 'sales'
 
@@ -13,15 +15,24 @@ const dialog = ref<HTMLDialogElement | null>(null)
 const packDialog = ref<HTMLDialogElement | null>(null)
 const sheetMd = ref<HTMLElement | null>(null)
 const packMd = ref<HTMLElement | null>(null)
+const page = ref<HTMLElement | null>(null)
 const active = ref<CaseId | ''>('')
 const doc = ref<DocId | ''>('')
 
-const html = computed(() => (active.value ? renderMarkdown(CASE_MD[active.value]) : ''))
+const html = computed(() => (active.value ? wrapSpoilers(renderMarkdown(CASE_MD[active.value])) : ''))
 const packHtml = computed(() => {
-  if (doc.value === 'deck') return renderMarkdown(DECK_MD)
-  if (doc.value === 'sales') return renderMarkdown(SALES_MD)
+  if (doc.value === 'deck') return wrapSpoilers(renderMarkdown(DECK_MD))
+  if (doc.value === 'sales') return wrapSpoilers(renderMarkdown(SALES_MD))
   return ''
 })
+
+function paintSpoilers() {
+  nextTick(() => {
+    bindSpoilers(page.value)
+    bindSpoilers(sheetMd.value)
+    bindSpoilers(packMd.value)
+  })
+}
 
 function show(id: CaseId, push: boolean) {
   closeDoc(false)
@@ -94,20 +105,32 @@ function onTab(id: CaseId) {
   toTop(sheetMd.value)
 }
 
-watch(active, () => toTop(sheetMd.value))
-watch(doc, () => toTop(packMd.value))
+watch(active, () => {
+  toTop(sheetMd.value)
+  paintSpoilers()
+})
+watch(doc, () => {
+  toTop(packMd.value)
+  paintSpoilers()
+})
+watch([html, packHtml], () => paintSpoilers())
 
 onMounted(() => {
   document.title = 'Кейс: виллы в Убуде — Честная цифра'
   sync()
+  paintSpoilers()
   window.addEventListener('popstate', sync)
 })
-onUnmounted(() => window.removeEventListener('popstate', sync))
+onUnmounted(() => {
+  window.removeEventListener('popstate', sync)
+  unbindSpoilers()
+})
 watch(() => route.hash, () => sync())
 </script>
 
 <template>
   <PresaleFrame>
+    <div ref="page">
     <section class="hero">
       <p class="eyebrow">
         <span>Кейс</span>
@@ -131,19 +154,19 @@ watch(() => route.hash, () => sync())
           <article>
             <h3>1. Что показать инвестору?</h3>
             <span class="doc">Презентация для инвесторов</span>
-            <p>Проект, локация, виллы, экономика, путь сделки. На обложке «от 12% годовых». В экономике три виллы и блок Farsight.</p>
+            <p v-html="wrapSpoilers('Проект, локация, виллы, экономика, путь сделки. На обложке «от 12% годовых». В экономике три виллы и блок Farsight.')" />
             <button type="button" class="take-btn" @click="openDoc('deck', true)">Открыть</button>
           </article>
           <article>
             <h3>2. Чем отвечать на звонке?</h3>
             <span class="doc">Пакет отдела продаж</span>
-            <p>Возражения, скрипт первого звонка, депозит $2 000 и таблица Re:Imagined рядом с четырьмя проектами.</p>
+            <p v-html="wrapSpoilers('Возражения, скрипт первого звонка, депозит $2 000 и таблица Re:Imagined рядом с четырьмя проектами.')" />
             <button type="button" class="take-btn" @click="openDoc('sales', true)">Открыть</button>
           </article>
           <article>
             <h3>3. Какие цифры по вилле?</h3>
             <span class="doc">Лист 1 / 2 / 3 спальни</span>
-            <p>В презентации ROI 12,46–15,20%. В модели окупаемости 14,64–15,70%. Farsight по Убуду: сутки $200, загрузка 85%.</p>
+            <p v-html="wrapSpoilers('В презентации ROI 12,46–15,20%. В модели окупаемости 14,64–15,70%. Farsight по Убуду: сутки $200, загрузка 85%.')" />
             <button type="button" class="take-btn" @click="show('units', true)">Открыть</button>
           </article>
         </div>
@@ -154,14 +177,14 @@ watch(() => route.hash, () => sync())
         <article v-for="item in CASE_SCOPE" :key="item.id" class="scope-row">
           <div>
             <h3>{{ item.title }}</h3>
-            <p>{{ item.goal }}</p>
+            <p v-html="wrapSpoilers(item.goal)" />
           </div>
           <button type="button" class="scope-btn" @click="show(item.id, true)">Открыть</button>
         </article>
         <article class="scope-extra">
           <div>
             <h3>Возражения и скрипты</h3>
-            <p>Пляж, новый девелопер, Hey YOLO, SERENITY, «почему не 20%», загрузка, земля, УК.</p>
+            <p v-html="wrapSpoilers('Пляж, новый девелопер, Hey YOLO, SERENITY, «почему не 20%», загрузка, земля, УК.')" />
           </div>
           <button type="button" class="scope-btn" @click="openPack">Пакет</button>
         </article>
@@ -202,6 +225,7 @@ watch(() => route.hash, () => sync())
         <RouterLink class="cta" to="/apply#boost" @click="closePack">Отправить проект на чекап</RouterLink>
       </div>
     </dialog>
+    </div>
   </PresaleFrame>
 </template>
 

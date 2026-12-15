@@ -40,6 +40,16 @@ describe('спойлер цифр', () => {
     expect(html.match(/tg-spoiler/g)?.length).toBe(2)
   })
 
+  it('прячет виллы, сутки и срок через косую', () => {
+    const html = spoilerText('29 вилл, сутки $180, загрузка 80%, окупаемость 8 / 7,4 / 6,6 года в 2026.')
+    expect(html).toContain('29 вилл')
+    expect(html).toContain('$180')
+    expect(html).toContain('80%')
+    expect(html).toContain('8 / 7,4 / 6,6 года')
+    expect(html).not.toMatch(/tg-spoiler"[^>]*>2026/)
+    expect(html.match(/tg-spoiler/g)?.length).toBe(4)
+  })
+
   it('в ячейке прячет число ресторанов, год оставляет', () => {
     const html = wrapSpoilers('<td>130</td><td>2016</td>')
     expect(html).toMatch(/tg-spoiler[^>]*>130/)
