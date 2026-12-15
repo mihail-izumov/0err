@@ -37,20 +37,26 @@ function close() {
       target="_blank"
       rel="noopener noreferrer"
     >
-      Короткие разборы
+      <span class="label">Короткие разборы</span>
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        width="14"
-        height="14"
+        width="32"
+        height="32"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        stroke-width="1.75"
+        stroke-width="1.275"
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
       >
-        <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+        <circle cx="12" cy="12" r="10" />
+        <g transform="translate(12.6 12) scale(0.5) translate(-12 -12)">
+          <path
+            stroke-width="2.55"
+            d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+          />
+        </g>
       </svg>
     </a>
     <div class="track">
@@ -131,16 +137,20 @@ function close() {
 .channel {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin: 16px auto 0;
+  gap: 8px;
+  margin: 16px auto 15px;
   color: var(--light-quiet);
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.45;
   letter-spacing: -0.01em;
   text-decoration: none;
   transition: color 0.2s ease;
+}
+.channel .label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .channel svg {
   flex: none;
