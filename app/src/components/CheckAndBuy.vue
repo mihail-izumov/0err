@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ExternalLink, Heart, Link } from 'lucide-vue-next'
+import { ArrowUpRight, Heart, Link } from 'lucide-vue-next'
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
 const investHref = '/optima-space/invest'
+const caseHref = '/checkups/invest/optima-space'
 const presaleHref = '/checkups/presale'
-const siteHref = 'https://optimaspace.ru/'
 
 const slides = ['optima', 'presale'] as const
 type SlideId = (typeof slides)[number]
@@ -59,15 +60,10 @@ function openSell() {
                   <Link :size="24" :stroke-width="2" class="preview-icon" aria-hidden="true" />
                 </a>
 
-                <a
-                  class="cta"
-                  :href="siteHref"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span>Смотреть сайт</span>
-                  <ExternalLink :size="24" :stroke-width="2" class="preview-icon" aria-hidden="true" />
-                </a>
+                <RouterLink class="cta" :to="caseHref">
+                  <span>Смотреть кейс</span>
+                  <ArrowUpRight :size="24" :stroke-width="2" class="preview-icon" aria-hidden="true" />
+                </RouterLink>
               </div>
 
               <p class="pitch">

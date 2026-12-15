@@ -99,4 +99,12 @@ describe('кейс инвестпроекта Optima Space', () => {
     ])
     expect(CASE_ROWS[2]?.title).toBe('Optima Space')
   })
+
+  it('с главной «Смотреть кейс» открывает страницу кейса', () => {
+    const home = readFileSync(resolve(import.meta.dirname, '../../src/components/CheckAndBuy.vue'), 'utf8')
+    expect(home).toContain('Смотреть кейс')
+    expect(home).toContain('/checkups/invest/optima-space')
+    expect(home).not.toContain('Смотреть сайт')
+    expect(home).not.toContain('optimaspace.ru')
+  })
 })
