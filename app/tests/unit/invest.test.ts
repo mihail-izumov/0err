@@ -86,6 +86,23 @@ describe('чекап инвестпроекта', () => {
     expect(PACK_MD.wps).toContain('фермент')
     expect(PACK_MD.wps).toContain('Monaco Ocean Week')
     expect(PACK_MD.wps).toContain('естественного жизненного цикла')
+    expect(PACK_MD.khvorostovsky).toContain('Флоранс Илли-Хворостовской')
+    expect(PACK_MD.khvorostovsky).toContain('Линии времени')
+    expect(PACK_MD.khvorostovsky).toContain('малахитовый')
+    expect(PACK_MD.khvorostovsky).toContain('Мы вместе ради детей')
+    expect(PACK_MD.modelex).toContain('Planning × Rigour = Results')
+    expect(PACK_MD.modelex).toContain('modelex.mc')
+    expect(PACK_MD.modelex).toContain('единую бренд-стратегию')
+    expect(PACK_MD.modelex).toContain('Luke Sullivan')
+    expect(PACK_MD.modelex).not.toContain('Tilda')
+    expect(PACK_MD.modelex).not.toMatch(/Google Analytics|счётчик Google/)
+    expect(PACK_MD.modelex).toContain('Enjoy Education')
+    expect(PACK_MD.gala).toContain('Get the Muse')
+    expect(PACK_MD.gala).toContain('длящимся культурным событием')
+    expect(PACK_MD.gala).toContain('galarusse.com')
+    expect(PACK_MD.gala).toContain('Гримальди-форуме')
+    expect(PACK_MD.gala).not.toContain('Tilda')
+    expect(PACK_MD.gala).not.toMatch(/Google Analytics|счётчик Google/)
     expect(PACK.map((item) => item.href)).toEqual([
       'https://www.behance.net/gallery/156308617/World-Plastics-Summit-Brand-Identity-Website',
       'https://www.behance.net/gallery/175592297/sajt-fonda-hvorostovskogo',

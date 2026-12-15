@@ -34,7 +34,13 @@ const html = computed(() => (active.value ? renderMarkdown(SCOPE_MD[active.value
 const dayOneHtml = renderMarkdown(DAY_ONE_MD)
 const methodItem = computed(() => METHODS.find((item) => item.id === method.value) ?? null)
 const packItem = computed(() => PACK.find((item) => item.id === pack.value) ?? null)
-const packHtml = computed(() => (pack.value && PACK_MD[pack.value] ? renderMarkdown(PACK_MD[pack.value] ?? '') : ''))
+const packHtml = computed(() => {
+  if (!pack.value || !PACK_MD[pack.value]) return ''
+  return renderMarkdown(PACK_MD[pack.value] ?? '').replace(
+    /<a href="(https?:[^"]+)"/g,
+    '<a href="$1" target="_blank" rel="noopener noreferrer"',
+  )
+})
 
 function hide(node: HTMLDialogElement | null) {
   if (node?.open) node.close()
@@ -685,6 +691,10 @@ h1 {
   border-left: 2px solid var(--dark-hairline);
 }
 .md :deep(ul) { margin: 0 0 12px; padding-left: 1.2em; }
+.md :deep(a) {
+  color: var(--dark-heading);
+  text-underline-offset: 3px;
+}
 .cta { flex: none; margin: 0 16px 16px; }
 .cta-row {
   display: flex;
