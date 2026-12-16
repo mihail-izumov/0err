@@ -233,7 +233,7 @@ onUnmounted(() => {
     <!-- Приветственный экран -->
     <section v-if="stepIndex === -1" class="welcome-screen">
       <div class="welcome-badge">С чего начать</div>
-      <h1 class="welcome-title">Гид по системе Честной цифры</h1>
+      <h1 class="welcome-title">Гид по системе <span class="mobile-break">Честной цифры</span></h1>
       <p class="welcome-lead">
         Чекапы сделок на Честной цифре, интерактивные мультиссылки Модуля Роста и технологии Ранскеил внутри бизнеса. Разберитесь за 2 минуты и выберите формат под свой проект.
       </p>
@@ -338,7 +338,7 @@ onUnmounted(() => {
                 Стресс-тест финмодели, сценарии загрузки и прозрачная подача экономики объекта инвесторам.
               </p>
             </div>
-            <a href="/cases/invest" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
+            <a href="/checkups/invest/ubud" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
               Кейс Ubud ↗
             </a>
           </article>
@@ -383,7 +383,7 @@ onUnmounted(() => {
                 Покрутить мультиссылку ↗
               </a>
               <a
-                href="/cases/optima-space"
+                href="/checkups/invest/optima-space"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-card-ghost-light"
@@ -406,7 +406,7 @@ onUnmounted(() => {
                 rel="noopener noreferrer"
                 class="btn-card-dark"
               >
-                Запустить разработку ↗
+                Смотреть запуски ↗
               </a>
             </div>
           </article>
@@ -496,7 +496,7 @@ onUnmounted(() => {
           <div class="roadmap-node-inline">
             <div class="node-marker">Сейчас</div>
             <div class="node-body">
-              <div class="node-title">Система разобрана — проверьте разделы</div>
+              <div class="node-title">Есть понимание системы</div>
               <ul class="inline-checklist">
                 <li
                   v-for="item in checklistItems"
@@ -505,9 +505,22 @@ onUnmounted(() => {
                   :class="{ 'is-checked': item.done }"
                   @click="goToStep(item.targetStep)"
                 >
-                  <span class="check-dot">{{ item.done ? '✓' : '○' }}</span>
+                  <span class="check-icon-wrap" aria-hidden="true">
+                    <svg v-if="item.done" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check-big preview-icon">
+                      <path d="M21.801 10A10 10 0 1 1 17 3.335"/>
+                      <path d="m9 11 3 3L22 4"/>
+                    </svg>
+                    <svg v-else xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle preview-icon">
+                      <circle cx="12" cy="12" r="10"/>
+                    </svg>
+                  </span>
                   <span class="check-text">{{ item.label }}</span>
-                  <span class="check-link">Открыть →</span>
+                  <span class="check-link" aria-label="Открыть раздел">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo-2 preview-icon">
+                      <path d="M9 14 4 9l5-5"/>
+                      <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>
+                    </svg>
+                  </span>
                 </li>
               </ul>
             </div>
@@ -530,13 +543,19 @@ onUnmounted(() => {
               :class="{ 'is-selected': selectedEntryIds.includes(opt.id) }"
               @click="toggleEntryOption(opt.id)"
             >
-              <span class="entry-bullet" aria-hidden="true">
-                {{ selectedEntryIds.includes(opt.id) ? '●' : '○' }}
+              <span class="entry-bullet-icon" aria-hidden="true">
+                <svg v-if="selectedEntryIds.includes(opt.id)" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dot preview-icon">
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="12" r="10"/>
+                </svg>
+                <svg v-else xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle preview-icon">
+                  <circle cx="12" cy="12" r="10"/>
+                </svg>
               </span>
               <div class="entry-opt-content">
                 <div class="entry-opt-badge">{{ opt.badge }}</div>
                 <div class="entry-opt-want">{{ opt.want }}</div>
-                <div class="entry-opt-action">→ {{ opt.action }}</div>
+                <div class="entry-opt-action">{{ opt.action }}</div>
               </div>
             </button>
           </div>
@@ -547,7 +566,7 @@ onUnmounted(() => {
 
           <div class="card-actions">
             <button type="button" class="btn-card-accent btn-cta-main" @click="copyReport">
-              {{ copied ? '✓ Отчёт скопирован — можно отправлять Михаилу' : 'Скопировать отчёт для Михаила' }}
+              {{ copied ? '✓ Отчёт скопирован — можно отправлять Михаилу' : 'Скопировать для Михаила' }}
             </button>
           </div>
         </article>
@@ -564,7 +583,7 @@ onUnmounted(() => {
             </p>
             <div class="card-actions">
               <a href="/pro" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Открыть условия /pro ↗
+                Оценить предложение ↗
               </a>
             </div>
           </article>
@@ -1068,9 +1087,9 @@ onUnmounted(() => {
 .inline-check-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
   background: rgba(20, 24, 16, 0.55);
   border: 1px solid rgba(235, 241, 229, 0.14);
   font-size: 13.5px;
@@ -1084,23 +1103,21 @@ onUnmounted(() => {
   border-color: rgba(235, 241, 229, 0.3);
 }
 
-.inline-check-item.is-checked .check-dot {
-  background: #E86A33;
-  border-color: #E86A33;
-  color: #FFFFFF;
-}
-
-.check-dot {
+.check-icon-wrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  border: 1px solid #8F9988;
-  font-size: 11px;
-  font-weight: 700;
+  color: #8F9988;
   flex-shrink: 0;
+}
+
+.inline-check-item.is-checked .check-icon-wrap {
+  color: #E86A33;
+}
+
+.check-icon-wrap .preview-icon {
+  width: 24px;
+  height: 24px;
 }
 
 .check-text {
@@ -1108,9 +1125,20 @@ onUnmounted(() => {
 }
 
 .check-link {
-  font-size: 12px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: #B4BEB0;
+  flex-shrink: 0;
+}
+
+.check-link .preview-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.inline-check-item:hover .check-link {
+  color: #EBF1E5;
 }
 
 /* Мультивыбор точек входа на странице */
@@ -1124,7 +1152,7 @@ onUnmounted(() => {
 .entry-option-btn {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 14px;
   text-align: left;
   width: 100%;
   padding: 14px 16px;
@@ -1146,15 +1174,21 @@ onUnmounted(() => {
   border-color: #E86A33;
 }
 
-.entry-bullet {
-  font-size: 15px;
-  line-height: 1.2;
+.entry-bullet-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: #8F9988;
   margin-top: 2px;
   flex-shrink: 0;
 }
 
-.entry-option-btn.is-selected .entry-bullet {
+.entry-bullet-icon .preview-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.entry-option-btn.is-selected .entry-bullet-icon {
   color: #E86A33;
 }
 
@@ -1404,6 +1438,10 @@ onUnmounted(() => {
 }
 
 @media (max-width: 720px) {
+  .mobile-break {
+    display: block;
+  }
+
   .stepper-label {
     display: none;
   }
