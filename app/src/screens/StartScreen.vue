@@ -70,7 +70,7 @@ const STEPS: GuideStep[] = [
         title: 'Чекапы нон-стоп и динамика разборов',
         comment:
           'Живой счётчик проведённых проверок, найденных критичных сигналов и оценок ясности/пользы после встреч на главной странице.',
-        href: '/',
+        href: '/#checkups-nonstop',
         cta: 'Смотреть цифры и графики',
         accent: true,
       },
@@ -178,7 +178,9 @@ const STEPS: GuideStep[] = [
 const route = useRoute()
 const router = useRouter()
 
-const stepIndex = ref(0)
+// -1 = приветственный экран, 0..4 = шаги 1..5
+const stepIndex = ref(-1)
+const started = computed(() => stepIndex.value >= 0)
 const current = computed(() => STEPS[stepIndex.value] ?? STEPS[0])
 const isLast = computed(() => stepIndex.value === STEPS.length - 1)
 
@@ -190,6 +192,10 @@ onMounted(() => {
 watch(() => route.hash, syncFromHash)
 
 function syncFromHash() {
+  if (!route.hash) {
+    stepIndex.value = -1
+    return
+  }
   const match = route.hash.match(/^#step-(\d+)$/)
   if (!match) return
   const parsed = Number(match[1])
@@ -199,9 +205,13 @@ function syncFromHash() {
 }
 
 function setStep(idx: number) {
-  if (idx < 0 || idx >= STEPS.length) return
+  if (idx < -1 || idx >= STEPS.length) return
   stepIndex.value = idx
   window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (idx === -1) {
+    void router.replace({ path: '/start', hash: '' })
+    return
+  }
   void router.replace({ path: '/start', hash: `#step-${idx + 1}` })
 }
 
@@ -215,89 +225,93 @@ function next() {
 </script>
 
 <template>
-  <div class="page">
-    <section class="intro" aria-label="О гиде по системе">
-      <p class="intro-badge">Онбординг · «Честная цифра» × Ранскеил</p>
-      <h1 class="intro-title">
-        Гид по системе: как мы проверяем цифры, упаковываем сделки и доводим разборы до результата
-      </h1>
-      <p class="intro-lead">
-        5 коротких экранов на 3 минуты вместо долгих созвонов — от интерактивной мультиссылки с калькулятором инвестора до трекинга стратсессий и условий партнёрства. Все ссылки открываются в новых вкладках, а эта страница остаётся под рукой.
-      </p>
-    </section>
-
-    <nav class="bar" aria-label="Навигация по шагам гида">
-      <ol class="steps">
-        <li v-for="(item, idx) in STEPS" :key="item.id">
-          <button
-            type="button"
-            class="step"
-            :class="{ on: stepIndex === idx, past: stepIndex > idx }"
-            :aria-current="stepIndex === idx ? 'step' : undefined"
-            @click="setStep(idx)"
-          >
-            <span class="n" aria-hidden="true">
-              <svg v-if="stepIndex > idx" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-              <template v-else>{{ item.id }}</template>
-            </span>
-            <span class="step-name">{{ item.short }}</span>
-          </button>
-        </li>
-      </ol>
-    </nav>
-
-    <main class="stage">
-      <section :key="current.id" class="solo" :aria-label="current.title">
-        <div class="col">
-          <p class="kicker">{{ current.kicker }}</p>
-          <h2 class="lead">{{ current.title }}</h2>
-          <p class="sub">{{ current.subtitle }}</p>
-
-          <div class="plates">
-            <a
-              v-for="item in current.links"
-              :key="item.title"
-              :href="item.href"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="plate"
-              :class="{ accent: item.accent }"
-            >
-              <div class="plate-top">
-                <span class="tag">{{ item.tag }}</span>
-                <span class="ext" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M7 17 17 7M9 7h8v8" />
-                  </svg>
-                </span>
-              </div>
-              <h3 class="plate-title">{{ item.title }}</h3>
-              <p class="plate-comment">{{ item.comment }}</p>
-              <span class="plate-cta">
-                {{ item.cta }}
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
-              </span>
-            </a>
-          </div>
-        </div>
-      </section>
+  <div class="page" :class="{ welcome: !started }">
+    <main v-if="!started" class="hero">
+      <div class="hero-in">
+        <h1 class="hero-title">Гид по системе</h1>
+        <p class="hero-lead">
+          Собрали ключевое в одном месте, чтобы сэкономить ваше время. За пару минут вы посмотрите главные инструменты и откроете только то, что сейчас актуально. Эта страница останется открытой как навигатор.
+        </p>
+        <button type="button" class="hero-btn" @click="setStep(0)">
+          Начать →
+        </button>
+      </div>
     </main>
 
-    <div class="sb" role="region" aria-label="Переход к следующему шагу">
-      <div class="sb-in">
-        <div class="sb-row">
-          <div class="sb-left">
-            <span class="sb-count">Шаг {{ current.id }} из {{ STEPS.length }}</span>
-            <span class="sb-line">Все ссылки открываются в новой вкладке</span>
-          </div>
-          <div class="sb-actions">
-            <button type="button" class="sb-btn" @click="next">
-              {{ isLast ? 'В начало гида ↺' : 'Дальше →' }}
+    <template v-else>
+      <nav class="bar" aria-label="Навигация по шагам гида">
+        <ol class="steps">
+          <li v-for="(item, idx) in STEPS" :key="item.id">
+            <button
+              type="button"
+              class="step"
+              :class="{ on: stepIndex === idx, past: stepIndex > idx }"
+              :aria-current="stepIndex === idx ? 'step' : undefined"
+              @click="setStep(idx)"
+            >
+              <span class="n" aria-hidden="true">
+                <svg v-if="stepIndex > idx" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                <template v-else>{{ item.id }}</template>
+              </span>
+              <span class="step-name">{{ item.short }}</span>
             </button>
+          </li>
+        </ol>
+      </nav>
+
+      <main class="stage">
+        <section :key="current.id" class="solo" :aria-label="current.title">
+          <div class="col">
+            <p class="kicker">{{ current.kicker }}</p>
+            <h1 class="lead">{{ current.title }}</h1>
+            <p class="sub">{{ current.subtitle }}</p>
+
+            <div class="plates">
+              <a
+                v-for="item in current.links"
+                :key="item.title"
+                :href="item.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="plate"
+                :class="{ accent: item.accent }"
+              >
+                <div class="plate-top">
+                  <span class="tag">{{ item.tag }}</span>
+                  <span class="ext" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M7 17 17 7M9 7h8v8" />
+                    </svg>
+                  </span>
+                </div>
+                <h2 class="plate-title">{{ item.title }}</h2>
+                <p class="plate-comment">{{ item.comment }}</p>
+                <span class="plate-cta">
+                  {{ item.cta }}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+                </span>
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div class="sb" role="region" aria-label="Переход к следующему шагу">
+        <div class="sb-in">
+          <div class="sb-row">
+            <div class="sb-left">
+              <span class="sb-count">Шаг {{ current.id }} из {{ STEPS.length }}</span>
+              <span class="sb-line">Все ссылки открываются в новой вкладке</span>
+            </div>
+            <div class="sb-actions">
+              <button type="button" class="sb-btn" @click="next">
+                {{ isLast ? 'В начало гида ↺' : 'Дальше →' }}
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 
@@ -311,44 +325,61 @@ function next() {
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
-.intro, .bar, .stage {
+.page.welcome {
+  padding-bottom: 0;
+}
+
+.hero {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  width: min(640px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 24px 0 64px;
+}
+.hero-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+.hero-title {
+  margin: 0;
+  font-size: clamp(34px, 6vw, 52px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.hero-lead {
+  margin: 0;
+  max-width: 540px;
+  font-size: clamp(16px, 2.2vw, 18px);
+  line-height: 1.5;
+  color: var(--light-muted);
+}
+.hero-btn {
+  margin-top: 6px;
+  border: 0;
+  border-radius: 14px;
+  padding: 16px 32px;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.hero-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--light-ink) 16%, transparent);
+}
+
+.bar, .stage {
   width: min(680px, calc(100% - 40px));
   margin: 0 auto;
 }
-.intro {
-  padding: 20px 0 18px;
-  border-bottom: 1px solid var(--light-line);
-  display: grid;
-  gap: 10px;
-}
-.intro-badge {
-  margin: 0;
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: var(--light-paper);
-  border: 1px solid var(--light-line);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--light-ink);
-}
-.intro-title {
-  margin: 0;
-  font-size: clamp(24px, 4.4vw, 34px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
-.intro-lead {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.48;
-  color: var(--light-muted);
-}
-
 .bar {
   position: relative;
   padding: 16px 0 6px;
@@ -620,11 +651,8 @@ function next() {
 }
 
 @media (max-width: 680px) {
-  .intro, .bar, .stage, .sb-in {
+  .hero, .bar, .stage, .sb-in {
     width: calc(100% - 28px);
-  }
-  .intro {
-    padding: 14px 0 14px;
   }
   .bar {
     padding: 12px 0 4px;
