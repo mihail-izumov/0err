@@ -1,510 +1,469 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
-interface StepItem {
-  id: string;
-  num: number;
-  tab: string;
-  title: string;
-  subtitle: string;
+interface StepDef {
+  id: number
+  navTitle: string
+  title: string
+  subtitle: string
 }
 
-interface EntryOption {
-  id: 'multilink' | 'checkup' | 'partner';
-  badge: string;
-  want: string;
-  action: string;
-}
-
-const steps: StepItem[] = [
+const steps: StepDef[] = [
   {
-    id: 'step-1',
-    num: 1,
-    tab: 'Чекапы',
-    title: 'Чекапы на Честной цифре',
-    subtitle:
-      'Один бизнес. Три задачи: ускорить рост, проверить вход или защитить цену на выходе. Полная картина за 30 рабочих дней.',
+    id: 0,
+    navTitle: 'Чекапы',
+    title: 'Чекапы',
+    subtitle: 'Бизнес как на ладони за 30 рабочих дней.',
   },
   {
-    id: 'step-2',
-    num: 2,
-    tab: 'Инвест-хаб',
-    title: 'Инвест-хаб',
-    subtitle:
-      'Мультиссылки вместо PDF — живой инструмент переговоров. Инвестор или покупатель уточняет персональные параметры входа и получает прозрачный расчёт сделки и гарантии возврата финансирования. Дальше продаёт Честная цифра.',
+    id: 1,
+    navTitle: 'Инвест-хаб',
+    title: 'Мультиссылки вместо PDF',
+    subtitle: 'Интерактивная упаковка проекта под инвестора или покупателя.',
   },
   {
-    id: 'step-3',
-    num: 3,
-    tab: 'Технологии',
+    id: 2,
+    navTitle: 'Технологии',
     title: 'Технологии без первой линии',
-    subtitle:
-      'Вы работаете напрямую с инженерами и системами Ранскеил — без аккаунт-менеджеров, переписок и потерь времени. Потоки данных, трекер стратсессий и контроль отклонений в одном контуре.',
+    subtitle: 'Инженеры Ранскеил внутри бизнеса.',
   },
   {
-    id: 'step-4',
-    num: 4,
-    tab: 'Где я',
+    id: 3,
+    navTitle: 'Где я',
     title: 'Усилить мои проекты',
-    subtitle: 'Собрать сообщение для Михаила',
+    subtitle: 'Доступны новые возможности',
   },
-];
+]
 
-const entryOptions: EntryOption[] = [
+const started = ref(false)
+const activeStep = ref(0)
+const visitedSteps = ref<Set<number>>(new Set())
+
+type ScenarioKey = 'pack' | 'check' | 'strat'
+
+interface ScenarioOption {
+  key: ScenarioKey
+  badge: string
+  title: string
+  desc: string
+  messageLine: string
+}
+
+const scenarioOptions: ScenarioOption[] = [
   {
-    id: 'multilink',
-    badge: 'Упаковка сделки',
-    want: 'Хочу как Optima Space — собрать мультиссылку под готовый проект',
-    action:
-      'Заберём вашу аналитику и расчёты, упакуем в персональную интерактивную мультиссылку через Модуль Роста.',
+    key: 'pack',
+    badge: 'УПАКОВКА СДЕЛКИ',
+    title: 'Хочу как Optima Space — собрать мультиссылку под готовый проект',
+    desc: 'Заберём вашу аналитику и расчёты, упакуем в персональную интерактивную мультиссылку через Модуль Роста.',
+    messageLine: 'Упаковка сделки: собрать интерактивную мультиссылку под проект (как Optima Space).',
   },
   {
-    id: 'checkup',
-    badge: 'Проверка и стратсессия',
-    want: 'Хочу проверить сделку или оцифровать итоги стратсессии',
-    action:
-      'Прогоним цифры перед куплей/продажей за 30 дней или заведём план действий после стратсессии в Ранскеил Фокус.',
+    key: 'check',
+    badge: 'ПРОВЕРКА ИЛИ ПРОДАЖА',
+    title: 'Нужен чекап бизнеса перед сделкой или покупкой',
+    desc: 'Проведём независимый чекап по стандарту Честной цифры, соберём светофор рисков и паспорт цены.',
+    messageLine: 'Проверка или продажа: провести чекап бизнеса перед сделкой или входом.',
   },
   {
-    id: 'partner',
-    badge: 'Партнёрский контур',
-    want: 'Хочу подключать единый инвест-хаб под своих клиентов',
-    action:
-      'Соединим чекапы Честной цифры, мультиссылки Модуля Роста и ИИ-инструменты Ранскеил под ваши сделки и стратсессии.',
+    key: 'strat',
+    badge: 'СТРАТСЕССИИ И СПРИНТЫ',
+    title: 'Усилить мои проекты технологиями',
+    desc: 'Соединим чекапы Честной цифры, мультиссылки Модуля Роста и ИИ-инструменты Ранскеил под ваши сделки и стратсессии.',
+    messageLine: 'Усилить мои проекты технологиями: чекапы Честной цифры, мультиссылки и ИИ-инструменты Ранскеил.',
   },
-];
+]
 
-const stepIndex = ref<number>(-1);
-const visitedSteps = ref<Set<number>>(new Set());
-const activeModal = ref<'focus' | 'ultra' | null>(null);
-const selectedEntryIds = ref<Array<'multilink' | 'checkup' | 'partner'>>(['multilink']);
-const copied = ref<boolean>(false);
+const selectedScenarios = ref<Set<ScenarioKey>>(new Set(['pack']))
+const copiedReport = ref(false)
 
-const currentStep = computed<StepItem | null>(() => {
-  if (stepIndex.value < 0 || stepIndex.value >= steps.length) return null;
-  return steps[stepIndex.value];
-});
+function toggleScenario(key: ScenarioKey) {
+  const next = new Set(selectedScenarios.value)
+  if (next.has(key)) {
+    if (next.size > 1) next.delete(key)
+  } else {
+    next.add(key)
+  }
+  selectedScenarios.value = next
+  copiedReport.value = false
+}
 
-const checklistItems = computed(() => [
+const checklistItems = [
   {
+    stepIndex: 0,
     label: 'Чекапы на Честной цифре: продать, купить или усилить бизнес',
-    done: visitedSteps.value.has(0),
-    targetStep: 0,
   },
   {
-    label: 'Инвест-хаб и мультиссылки вместо PDF',
-    done: visitedSteps.value.has(1),
-    targetStep: 1,
+    stepIndex: 1,
+    label: 'Инвест-хаб и мультиссылки Модуля Роста вместо PDF',
   },
   {
+    stepIndex: 2,
     label: 'Технологии без первой линии: Ранскеил Фокус и Ультра',
-    done: visitedSteps.value.has(2),
-    targetStep: 2,
   },
-]);
+]
 
-const selectedOptions = computed<EntryOption[]>(() => {
-  return entryOptions.filter((o) => selectedEntryIds.value.includes(o.id));
-});
+const messageForMikhail = computed(() => {
+  const chosen = scenarioOptions
+    .filter((item) => selectedScenarios.value.has(item.key))
+    .map((item) => `• ${item.messageLine}`)
+    .join('\n')
 
-const generatedReport = computed<string>(() => {
-  const visitedNames = steps
-    .slice(0, 3)
-    .filter((_, idx) => visitedSteps.value.has(idx))
-    .map((s) => s.tab);
-  const studiedLine = visitedNames.length > 0 ? visitedNames.join(', ') : 'Обзор не отмечен';
+  return `Михаил, привет! Прошла гид по системе Честной цифры.\n\nИнтересует формат работы:\n${chosen}\n\nГотова обсудить детали и ближайший проект.`
+})
 
-  const pointsLines =
-    selectedOptions.value.length > 0
-      ? selectedOptions.value.map((opt) => `• ${opt.want}`).join('\n')
-      : '• Обсудить формат старта на встрече';
-
-  return [
-    '0ERR.RU → ГИД ПО СИСТЕМЕ',
-    '',
-    `Изучено: ${studiedLine}`,
-    'Точки входа:',
-    pointsLines,
-    '',
-    'Следующий шаг: согласовать время 30-мин. встречи по итогам гида.',
-  ].join('\n');
-});
-
-function toggleEntryOption(id: 'multilink' | 'checkup' | 'partner') {
-  const exists = selectedEntryIds.value.includes(id);
-  if (exists) {
-    selectedEntryIds.value = selectedEntryIds.value.filter((item) => item !== id);
-  } else {
-    selectedEntryIds.value = [...selectedEntryIds.value, id];
-  }
-  copied.value = false;
-}
-
-function markVisited(idx: number) {
-  if (idx >= 0 && idx < steps.length) {
-    const next = new Set(visitedSteps.value);
-    next.add(idx);
-    visitedSteps.value = next;
+async function copyMessageForMikhail() {
+  try {
+    await navigator.clipboard.writeText(messageForMikhail.value)
+    copiedReport.value = true
+    setTimeout(() => {
+      copiedReport.value = false
+    }, 3000)
+  } catch {
+    copiedReport.value = false
   }
 }
 
-function syncFromHash() {
-  const hash = window.location.hash.replace('#', '');
-  if (!hash) {
-    stepIndex.value = -1;
-    return;
-  }
-  const idx = steps.findIndex((s) => s.id === hash);
-  if (idx !== -1) {
-    stepIndex.value = idx;
-    markVisited(idx);
-  }
+function startGuide() {
+  started.value = true
+  activeStep.value = 0
+  visitedSteps.value = new Set([0])
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-function goToStep(idx: number) {
-  stepIndex.value = idx;
-  if (idx >= 0 && idx < steps.length) {
-    markVisited(idx);
-    window.history.replaceState(null, '', `#${steps[idx].id}`);
-  } else {
-    window.history.replaceState(null, '', window.location.pathname);
-  }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+function resetToWelcome() {
+  started.value = false
+  activeStep.value = 0
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function goToStep(index: number) {
+  if (index < 0 || index >= steps.length) return
+  started.value = true
+  activeStep.value = index
+  const next = new Set(visitedSteps.value)
+  next.add(index)
+  visitedSteps.value = next
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function nextStep() {
-  if (stepIndex.value < steps.length - 1) {
-    goToStep(stepIndex.value + 1);
+  if (activeStep.value < steps.length - 1) {
+    goToStep(activeStep.value + 1)
   } else {
-    goToStep(-1);
+    resetToWelcome()
   }
 }
 
-async function copyReport() {
-  try {
-    await navigator.clipboard.writeText(generatedReport.value);
-    copied.value = true;
-    setTimeout(() => {
-      copied.value = false;
-    }, 2500);
-  } catch {
-    const textarea = document.createElement('textarea');
-    textarea.value = generatedReport.value;
-    document.body.appendChild(textarea);
-    textarea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textarea);
-    copied.value = true;
-    setTimeout(() => {
-      copied.value = false;
-    }, 2500);
-  }
-}
+const savedMeta: Array<{ el: HTMLMetaElement; prev: string | null }> = []
+let prevTitle = ''
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && activeModal.value) {
-    activeModal.value = null;
+function upsertMeta(attrName: 'name' | 'property', attrValue: string, content: string) {
+  let el = document.head.querySelector(`meta[${attrName}="${attrValue}"]`) as HTMLMetaElement | null
+  if (el) {
+    savedMeta.push({ el, prev: el.getAttribute('content') })
+    el.setAttribute('content', content)
+  } else {
+    el = document.createElement('meta')
+    el.setAttribute(attrName, attrValue)
+    el.setAttribute('content', content)
+    document.head.appendChild(el)
+    savedMeta.push({ el, prev: null })
   }
 }
 
 onMounted(() => {
-  syncFromHash();
-  window.addEventListener('hashchange', syncFromHash);
-  window.addEventListener('keydown', onKeydown);
-});
+  prevTitle = document.title
+  const ogTitle = 'Гид по системе Честной цифры — для сделок и стратсессий'
+  const ogDesc =
+    'Чекапы за 30 рабочих дней, интерактивные мультиссылки вместо PDF и ИИ-инструменты Ранскеил для усиления проектов.'
+  const ogUrl = 'https://0err.ru/start'
+  const ogImage = 'https://0err.ru/og-start.png'
 
-onUnmounted(() => {
-  window.removeEventListener('hashchange', syncFromHash);
-  window.removeEventListener('keydown', onKeydown);
-});
+  document.title = ogTitle
+  upsertMeta('name', 'description', ogDesc)
+  upsertMeta('property', 'og:type', 'website')
+  upsertMeta('property', 'og:site_name', 'Честная цифра')
+  upsertMeta('property', 'og:title', ogTitle)
+  upsertMeta('property', 'og:description', ogDesc)
+  upsertMeta('property', 'og:url', ogUrl)
+  upsertMeta('property', 'og:image', ogImage)
+  upsertMeta('name', 'twitter:card', 'summary_large_image')
+  upsertMeta('name', 'twitter:title', ogTitle)
+  upsertMeta('name', 'twitter:description', ogDesc)
+  upsertMeta('name', 'twitter:image', ogImage)
+})
+
+onBeforeUnmount(() => {
+  if (prevTitle) document.title = prevTitle
+  for (const item of savedMeta.reverse()) {
+    if (item.prev === null) {
+      item.el.remove()
+    } else {
+      item.el.setAttribute('content', item.prev)
+    }
+  }
+})
 </script>
 
 <template>
-  <div class="start-guide">
-    <!-- Хлебные крошки показываем только внутри шагов 1–4 -->
-    <nav v-if="stepIndex !== -1" class="guide-breadcrumbs" aria-label="Навигация по сайту">
-      <a href="/" class="crumb-link">Честная цифра</a>
-      <span class="crumb-sep">/</span>
-      <button type="button" class="crumb-current is-clickable" @click="goToStep(-1)">
-        Гид по системе
-      </button>
-    </nav>
+  <div class="start-page">
+    <div class="start-container">
+      <nav class="start-breadcrumbs" aria-label="Хлебные крошки">
+        <RouterLink to="/" class="crumb-link">Честная цифра</RouterLink>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-current">Гид по системе</span>
+      </nav>
 
-    <!-- Приветственный экран -->
-    <section v-if="stepIndex === -1" class="welcome-screen">
-      <div class="welcome-badge">С чего начать</div>
-      <h1 class="welcome-title">Гид по системе <span class="mobile-break">Честной цифры</span></h1>
-      <p class="welcome-lead">
-        Чекапы сделок на Честной цифре, интерактивные мультиссылки Модуля Роста и технологии Ранскеил внутри бизнеса. Разберитесь за 2 минуты и выберите формат под свой проект.
-      </p>
+      <!-- ЭКРАН ПРИВЕТСТВИЯ -->
+      <section v-if="!started" class="welcome-screen">
+        <div class="welcome-card">
+          <div class="welcome-badge">НАВИГАТОР ПО СИСТЕМЕ</div>
+          <h1 class="welcome-title">
+            Гид по системе <span class="welcome-title-accent">Честной цифры</span>
+          </h1>
+          <p class="welcome-lead">
+            Разобраться за 2 минуты и выбрать точку входа.
+          </p>
 
-      <button type="button" class="btn-primary btn-start" @click="goToStep(0)">
-        <span>Пройти за 2 минуты</span>
-        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="15 17 20 12 15 7" />
-          <path d="M4 18v-2a4 4 0 0 1 4-4h12" />
-        </svg>
-      </button>
-    </section>
-
-    <!-- Экран шагов 1–4 -->
-    <section v-else-if="currentStep" class="step-screen">
-      <!-- Верхний степпер -->
-      <div class="stepper-wrap">
-        <div class="stepper-bar" role="tablist" aria-label="Шаги гида">
-          <button
-            v-for="(s, idx) in steps"
-            :key="s.id"
-            type="button"
-            role="tab"
-            :aria-selected="idx === stepIndex"
-            class="stepper-item"
-            :class="{ 'is-active': idx === stepIndex, 'is-done': idx < stepIndex }"
-            @click="goToStep(idx)"
-          >
-            <span class="stepper-num">{{ s.num }}</span>
-            <span class="stepper-label">{{ s.tab }}</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Заголовок шага -->
-      <header class="step-header">
-        <h1 class="step-title">{{ currentStep.title }}</h1>
-        <p class="step-subtitle">{{ currentStep.subtitle }}</p>
-      </header>
-
-      <!-- ШАГ 1: ЧЕКАПЫ -->
-      <div v-if="stepIndex === 0" class="cards-layout">
-        <!-- Три равнозначные светлые карточки сценариев -->
-        <div class="cards-row-3">
-          <article class="card card-light">
-            <h2 class="card-title">Продать бизнес</h2>
-            <p class="card-desc">
-              Подтвердить чистую прибыль, найти слабые места до покупателя и защитить цену. Внутри: карта рисков, светофор, паспорт цены и архив расчётов.
-            </p>
-            <div class="card-actions">
-              <a href="/checkups/presale" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Предпродажный чекап ↗
-              </a>
+          <div class="welcome-pillars">
+            <div class="pillar-item">
+              <span class="pillar-num">01</span>
+              <span class="pillar-text">Чекапы перед продажей, покупкой и стратсессией</span>
             </div>
-          </article>
-
-          <article class="card card-light">
-            <h2 class="card-title">Купить или привлечь</h2>
-            <p class="card-desc">
-              Стресс-тест финмодели по 10 блокам, проверка юридической чистоты и реалистичность плана до входа капиталом. Внутри: светофор и инвест-паспорт.
-            </p>
-            <div class="card-actions">
-              <a href="/checkups/invest" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Инвестиционный чекап ↗
-              </a>
+            <div class="pillar-item">
+              <span class="pillar-num">02</span>
+              <span class="pillar-text">Интерактивные мультиссылки вместо тяжёлых PDF</span>
             </div>
-          </article>
-
-          <article class="card card-light">
-            <h2 class="card-title">Усилить бизнес</h2>
-            <p class="card-desc">
-              Найти ограничения роста по 10 блокам и убрать то, что тормозит масштаб. На выходе: приоритетный план изменений с цифрами и ответственными.
-            </p>
-            <div class="card-actions">
-              <a href="/checkups/deep" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Глубокий чекап ↗
-              </a>
+            <div class="pillar-item">
+              <span class="pillar-num">03</span>
+              <span class="pillar-text">Инженеры и ИИ-инструменты Ранскеил без первой линии</span>
             </div>
-          </article>
-        </div>
-
-        <!-- Компактные сдержанные кейсы сделок -->
-        <div class="cases-strip">
-          <article class="case-compact">
-            <div class="case-compact-body">
-              <span class="case-compact-meta">Сеть и франшиза</span>
-              <h3 class="case-compact-title">Vaffel: упаковка сети и сверка плана</h3>
-              <p class="case-compact-desc">
-                Экономика точки, займы, доля в ресторане и пакет ответов на возражения для отдела продаж.
-              </p>
-            </div>
-            <a href="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
-              Кейс Vaffel ↗
-            </a>
-          </article>
-
-          <article class="case-compact">
-            <div class="case-compact-body">
-              <span class="case-compact-meta">Девелопмент</span>
-              <h3 class="case-compact-title">Ubud: инвест-упаковка вилл</h3>
-              <p class="case-compact-desc">
-                Стресс-тест финмодели, сценарии загрузки и прозрачная подача экономики объекта инвесторам.
-              </p>
-            </div>
-            <a href="/checkups/invest/ubud" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
-              Кейс Ubud ↗
-            </a>
-          </article>
-        </div>
-
-        <!-- Телеметрия -->
-        <article class="card card-subtle">
-          <div class="subtle-content">
-            <div>
-              <h3 class="subtle-title">185 чекапов и 426 сигналов в живом потоке</h3>
-              <p class="subtle-desc">
-                Посмотреть в реальном времени, какие показатели проверяет система по выручке, марже и оборотке прямо сейчас.
-              </p>
-            </div>
-            <a href="/#checkups-nonstop" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
-              Телеметрия ↗
-            </a>
           </div>
-        </article>
-      </div>
 
-      <!-- ШАГ 2: ИНВЕСТ-ХАБ -->
-      <div v-else-if="stepIndex === 1" class="cards-layout">
-        <div class="cards-row-2">
-          <!-- Optima Space — живой пример -->
-          <article class="card card-dark no-border">
-            <div class="card-top">
-              <span class="tag tag-light">Коммерческая недвижимость</span>
-            </div>
-            <h2 class="card-title">Кейс: Optima Space</h2>
-            <p class="card-desc">
-              Инвестор открывает ссылку, сам двигает параметры входа, рассчитывает индивидуальное предложение и сразу получает ответы на вопросы по объекту, доходности и окупаемости — без десятков слайдов PDF.
-            </p>
-            <div class="card-actions">
-              <a
-                href="/optima-space/invest"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-card-light"
-              >
-                Покрутить мультиссылку ↗
-              </a>
-              <a
-                href="/checkups/invest/optima-space"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-card-ghost-light"
-              >
-                Смотреть кейс ↗
-              </a>
-            </div>
-          </article>
-
-          <!-- Модуль Роста -->
-          <article class="card card-light">
-            <h2 class="card-title">Модуль Роста</h2>
-            <p class="card-desc">
-              Внутри единого инвест-хаба Честная цифра отвечает за чекапы, технологии даёт Ранскеил, а сборку персональных мультиссылок под ваши проекты и сделки закрывает Модуль Роста. Заберём готовую аналитику и превратим её в интерактивный инструмент продаж.
-            </p>
-            <div class="card-actions">
-              <a
-                href="https://gderost.ru/systems/modular.html"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-card-dark"
-              >
-                Смотреть запуски ↗
-              </a>
-            </div>
-          </article>
+          <div class="welcome-actions">
+            <button type="button" class="btn-start-primary" @click="startGuide">
+              <span>Пройти за 2 минуты</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <!-- ШАГ 3: ТЕХНОЛОГИИ БЕЗ ПЕРВОЙ ЛИНИИ -->
-      <div v-else-if="stepIndex === 2" class="cards-layout">
-        <div class="cards-row-2">
-          <!-- Ранскеил Фокус -->
-          <article class="card card-dark no-border">
-            <div class="card-top">
-              <span class="tag tag-light">Стратсессии и спринты</span>
-              <button type="button" class="info-tip" @click="activeModal = 'focus'">
-                Больше
-              </button>
-            </div>
-            <h2 class="card-title">Ранскеил Фокус</h2>
-            <p class="card-subtitle-inline">Чтобы решения стратсессии не умирали в заметках.</p>
-            <p class="card-desc">
-              Оцифровка гипотез в недельные HADI-циклы: авто-задачи, потоки данных и разбор полётов напрямую с инженерами без переписок с менеджерами.
-            </p>
-            <div class="card-actions">
-              <a
-                href="https://ultra.runscale.ru/?product=focus"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-card-light"
-              >
-                Открыть Ранскеил Фокус ↗
-              </a>
-            </div>
-          </article>
-
-          <!-- Ранскеил Ультра -->
-          <article class="card card-light">
-            <div class="card-top">
-              <span class="tag">Рост под контролем</span>
-              <button type="button" class="info-tip info-tip-dark" @click="activeModal = 'ultra'">
-                Больше
-              </button>
-            </div>
-            <h2 class="card-title">Ранскеил Ультра</h2>
-            <p class="card-subtitle-inline">Инженеры и ИИ внутри бизнеса.</p>
-            <p class="card-desc">
-              Непрерывные чекапы показателей, ранние сигналы об отклонениях, авто-задачи руководителям и контроль исполнения планов без ручной текучки.
-            </p>
-            <div class="card-actions">
-              <a
-                href="https://ultra.runscale.ru/?product=ultra"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-card-dark"
-              >
-                Открыть Ранскеил Ультра ↗
-              </a>
-            </div>
-          </article>
-        </div>
-
-        <!-- Экскурсия -->
-        <article class="card card-subtle">
-          <div class="subtle-content">
-            <div>
-              <h3 class="subtle-title no-top-margin">Экскурсия в бизнес-машину Ультры</h3>
-              <p class="subtle-desc">
-                Как устроены потоки данных, ИИ-агенты и автоматизация управленческих циклов внутри системы.
-              </p>
-            </div>
-            <a
-              href="https://ultra.runscale.ru/live"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-card-outline"
+      <!-- ОСНОВНОЙ ГИД (4 ШАГА) -->
+      <template v-else>
+        <div class="steps-nav-wrap">
+          <div class="steps-nav" role="tablist" aria-label="Разделы гида">
+            <button
+              v-for="step in steps"
+              :key="step.id"
+              type="button"
+              role="tab"
+              :aria-selected="activeStep === step.id"
+              class="step-tab"
+              :class="{
+                'is-active': activeStep === step.id,
+                'is-visited': visitedSteps.has(step.id) && activeStep !== step.id,
+              }"
+              @click="goToStep(step.id)"
             >
-              5 мин. авто-пилот ↗
-            </a>
+              <span class="step-tab-num">{{ step.id + 1 }}</span>
+              <span class="step-tab-label">{{ step.navTitle }}</span>
+            </button>
           </div>
-        </article>
-      </div>
+        </div>
 
-      <!-- ШАГ 4: ГДЕ Я (2 блока: Сейчас и Далее) -->
-      <div v-else-if="stepIndex === 3" class="cards-layout">
-        <!-- Блок 1: Сейчас -->
-        <article class="card card-subtle">
-          <div class="roadmap-node-inline">
-            <div class="node-marker">Сейчас</div>
-            <div class="node-body">
-              <div class="node-title">Есть понимание системы</div>
-              <ul class="inline-checklist">
-                <li
-                  v-for="item in checklistItems"
-                  :key="item.targetStep"
-                  class="inline-check-item"
-                  :class="{ 'is-checked': item.done }"
-                  @click="goToStep(item.targetStep)"
-                >
+        <header class="step-header">
+          <h1 class="step-title">{{ steps[activeStep].title }}</h1>
+          <p class="step-subtitle">{{ steps[activeStep].subtitle }}</p>
+        </header>
+
+        <!-- ШАГ 1: ЧЕКАПЫ -->
+        <section v-if="activeStep === 0" class="step-body">
+          <div class="cards-grid-3">
+            <article class="guide-card card-light">
+              <div class="card-tag">ПРОДАТЬ БИЗНЕС</div>
+              <h2 class="card-title">Чекап перед продажей</h2>
+              <p class="card-text">
+                Подтвердить чистую прибыль и снять дисконт покупателя за непрозрачность. На выходе: карта рисков, светофор, паспорт цены и архив расчётов.
+              </p>
+              <div class="card-footer">
+                <RouterLink to="/checkups/presale" target="_blank" rel="noopener noreferrer" class="card-link">
+                  Состав чекапа ↗
+                </RouterLink>
+              </div>
+            </article>
+
+            <article class="guide-card card-light">
+              <div class="card-tag">КУПИТЬ АКТИВ</div>
+              <h2 class="card-title">Чекап перед сделкой</h2>
+              <p class="card-text">
+                Проверить экономику актива, скрытые обязательства и реалистичность модели до входа деньгами. На выходе: светофор рисков и инвест-паспорт.
+              </p>
+              <div class="card-footer">
+                <RouterLink to="/checkups/invest" target="_blank" rel="noopener noreferrer" class="card-link">
+                  Состав чекапа ↗
+                </RouterLink>
+              </div>
+            </article>
+
+            <article class="guide-card card-light">
+              <div class="card-tag">УСИЛИТЬ КОМПАНИЮ</div>
+              <h2 class="card-title">Глубокий чекап роста</h2>
+              <p class="card-text">
+                Найти ограничения в деньгах, воронке, команде и операциях по 10 блокам, чтобы убрать то, что мешает расти, и увеличить маржу перед стратсессией.
+              </p>
+              <div class="card-footer">
+                <RouterLink to="/checkups/deep" target="_blank" rel="noopener noreferrer" class="card-link">
+                  Состав чекапа ↗
+                </RouterLink>
+              </div>
+            </article>
+          </div>
+
+          <div class="cases-block">
+            <div class="cases-head">
+              <span class="cases-label">ЖИВЫЕ КЕЙСЫ ЧЕКАПОВ</span>
+            </div>
+            <div class="cards-grid-2">
+              <RouterLink to="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="case-tile">
+                <div class="case-tile-top">
+                  <span class="case-badge">ИНВЕСТ-ЧЕКАП</span>
+                  <span class="case-arrow">↗</span>
+                </div>
+                <h3 class="case-title">Кейс: Vaffel</h3>
+                <p class="case-desc">Проверка экономики сети перед масштабированием и привлечением инвестиций.</p>
+              </RouterLink>
+
+              <RouterLink to="/checkups/invest/ubud" target="_blank" rel="noopener noreferrer" class="case-tile">
+                <div class="case-tile-top">
+                  <span class="case-badge">ИНВЕСТ-ЧЕКАП</span>
+                  <span class="case-arrow">↗</span>
+                </div>
+                <h3 class="case-title">Кейс: Ubud</h3>
+                <p class="case-desc">Разбор модели девелоперского проекта и проверка расчётов для входа инвестора.</p>
+              </RouterLink>
+            </div>
+          </div>
+
+          <div class="cheat-box">
+            <span class="cheat-badge">ЧИТ-КОД</span>
+            <p class="cheat-text">
+              В основе — 185+ проведённых чекапов и 426 типовых сигналов риска. Весь поток в реальном времени открыт в блоке
+              <RouterLink to="/#checkups-nonstop" target="_blank" rel="noopener noreferrer" class="inline-accent-link">«Чекапы нон-стоп» ↗</RouterLink>.
+            </p>
+          </div>
+        </section>
+
+        <!-- ШАГ 2: ИНВЕСТ-ХАБ И МУЛЬТИССЫЛКИ -->
+        <section v-if="activeStep === 1" class="step-body">
+          <div class="cards-grid-2-featured">
+            <article class="guide-card card-dark">
+              <h2 class="card-title">Кейс: Optima Space</h2>
+              <p class="card-text">
+                Вместо статичной презентации в PDF покупатель получает живую мультиссылку: финмодель, калькулятор доходности, сценарии выхода и подтверждённые цифры чекапа в одном окне.
+              </p>
+              <div class="card-actions-row">
+                <RouterLink to="/checkups/invest/optima-space" target="_blank" rel="noopener noreferrer" class="btn-card-light">
+                  Открыть кейс ↗
+                </RouterLink>
+                <RouterLink to="/optima-space/invest" target="_blank" rel="noopener noreferrer" class="btn-card-ghost">
+                  Калькулятор сделки ↗
+                </RouterLink>
+              </div>
+            </article>
+
+            <article class="guide-card card-light">
+              <div class="card-tag">ДВИЖОК УПАКОВКИ</div>
+              <h2 class="card-title">Модуль Роста</h2>
+              <p class="card-text">
+                Собираем персональные мультиссылки под каждый проект, стратсессию или сделку: обновляемые показатели, интерактивные калькуляторы и защищённый доступ для инвесторов.
+              </p>
+              <div class="card-footer">
+                <a href="https://gderost.ru/systems/modular.html" target="_blank" rel="noopener noreferrer" class="card-link">
+                  Смотреть Модуль Роста ↗
+                </a>
+              </div>
+            </article>
+          </div>
+
+          <div class="cheat-box">
+            <span class="cheat-badge">ЧИТ-КОД</span>
+            <p class="cheat-text">
+              Если у вас уже есть расчёты и презентация по проекту, мы можем забрать их и упаковать в такую же мультиссылку без переделки вашей аналитики.
+            </p>
+          </div>
+        </section>
+
+        <!-- ШАГ 3: ТЕХНОЛОГИИ -->
+        <section v-if="activeStep === 2" class="step-body">
+          <div class="cards-grid-2-featured">
+            <article class="guide-card card-dark">
+              <div class="card-tag tag-dark-accent">РОСТ ПОД КОНТРОЛЕМ</div>
+              <h2 class="card-title">Ранскеил Фокус</h2>
+              <p class="card-text">
+                Оцифровка гипотез в недельные HADI-циклы: авто-задачи, потоки данных и разбор полётов напрямую с инженерами без переписок с менеджерами.
+              </p>
+              <div class="card-actions-row">
+                <a href="https://ultra.runscale.ru/?product=focus" target="_blank" rel="noopener noreferrer" class="btn-card-light">
+                  Открыть Фокус ↗
+                </a>
+              </div>
+            </article>
+
+            <article class="guide-card card-light">
+              <div class="card-tag">ЯДРО АВТОМАТИЗАЦИИ</div>
+              <h2 class="card-title">Ранскеил Ультра</h2>
+              <p class="card-text">
+                Коннекторы к 1С, CRM, банкам и учётным системам, ИИ-агенты контроля метрик и сборка дашбордов без раздувания штата.
+              </p>
+              <div class="card-footer">
+                <a href="https://ultra.runscale.ru/?product=ultra" target="_blank" rel="noopener noreferrer" class="card-link">
+                  Возможности Ультры ↗
+                </a>
+              </div>
+            </article>
+          </div>
+
+          <article class="guide-card card-light card-wide">
+            <div class="card-wide-inner">
+              <div class="card-wide-copy">
+                <h2 class="card-title">Экскурсия в бизнес-машину Ультры</h2>
+                <p class="card-text">
+                  Живой контур работы: как собираются сигналы по компаниям, как запускаются спринты и как выглядит система изнутри в реальном времени.
+                </p>
+              </div>
+              <div class="card-wide-action">
+                <a href="https://ultra.runscale.ru/live" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
+                  Смотреть запуски ↗
+                </a>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ШАГ 4: ГДЕ Я -->
+        <section v-if="activeStep === 3" class="step-body">
+          <!-- БЛОК 1: СЕЙЧАС -->
+          <div class="roadmap-panel">
+            <div class="roadmap-panel-head">
+              <span class="roadmap-pill pill-neutral">СЕЙЧАС</span>
+              <h2 class="roadmap-heading">Есть понимание системы</h2>
+            </div>
+            <div class="checklist-list">
+              <button
+                v-for="item in checklistItems"
+                :key="item.stepIndex"
+                type="button"
+                class="checklist-row"
+                @click="goToStep(item.stepIndex)"
+              >
+                <span class="checklist-left">
                   <svg
-                    v-if="item.done"
+                    v-if="visitedSteps.has(item.stepIndex)"
                     xmlns="http://www.w3.org/2000/svg"
                     width="24"
                     height="24"
@@ -514,7 +473,8 @@ onUnmounted(() => {
                     stroke-width="2"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    class="lucide lucide-circle-check-big preview-icon check-svg"
+                    class="preview-icon icon-checked"
+                    aria-hidden="true"
                   >
                     <path d="M21.801 10A10 10 0 1 1 17 3.335" />
                     <path d="m9 11 3 3L22 4" />
@@ -530,254 +490,217 @@ onUnmounted(() => {
                     stroke-width="2"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    class="lucide lucide-circle preview-icon check-svg"
+                    class="preview-icon icon-unchecked"
+                    aria-hidden="true"
                   >
                     <circle cx="12" cy="12" r="10" />
                   </svg>
-                  <span class="check-text">{{ item.label }}</span>
-                  <span class="check-action-icon" aria-label="Открыть раздел" title="Открыть раздел">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      class="lucide lucide-undo-2 preview-icon"
-                    >
-                      <path d="M9 14 4 9l5-5" />
-                      <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
-                    </svg>
-                  </span>
-                </li>
-              </ul>
+                  <span class="checklist-label">{{ item.label }}</span>
+                </span>
+                <span class="checklist-back" aria-label="Вернуться к разделу">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="preview-icon">
+                    <path d="M9 14 4 9l5-5" />
+                    <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
+                  </svg>
+                </span>
+              </button>
             </div>
           </div>
-        </article>
 
-        <!-- Блок 2: Далее (Точка входа + системный отчёт) -->
-        <article class="card card-dark">
-          <div class="roadmap-header-row">
-            <span class="node-marker is-accent">Далее</span>
-            <h2 class="card-title no-margin">Точка входа</h2>
-          </div>
+          <!-- БЛОК 2: ДАЛЕЕ -->
+          <div class="roadmap-panel">
+            <div class="roadmap-panel-head">
+              <span class="roadmap-pill pill-accent">ДАЛЕЕ</span>
+              <h2 class="roadmap-heading">Точка входа</h2>
+            </div>
 
-          <div class="entry-options">
-            <button
-              v-for="opt in entryOptions"
-              :key="opt.id"
-              type="button"
-              class="entry-option-btn"
-              :class="{ 'is-selected': selectedEntryIds.includes(opt.id) }"
-              @click="toggleEntryOption(opt.id)"
-            >
-              <svg
-                v-if="selectedEntryIds.includes(opt.id)"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="lucide lucide-circle-dot preview-icon entry-bullet-svg"
+            <div class="scenarios-list">
+              <button
+                v-for="opt in scenarioOptions"
+                :key="opt.key"
+                type="button"
+                class="scenario-card"
+                :class="{ 'is-selected': selectedScenarios.has(opt.key) }"
+                @click="toggleScenario(opt.key)"
               >
-                <circle cx="12" cy="12" r="1" />
-                <circle cx="12" cy="12" r="10" />
-              </svg>
-              <svg
-                v-else
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="lucide lucide-circle preview-icon entry-bullet-svg"
-              >
-                <circle cx="12" cy="12" r="10" />
-              </svg>
-              <div class="entry-opt-content">
-                <div class="entry-opt-badge">{{ opt.badge }}</div>
-                <div class="entry-opt-want">{{ opt.want }}</div>
-                <div class="entry-opt-action">{{ opt.action }}</div>
-              </div>
-            </button>
-          </div>
+                <span class="scenario-icon-wrap">
+                  <svg
+                    v-if="selectedScenarios.has(opt.key)"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="preview-icon scenario-bullet-active"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="12" cy="12" r="10" />
+                  </svg>
+                  <svg
+                    v-else
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="preview-icon scenario-bullet-idle"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                  </svg>
+                </span>
+                <span class="scenario-content">
+                  <span class="scenario-badge">{{ opt.badge }}</span>
+                  <span class="scenario-title">{{ opt.title }}</span>
+                  <span class="scenario-desc">{{ opt.desc }}</span>
+                </span>
+              </button>
+            </div>
 
-          <div class="code-box">
-            <pre class="code-preview">{{ generatedReport }}</pre>
-          </div>
-
-          <div class="card-actions">
-            <button type="button" class="btn-card-accent btn-cta-main" @click="copyReport">
-              <template v-if="copied">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="lucide lucide-message-circle-dashed-check preview-icon btn-icon"
+            <div class="message-composer">
+              <div class="composer-label">ГОТОВОЕ СООБЩЕНИЕ ДЛЯ МИХАИЛА</div>
+              <pre class="composer-preview">{{ messageForMikhail }}</pre>
+              <div class="composer-actions">
+                <button
+                  type="button"
+                  class="btn-copy-mikhail"
+                  :class="{ 'is-copied': copiedReport }"
+                  @click="copyMessageForMikhail"
                 >
-                  <path d="M10.1 2.182a10 10 0 0 1 3.8 0" />
-                  <path d="M13.9 21.818a10 10 0 0 1-3.8 0" />
-                  <path d="M17.609 3.72a10 10 0 0 1 2.69 2.7" />
-                  <path d="M2.182 13.9a10 10 0 0 1 0-3.8" />
-                  <path d="M20.28 17.61a10 10 0 0 1-2.7 2.69" />
-                  <path d="M21.818 10.1a10 10 0 0 1 0 3.8" />
-                  <path d="M3.721 6.391a10 10 0 0 1 2.7-2.69" />
-                  <path d="m6.163 21.117-2.906.85a1 1 0 0 1-1.236-1.169l.965-2.98" />
-                  <path d="m16 9-5.5 5.5L8 12" />
-                </svg>
-                <span>Можно отправлять Михаилу</span>
-              </template>
-              <span v-else>Скопировать для Михаила</span>
-            </button>
+                  <svg
+                    v-if="copiedReport"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="preview-icon"
+                    aria-hidden="true"
+                  >
+                    <path d="M10.1 2.182a10 10 0 0 1 3.8 0" />
+                    <path d="M13.9 21.818a10 10 0 0 1-3.8 0" />
+                    <path d="M17.609 3.72a10 10 0 0 1 2.69 2.7" />
+                    <path d="M2.182 13.9a10 10 0 0 1 0-3.8" />
+                    <path d="M20.28 17.61a10 10 0 0 1-2.7 2.69" />
+                    <path d="M21.818 10.1a10 10 0 0 1 0 3.8" />
+                    <path d="M3.721 6.391a10 10 0 0 1 2.7-2.69" />
+                    <path d="m6.163 21.117-2.906.85a1 1 0 0 1-1.236-1.169l.965-2.98" />
+                    <path d="m16 9-5.5 5.5L8 12" />
+                  </svg>
+                  <span>{{ copiedReport ? 'Можно отправлять Михаилу' : 'Скопировать для Михаила' }}</span>
+                </button>
+              </div>
+            </div>
           </div>
-        </article>
 
-        <!-- Нижний компактный ряд: Партнёрство и Правовая база в едином стиле -->
-        <div class="cards-row-2">
-          <article class="card card-light">
-            <div class="card-top">
-              <span class="tag">Партнёрский контур</span>
-            </div>
-            <h2 class="card-title">Аналитика может больше</h2>
-            <p class="card-desc">
-              Условия для аналитиков, брокеров и организаторов стратсессий: как зарабатывать на чекапах, мультиссылках и сопровождении сделок.
-            </p>
-            <div class="card-actions">
-              <a href="/pro" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
-                Оценить предложение ↗
-              </a>
-            </div>
-          </article>
+          <!-- БЛОК 3: РЕЗУЛЬТАТ + ПАРТНЁРСКИЙ КОНТУР -->
+          <div class="cards-grid-2-featured">
+            <article class="guide-card card-light">
+              <div class="card-tag">РЕЗУЛЬТАТ</div>
+              <h2 class="card-title">Инвест-хабы и мультиссылки вместо PDF</h2>
+              <p class="card-text">
+                Ваши клиенты получают прозрачную цифру и живую интерактивную витрину сделки, а вы — технологический бэк-офис без рутины.
+              </p>
+              <div class="card-footer">
+                <RouterLink to="/apply?mode=test-drive" target="_blank" rel="noopener noreferrer" class="card-link">
+                  Запросить тест-драйв ↗
+                </RouterLink>
+              </div>
+            </article>
 
-          <article class="card card-light">
-            <div class="card-top">
-              <span class="tag">Все прозрачно</span>
-            </div>
-            <h2 class="card-title">Регламент и правовая база</h2>
-            <p class="card-desc">
-              Правила работы с конфиденциальными данными, порядок оказания услуг и стандартные соглашения о неразглашении (NDA).
-            </p>
-            <div class="card-actions">
-              <a href="/legal" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
-                Открыть документы ↗
-              </a>
-            </div>
-          </article>
-        </div>
-      </div>
-
-      <!-- Светлая нижняя стики-панель навигации -->
-      <footer class="bottom-nav">
-        <span class="step-counter">Шаг {{ stepIndex + 1 }} из {{ steps.length }}</span>
-
-        <div class="bottom-buttons">
-          <button
-            v-if="stepIndex < steps.length - 1"
-            type="button"
-            class="btn-bottom-ghost"
-            @click="goToStep(-1)"
-          >
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 14 4 9l5-5" />
-              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" />
-            </svg>
-            <span>В начало</span>
-          </button>
-
-          <button
-            type="button"
-            :class="stepIndex < steps.length - 1 ? 'btn-bottom-accent' : 'btn-bottom-dark'"
-            @click="nextStep"
-          >
-            <span>{{ stepIndex < steps.length - 1 ? 'Дальше' : 'В начало гида' }}</span>
-            <svg v-if="stepIndex < steps.length - 1" class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 17 20 12 15 7" />
-              <path d="M4 18v-2a4 4 0 0 1 4-4h12" />
-            </svg>
-            <svg v-else class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 14 4 9l5-5" />
-              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" />
-            </svg>
-          </button>
-        </div>
-      </footer>
-    </section>
-
-    <!-- Модальные окна для Шага 3 -->
-    <div v-if="activeModal" class="modal-backdrop" @click.self="activeModal = null">
-      <!-- Модалка Фокус -->
-      <div v-if="activeModal === 'focus'" class="modal-card" role="dialog" aria-modal="true">
-        <button type="button" class="modal-close-text" @click="activeModal = null">
-          Меньше
-        </button>
-        <span class="tag tag-accent">Ранскеил Фокус</span>
-        <h3 class="modal-title">Сопровождение стратсессий и еженедельный трекинг</h3>
-        <p class="modal-text">
-          Подходит, когда после стратсессии нужно превратить договорённости в регулярный трек: гипотезы упаковываются в недельные HADI-циклы с проверкой на цифрах и разбором полётов без первой линии менеджеров.
-        </p>
-      </div>
-
-      <!-- Модалка Ультра -->
-      <div v-else-if="activeModal === 'ultra'" class="modal-card" role="dialog" aria-modal="true">
-        <button type="button" class="modal-close-text" @click="activeModal = null">
-          Меньше
-        </button>
-        <span class="tag tag-accent">Ранскеил Ультра</span>
-        <h3 class="modal-title">Постоянный контур контроля бизнеса</h3>
-        <p class="modal-text">
-          Для зрелых компаний (от 300 млн ₽/год), где цена управленческой ошибки высока. Инженеры Ранскеил подключают потоки данных, настраивают непрерывные чекапы и авто-задачи для руководителей.
-        </p>
-      </div>
+            <article class="guide-card card-light">
+              <div class="card-tag">ПАРТНЁРСКИЙ КОНТУР</div>
+              <h2 class="card-title">Всё прозрачно</h2>
+              <p class="card-text">
+                До 50% с каждого чекапа и до 15% от комиссии M&amp;A-сделки. Юридический контур, сбор данных и инженеры — на стороне платформы.
+              </p>
+              <div class="card-footer">
+                <RouterLink to="/pro" target="_blank" rel="noopener noreferrer" class="card-link">
+                  Оценить предложение ↗
+                </RouterLink>
+              </div>
+            </article>
+          </div>
+        </section>
+      </template>
     </div>
+
+    <!-- НИЖНИЙ СВЕТЛЫЙ СТИКИ-БАР -->
+    <footer v-if="started" class="sticky-footer">
+      <div class="sticky-footer-inner">
+        <span class="sticky-step-counter">Шаг {{ activeStep + 1 }} из {{ steps.length }}</span>
+        <button
+          type="button"
+          class="sticky-cta"
+          :class="activeStep < steps.length - 1 ? 'sticky-cta--next' : 'sticky-cta--restart'"
+          @click="nextStep"
+        >
+          <template v-if="activeStep < steps.length - 1">
+            <span>Дальше</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </template>
+          <template v-else>
+            <span>В начало гида</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
+          </template>
+        </button>
+      </div>
+    </footer>
   </div>
 </template>
 
 <style scoped>
-.start-guide {
-  max-width: 1040px;
+.start-page {
+  min-height: 100vh;
+  background: #141810;
+  color: #ebf1e5;
+  padding-bottom: 96px;
+}
+
+.start-container {
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 20px 20px 108px;
-  color: #EBF1E5;
-  font-family: inherit;
+  padding: 24px 20px 48px;
 }
 
 /* Хлебные крошки */
-.guide-breadcrumbs {
+.start-breadcrumbs {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 13px;
-  color: #8F9988;
-  margin-bottom: 16px;
+  color: #8f9888;
+  margin-bottom: 24px;
 }
 
 .crumb-link {
-  color: #B4BEB0;
+  color: #b7c0af;
   text-decoration: none;
-  font-weight: 500;
   transition: color 0.15s ease;
 }
 
 .crumb-link:hover {
-  color: #EBF1E5;
-  text-decoration: underline;
+  color: #ebf1e5;
 }
 
 .crumb-sep {
@@ -785,803 +708,848 @@ onUnmounted(() => {
 }
 
 .crumb-current {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  color: #B4BEB0;
-  cursor: pointer;
-}
-
-.crumb-current:hover {
-  color: #EBF1E5;
-  text-decoration: underline;
+  color: #7c8576;
 }
 
 /* Приветственный экран */
 .welcome-screen {
-  min-height: 72vh;
+  min-height: calc(100vh - 160px);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+
+.welcome-card {
+  width: 100%;
+  max-width: 720px;
+  background: #1c2118;
+  border: 1px solid rgba(235, 241, 229, 0.1);
+  border-radius: 28px;
+  padding: 44px 40px;
   text-align: center;
-  padding: 32px 16px;
 }
 
 .welcome-badge {
   display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #9ba593;
+  background: rgba(235, 241, 229, 0.07);
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(235, 241, 229, 0.1);
-  border: 1px solid #5E6758;
-  color: #EBF1E5;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .welcome-title {
-  font-size: clamp(30px, 4.8vw, 48px);
-  line-height: 1.12;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1.06;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #EBF1E5;
-  margin: 0 0 18px;
-  max-width: 760px;
+  letter-spacing: -0.025em;
+  color: #ebf1e5;
+  margin: 0 0 16px;
+}
+
+.welcome-title-accent {
+  color: #e86a33;
 }
 
 .welcome-lead {
-  font-size: clamp(16px, 2vw, 19px);
-  line-height: 1.55;
-  color: #B4BEB0;
-  max-width: 660px;
-  margin: 0 0 32px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #aeb7a6;
+  max-width: 540px;
+  margin: 0 auto 32px;
 }
 
-/* Сегментированный переключатель */
-.stepper-wrap {
-  margin-bottom: 26px;
+.welcome-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  text-align: left;
+  margin-bottom: 34px;
 }
 
-.stepper-bar {
+.pillar-item {
+  background: rgba(235, 241, 229, 0.04);
+  border: 1px solid rgba(235, 241, 229, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pillar-num {
+  font-family: 'CHC-IBM-Plex-Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: #e86a33;
+}
+
+.pillar-text {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #dce3d5;
+}
+
+.welcome-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-start-primary {
   display: inline-flex;
-  width: 100%;
-  padding: 4px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #e86a33;
+  color: #ffffff;
+  border: none;
   border-radius: 14px;
-  background: #1B1E18;
-  border: 1px solid #3E4539;
-  gap: 4px;
+  padding: 16px 28px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
-.stepper-item {
-  flex: 1;
+.btn-start-primary:hover {
+  background: #f0753f;
+  transform: translateY(-1px);
+}
+
+/* Таб-навигация */
+.steps-nav-wrap {
+  margin-bottom: 28px;
+}
+
+.steps-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  background: #1b2017;
+  padding: 6px;
+  border-radius: 18px;
+  border: 1px solid rgba(235, 241, 229, 0.08);
+}
+
+.step-tab {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 11px 12px;
   border: none;
+  border-radius: 13px;
   background: transparent;
-  color: #8F9988;
+  color: #9aa393;
   font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.stepper-item:hover {
-  color: #EBF1E5;
-  background: rgba(235, 241, 229, 0.06);
-}
-
-.stepper-item.is-active {
-  background: #EBF1E5;
-  color: #141810;
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  min-width: 0;
 }
 
-.stepper-item.is-done:not(.is-active) {
-  color: #C7D1C2;
+.step-tab:hover {
+  color: #ebf1e5;
 }
 
-.stepper-num {
+.step-tab.is-active {
+  background: #ebf1e5;
+  color: #141810;
+}
+
+.step-tab-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  background: rgba(235, 241, 229, 0.12);
+  background: rgba(235, 241, 229, 0.1);
+  color: inherit;
+  flex-shrink: 0;
 }
 
-.stepper-item.is-active .stepper-num {
+.step-tab.is-active .step-tab-num {
   background: #141810;
-  color: #EBF1E5;
+  color: #ebf1e5;
+}
+
+.step-tab.is-visited .step-tab-num {
+  background: rgba(143, 184, 114, 0.2);
+  color: #a9cf8c;
+}
+
+.step-tab-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Заголовок шага */
 .step-header {
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 
 .step-title {
-  font-size: clamp(26px, 3.6vw, 38px);
-  line-height: 1.15;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: clamp(28px, 4.2vw, 44px);
+  line-height: 1.08;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #EBF1E5;
+  color: #ebf1e5;
   margin: 0 0 10px;
 }
 
 .step-subtitle {
-  font-size: clamp(16px, 2.1vw, 20px);
+  font-size: 17px;
   line-height: 1.45;
-  font-weight: 400;
-  color: #B4BEB0;
-  margin: 0;
-  max-width: 860px;
-}
-
-/* Сетка карточек */
-.cards-layout {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.cards-row-2 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-
-.cards-row-3 {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
-
-.card {
-  border-radius: 20px;
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.card-dark {
-  background: #1B1E18;
-  border: 1px solid #5E6758;
-  color: #EBF1E5;
-}
-
-.card-dark.no-border {
-  border: none;
-}
-
-.card-light {
-  background: #EBF1E5;
-  border: 1px solid #CED6C6;
-  color: #141810;
-}
-
-.card-subtle {
-  background: rgba(235, 241, 229, 0.06);
-  border: 1px solid #4A5245;
-  padding: 18px 22px;
-  color: #EBF1E5;
-}
-
-/* Компактные кейсы на Шаге 1 */
-.cases-strip {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.case-compact {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 18px;
-  border-radius: 16px;
-  background: rgba(235, 241, 229, 0.04);
-  border: 1px solid #3E4539;
-  color: #EBF1E5;
-}
-
-.case-compact-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.case-compact-meta {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #8F9988;
-  margin-bottom: 3px;
-}
-
-.case-compact-title {
-  font-size: 15px;
-  font-weight: 700;
-  margin: 0 0 3px;
-  color: #EBF1E5;
-}
-
-.case-compact-desc {
-  font-size: 13px;
-  line-height: 1.4;
-  color: #9FA899;
+  color: #9ba494;
   margin: 0;
 }
 
-.subtle-content {
+/* Контент шагов */
+.step-body {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 20px;
 }
 
-.subtle-title {
-  font-size: 17px;
-  font-weight: 700;
-  margin: 6px 0 4px;
-  color: #EBF1E5;
+.cards-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
 }
 
-.subtle-title.no-top-margin {
-  margin-top: 0;
-}
-
-.subtle-desc {
-  font-size: 14px;
-  line-height: 1.45;
-  color: #B4BEB0;
-  margin: 0;
-  max-width: 660px;
-}
-
-.card-top {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.tag {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #DCE4D5;
-  color: #141810;
-}
-
-.tag-light {
-  background: rgba(235, 241, 229, 0.14);
-  color: #EBF1E5;
-}
-
-.tag-accent {
-  background: #E86A33;
-  color: #FFFFFF;
-}
-
-.info-tip {
-  margin-left: auto;
-  background: rgba(235, 241, 229, 0.14);
-  border: none;
-  color: #EBF1E5;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.info-tip:hover {
-  background: rgba(235, 241, 229, 0.24);
-}
-
-.info-tip-dark {
-  background: #DCE4D5;
-  color: #141810;
-}
-
-.info-tip-dark:hover {
-  background: #CDD7C4;
-}
-
-.card-title {
-  font-size: 20px;
-  line-height: 1.25;
-  font-weight: 700;
-  margin: 0 0 8px;
-}
-
-.card-title.no-margin {
-  margin: 0;
-}
-
-.card-subtitle-inline {
-  font-size: 15px;
-  font-weight: 600;
-  margin: 0 0 6px;
-  opacity: 0.92;
-}
-
-.card-desc {
-  font-size: 14.5px;
-  line-height: 1.5;
-  margin: 0 0 16px;
-  opacity: 0.88;
-}
-
-/* Шаг 4: Блоки Сейчас и Далее */
-.roadmap-node-inline {
-  display: flex;
-  align-items: flex-start;
+.cards-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.roadmap-header-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+.cards-grid-2-featured {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
-.node-marker {
-  padding: 4px 10px;
-  border-radius: 999px;
+.guide-card {
+  border-radius: 22px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.card-light {
+  background: #ebf1e5;
+  color: #141810;
+}
+
+.card-dark {
+  background: #1f251b;
+  color: #ebf1e5;
+  border: none;
+}
+
+.card-tag {
+  display: inline-block;
+  align-self: flex-start;
   font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: rgba(235, 241, 229, 0.14);
-  color: #EBF1E5;
-  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(20, 24, 16, 0.08);
+  color: #141810;
 }
 
-.node-marker.is-accent {
-  background: #E86A33;
-  color: #FFFFFF;
+.tag-dark-accent {
+  background: rgba(232, 106, 51, 0.18);
+  color: #f38a5b;
 }
 
-.node-body {
-  flex: 1;
-}
-
-.node-title {
-  font-size: 16px;
+.card-title {
+  font-size: 21px;
+  line-height: 1.22;
   font-weight: 700;
-  margin-bottom: 8px;
-  color: #EBF1E5;
-}
-
-.inline-checklist {
-  list-style: none;
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 
-.inline-check-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: rgba(20, 24, 16, 0.55);
-  border: 1px solid rgba(235, 241, 229, 0.14);
-  font-size: 13.5px;
-  color: #EBF1E5;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.inline-check-item:hover {
-  background: rgba(235, 241, 229, 0.12);
-  border-color: rgba(235, 241, 229, 0.3);
-}
-
-.check-svg {
-  width: 22px;
-  height: 22px;
-  color: #8F9988;
-  flex-shrink: 0;
-  transition: color 0.15s ease;
-}
-
-.inline-check-item.is-checked .check-svg {
-  color: #E86A33;
-}
-
-.check-text {
+.card-text {
+  font-size: 14.5px;
+  line-height: 1.52;
+  margin: 0;
+  opacity: 0.84;
   flex: 1;
 }
 
-.check-action-icon {
+.card-footer {
+  padding-top: 4px;
+}
+
+.card-link {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  color: #8F9988;
-  transition: color 0.15s ease;
-}
-
-.inline-check-item:hover .check-action-icon {
-  color: #EBF1E5;
-}
-
-/* Мультивыбор точек входа на странице */
-.entry-options {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.entry-option-btn {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  text-align: left;
-  width: 100%;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(235, 241, 229, 0.06);
-  border: 1.5px solid #3E4539;
-  color: #EBF1E5;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.entry-option-btn:hover {
-  background: rgba(235, 241, 229, 0.1);
-  border-color: #5E6758;
-}
-
-.entry-option-btn.is-selected {
-  background: rgba(232, 106, 51, 0.12);
-  border-color: #E86A33;
-}
-
-.entry-bullet-svg {
-  width: 24px;
-  height: 24px;
-  color: #8F9988;
-  margin-top: 1px;
-  flex-shrink: 0;
-  transition: color 0.15s ease;
-}
-
-.entry-option-btn.is-selected .entry-bullet-svg {
-  color: #E86A33;
-}
-
-.entry-opt-content {
-  flex: 1;
-}
-
-.entry-opt-badge {
-  font-size: 11.5px;
+  gap: 4px;
+  font-size: 14px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: #8F9988;
-  margin-bottom: 4px;
+  color: #141810;
+  text-decoration: none;
+  border-bottom: 1.5px solid rgba(20, 24, 16, 0.28);
+  padding-bottom: 2px;
+  transition: border-color 0.15s ease;
 }
 
-.entry-option-btn.is-selected .entry-opt-badge {
-  color: #E86A33;
+.card-link:hover {
+  border-color: #141810;
 }
 
-.entry-opt-want {
-  font-size: 15.5px;
-  font-weight: 700;
-  line-height: 1.3;
-  margin-bottom: 4px;
-  color: #EBF1E5;
-}
-
-.entry-opt-action {
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: #C9B2A6;
-  transition: color 0.15s ease;
-}
-
-.entry-option-btn.is-selected .entry-opt-action {
-  color: #E5A587;
-}
-
-.code-box {
-  background: #141810;
-  border: 1px solid #3E4539;
-  color: #EBF1E5;
-  border-radius: 14px;
-  padding: 16px 18px;
-  margin-bottom: 16px;
-}
-
-.code-preview {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: #EBF1E5;
-}
-
-/* Кнопки на карточках */
-.card-actions {
+.card-actions-row {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: auto;
-}
-
-.btn-card-light,
-.btn-card-dark,
-.btn-card-ghost-light,
-.btn-card-outline,
-.btn-card-accent {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  border: none;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
 }
 
 .btn-card-light {
-  background: #EBF1E5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ebf1e5;
   color: #141810;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 16px;
+  border-radius: 11px;
+  text-decoration: none;
 }
 
-.btn-card-ghost-light {
-  background: rgba(235, 241, 229, 0.14);
-  color: #EBF1E5;
+.btn-card-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(235, 241, 229, 0.1);
+  color: #ebf1e5;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 16px;
+  border-radius: 11px;
+  text-decoration: none;
 }
 
 .btn-card-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: #141810;
-  color: #EBF1E5;
-}
-
-.btn-card-accent {
-  background: #E86A33;
-  color: #FFFFFF;
-}
-
-.btn-cta-main {
-  padding: 12px 22px;
-  font-size: 15px;
-}
-
-.btn-icon {
-  flex-shrink: 0;
-}
-
-.btn-card-outline {
-  background: transparent;
-  border: 1px solid #6E7867;
-  color: inherit;
+  color: #ebf1e5;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 18px;
+  border-radius: 12px;
+  text-decoration: none;
   white-space: nowrap;
 }
 
-.btn-card-light:hover,
-.btn-card-dark:hover,
-.btn-card-ghost-light:hover,
-.btn-card-outline:hover,
-.btn-card-accent:hover {
-  opacity: 0.9;
+.card-wide-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
 }
 
-/* Кнопка на стартовом экране */
-.btn-primary {
+.card-wide-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 680px;
+}
+
+/* Кейсы на Шаге 1 */
+.cases-block {
+  background: #1b2017;
+  border: 1px solid rgba(235, 241, 229, 0.08);
+  border-radius: 22px;
+  padding: 20px;
+}
+
+.cases-head {
+  margin-bottom: 14px;
+}
+
+.cases-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: #8f9888;
+}
+
+.case-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #23291e;
+  border-radius: 16px;
+  padding: 18px 20px;
+  text-decoration: none;
+  color: #ebf1e5;
+  transition: background-color 0.15s ease;
+}
+
+.case-tile:hover {
+  background: #2a3124;
+}
+
+.case-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.case-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #a9cf8c;
+}
+
+.case-arrow {
+  font-size: 16px;
+  color: #9ba494;
+}
+
+.case-title {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.case-desc {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #aeb7a6;
+  margin: 0;
+}
+
+/* Чит-код */
+.cheat-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(235, 241, 229, 0.05);
+  border: 1px solid rgba(235, 241, 229, 0.09);
+  border-radius: 16px;
+  padding: 16px 20px;
+}
+
+.cheat-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(169, 207, 140, 0.15);
+  color: #b8dc9c;
+}
+
+.cheat-text {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #cfd7c8;
+  margin: 0;
+}
+
+.inline-accent-link {
+  color: #ebf1e5;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Шаг 4: Дорожная карта */
+.roadmap-panel {
+  background: #1b2017;
+  border: 1px solid rgba(235, 241, 229, 0.09);
+  border-radius: 22px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.roadmap-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.roadmap-pill {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 5px 11px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.pill-neutral {
+  background: rgba(235, 241, 229, 0.12);
+  color: #dce3d5;
+}
+
+.pill-accent {
+  background: #e86a33;
+  color: #ffffff;
+}
+
+.roadmap-heading {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 0;
+  color: #ebf1e5;
+}
+
+.checklist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checklist-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: #242a1f;
+  border: 1px solid rgba(235, 241, 229, 0.07);
+  border-radius: 14px;
+  padding: 14px 16px;
+  color: #ebf1e5;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.checklist-row:hover {
+  background: #2b3225;
+}
+
+.checklist-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.preview-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.icon-checked {
+  color: #9fd17b;
+}
+
+.icon-unchecked {
+  color: #7c8576;
+}
+
+.checklist-label {
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.checklist-back {
+  color: #9ba494;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 11px 20px;
-  border-radius: 999px;
-  font-size: 15px;
+  flex-shrink: 0;
+}
+
+/* Выбор сценариев */
+.scenarios-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scenario-card {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: #22281d;
+  border: 1.5px solid rgba(235, 241, 229, 0.1);
+  border-radius: 16px;
+  padding: 16px 18px;
+  text-align: left;
+  color: #ebf1e5;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.scenario-card:hover {
+  border-color: rgba(235, 241, 229, 0.24);
+}
+
+.scenario-card.is-selected {
+  background: rgba(232, 106, 51, 0.08);
+  border-color: #e86a33;
+}
+
+.scenario-icon-wrap {
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+.scenario-bullet-active {
+  color: #e86a33;
+}
+
+.scenario-bullet-idle {
+  color: #7c8576;
+}
+
+.scenario-content {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.scenario-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #9fd17b;
+}
+
+.scenario-card.is-selected .scenario-badge {
+  color: #f38a5b;
+}
+
+.scenario-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #ebf1e5;
+}
+
+.scenario-desc {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #9fd17b;
+}
+
+.scenario-card.is-selected .scenario-desc {
+  color: #f2a27d;
+}
+
+/* Блок сообщения для Михаила */
+.message-composer {
+  background: #141810;
+  border: 1px solid rgba(235, 241, 229, 0.1);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.composer-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #8f9888;
+}
+
+.composer-preview {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #dce3d5;
+}
+
+.composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-copy-mikhail {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #ebf1e5;
+  color: #141810;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
-  border: none;
-  background: #EBF1E5;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-copy-mikhail.is-copied {
+  background: #9fd17b;
   color: #141810;
-  transition: opacity 0.15s ease;
 }
 
-.btn-primary:hover {
-  opacity: 0.9;
-}
-
-/* Светлая нижняя стики-панель навигации */
-.bottom-nav {
+/* Нижний светлый стики-футер */
+.sticky-footer {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 30;
-  background: rgba(235, 241, 229, 0.96);
-  backdrop-filter: blur(10px);
-  border-top: 1px solid #CED6C6;
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.25);
-  padding: 12px 20px;
+  z-index: 40;
+  background: #ebf1e5;
+  color: #141810;
+  border-top: 1px solid rgba(20, 24, 16, 0.12);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.28);
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.sticky-footer-inner {
+  max-width: 1080px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: 1040px;
-  margin: 0 auto;
-  border-radius: 16px 16px 0 0;
+  gap: 16px;
 }
 
-.step-counter {
+.sticky-step-counter {
   font-size: 14px;
   font-weight: 600;
-  color: #2E342A;
+  color: #3a4233;
 }
 
-.bottom-buttons {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.btn-bottom-accent,
-.btn-bottom-dark,
-.btn-bottom-ghost {
+.sticky-cta {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 11px 20px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.15s ease, background 0.15s ease;
-}
-
-.btn-bottom-accent {
-  background: #E86A33;
-  color: #FFFFFF;
-  border: none;
-}
-
-.btn-bottom-dark {
-  background: #141810;
-  color: #EBF1E5;
-  border: none;
-}
-
-.btn-bottom-ghost {
-  background: transparent;
-  color: #141810;
-  border: 1px solid #9FA899;
-}
-
-.btn-bottom-ghost:hover {
-  background: rgba(20, 24, 16, 0.06);
-}
-
-.btn-bottom-accent:hover,
-.btn-bottom-dark:hover {
-  opacity: 0.92;
-}
-
-.icon-svg {
-  width: 17px;
-  height: 17px;
-}
-
-/* Модалка */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: rgba(15, 18, 14, 0.72);
-  display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 16px;
-  overflow-y: auto;
-}
-
-.modal-card {
-  position: relative;
-  background: #EBF1E5;
-  color: #141810;
-  border-radius: 20px;
-  max-width: 480px;
-  width: 100%;
-  padding: 26px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
-  max-height: 92vh;
-  overflow-y: auto;
-}
-
-.modal-close-text {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  background: #DCE4D5;
-  color: #141810;
+  gap: 8px;
   border: none;
-  padding: 5px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.modal-close-text:hover {
-  background: #CDD7C4;
-}
-
-.modal-title {
-  font-size: 21px;
-  font-weight: 700;
-  margin: 12px 0 8px;
-}
-
-.modal-text {
+  border-radius: 12px;
+  padding: 12px 22px;
   font-size: 15px;
-  line-height: 1.55;
-  color: #2E342A;
-  margin: 0 0 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
-@media (max-width: 820px) {
-  .cards-row-3,
-  .cases-strip {
+.sticky-cta--next {
+  background: #e86a33;
+  color: #ffffff;
+}
+
+.sticky-cta--next:hover {
+  background: #f0753f;
+}
+
+.sticky-cta--restart {
+  background: #141810;
+  color: #ebf1e5;
+}
+
+.sticky-cta--restart:hover {
+  background: #23291e;
+}
+
+/* Адаптив под мобильные экраны */
+@media (max-width: 860px) {
+  .cards-grid-3 {
     grid-template-columns: 1fr;
+  }
+
+  .cards-grid-2-featured,
+  .cards-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .card-wide-inner {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
 @media (max-width: 720px) {
-  .mobile-break {
+  .start-container {
+    padding: 18px 16px 36px;
+  }
+
+  .welcome-card {
+    padding: 30px 20px;
+    border-radius: 22px;
+  }
+
+  .welcome-title-accent {
     display: block;
   }
 
-  .stepper-label {
-    display: none;
+  .welcome-lead {
+    font-size: 16px;
+    margin-bottom: 24px;
   }
 
-  .cards-row-2 {
+  .welcome-pillars {
     grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 26px;
   }
 
-  .subtle-content,
-  .case-compact,
-  .roadmap-node-inline {
+  .btn-start-primary {
+    width: 100%;
+  }
+
+  .steps-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .step-tab {
+    justify-content: flex-start;
+    padding: 10px 12px;
+    font-size: 13.5px;
+  }
+
+  .cheat-box {
     flex-direction: column;
     align-items: flex-start;
+    gap: 10px;
   }
 
-  .bottom-nav {
-    border-radius: 0;
+  .roadmap-panel {
+    padding: 18px 16px;
+  }
+
+  .card-actions-row,
+  .composer-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .btn-card-light,
+  .btn-card-ghost,
+  .btn-card-dark,
+  .btn-copy-mikhail {
+    width: 100%;
+    box-sizing: border-box;
   }
 }
 </style>
