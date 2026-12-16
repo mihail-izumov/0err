@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeScreen from './screens/HomeScreen.vue'
 import DocScreen from './screens/DocScreen.vue'
 import { pageScroll, rememberPageScroll, routerScroll } from './shared/page-scroll'
+import StartScreen from './screens/StartScreen.vue'
 
 const legal = () => import('./screens/LegalScreen.vue')
 
@@ -53,6 +54,7 @@ export const router = createRouter({
     { path: '/checkups/invest/optima-space', name: 'invest-case-optima', component: () => import('./screens/OptimaCaseScreen.vue') },
     { path: '/checkup/deep', redirect: '/checkups/deep' },
     { path: '/checkup/invest', redirect: '/checkups/invest' },
+    { path: '/start', component: StartScreen, meta: { bare: true } },
     {
       path: '/optima-space/invest',
       name: 'optima-invest',
