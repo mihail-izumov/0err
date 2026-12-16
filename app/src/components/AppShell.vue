@@ -173,13 +173,6 @@ function close() {
   which.value = null
 }
 
-function onPanelLeave(event: PointerEvent) {
-  if (event.pointerType !== 'mouse') return
-  const next = event.relatedTarget
-  if (next instanceof Element && next.closest('.switch')) return
-  close()
-}
-
 function onPanelDown() {
   pointing = true
 }
@@ -326,7 +319,6 @@ onUnmounted(() => {
         :class="{ on: open }"
         :aria-hidden="open ? undefined : 'true'"
         @pointerenter="hold"
-        @pointerleave="onPanelLeave"
         @pointerdown="onPanelDown"
       >
         <div class="mega-scrim" aria-hidden="true" @click="close" />
