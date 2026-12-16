@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { isAbsolute, relative, resolve } from 'node:path'
 import { isArchivePath } from './src/shared/archive'
-import { applyOgShell, PRO_OG_SHELL } from './src/shared/og-shell'
+import { applyOgShell, PRO_OG_SHELL, START_OG_SHELL } from './src/shared/og-shell'
 import { listReels, stampFromName, type ReelFile } from './src/reels/list'
 import { pagesBaseFrom, prefixLocationAssign, prefixPublicUrls, prefixVueSfc, withSiteBase } from './src/shared/site-base'
 
@@ -99,9 +99,11 @@ function pagesShellPlugin(): Plugin {
       const shell = readFileSync(indexPath, 'utf8')
       writeFileSync(resolve(dir, '404.html'), shell)
       writeFileSync(resolve(dir, '.nojekyll'), '')
-      const proDir = resolve(dir, PRO_OG_SHELL.distDir)
-      mkdirSync(proDir, { recursive: true })
-      writeFileSync(resolve(proDir, 'index.html'), applyOgShell(shell, PRO_OG_SHELL))
+      for (const meta of [PRO_OG_SHELL, START_OG_SHELL]) {
+        const subDir = resolve(dir, meta.distDir)
+        mkdirSync(subDir, { recursive: true })
+        writeFileSync(resolve(subDir, 'index.html'), applyOgShell(shell, meta))
+      }
     },
   }
 }
@@ -156,7 +158,7 @@ function collectReels(root: string): ReelFile[] {
       : undefined
     files.push({
       name,
-      stamp: stampFromName(name) ?? (gitStamp(root, name) || statSync(abs).mtimeMs / 1000),
+      stamp: stampFromName(name) ?? (gitStamp(root, name) ?? statSync(abs).mtimeMs / 1000),
       poster,
       title,
     })
