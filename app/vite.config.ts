@@ -158,7 +158,7 @@ function collectReels(root: string): ReelFile[] {
       : undefined
     files.push({
       name,
-      stamp: stampFromName(name) ?? (gitStamp(root, name) ?? statSync(abs).mtimeMs / 1000),
+      stamp: stampFromName(name) ?? (gitStamp(root, name) || statSync(abs).mtimeMs / 1000),
       poster,
       title,
     })
