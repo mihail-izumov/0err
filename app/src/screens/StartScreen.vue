@@ -14,7 +14,6 @@ interface EntryOption {
   badge: string;
   want: string;
   action: string;
-  codeTag: string;
 }
 
 const steps: StepItem[] = [
@@ -29,10 +28,10 @@ const steps: StepItem[] = [
   {
     id: 'step-2',
     num: 2,
-    tab: 'Мультиссылки',
-    title: 'Единый инвест-хаб: мультиссылки вместо PDF',
+    tab: 'Инвест-хаб',
+    title: 'Инвест-хаб',
     subtitle:
-      'Это не статичный сайт и не просто калькулятор, а живой инструмент переговоров. Инвестор или покупатель сам задаёт свои параметры входа, получает индивидуальный расчёт сделки и ответы на все вопросы.',
+      'Мультиссылки вместо PDF — живой инструмент переговоров. Инвестор или покупатель уточняет персональные параметры входа и получает прозрачный расчёт сделки и гарантии возврата финансирования. Дальше продаёт Честная цифра.',
   },
   {
     id: 'step-3',
@@ -47,7 +46,7 @@ const steps: StepItem[] = [
     num: 4,
     tab: 'Где я',
     title: 'Усилить мои проекты',
-    subtitle: 'Выберите формат работы. Система соберёт код сообщения для Михаила.',
+    subtitle: 'Собрать сообщение для Михаила',
   },
 ];
 
@@ -57,32 +56,28 @@ const entryOptions: EntryOption[] = [
     badge: 'Упаковка сделки',
     want: 'Хочу как Optima Space — собрать мультиссылку под готовый проект',
     action:
-      'Забираем вашу аналитику и расчёты, упаковываем в персональную интерактивную мультиссылку через Модуль Роста.',
-    codeTag: 'MULTILINK-PACK',
+      'Заберём вашу аналитику и расчёты, упакуем в персональную интерактивную мультиссылку через Модуль Роста.',
   },
   {
     id: 'checkup',
     badge: 'Проверка и стратсессия',
     want: 'Хочу проверить сделку или оцифровать итоги стратсессии',
     action:
-      'Прогоняем цифры перед куплей/продажей за 30 дней или заводим план действий после стратсессии в Ранскеил Фокус.',
-    codeTag: 'CHECKUP-FOCUS',
+      'Прогоним цифры перед куплей/продажей за 30 дней или заведём план действий после стратсессии в Ранскеил Фокус.',
   },
   {
     id: 'partner',
     badge: 'Партнёрский контур',
     want: 'Хочу подключать единый инвест-хаб под своих клиентов',
     action:
-      'Соединяем чекапы Честной цифры, мультиссылки Модуля Роста и ИИ-инструменты Ранскеил под ваши сделки и стратсессии.',
-    codeTag: 'PARTNER-FLOW',
+      'Соединим чекапы Честной цифры, мультиссылки Модуля Роста и ИИ-инструменты Ранскеил под ваши сделки и стратсессии.',
   },
 ];
 
 const stepIndex = ref<number>(-1);
 const visitedSteps = ref<Set<number>>(new Set());
-const activeModal = ref<'focus' | 'ultra' | 'entry' | null>(null);
-const selectedEntryId = ref<'multilink' | 'checkup' | 'partner'>('multilink');
-const projectNote = ref<string>('');
+const activeModal = ref<'focus' | 'ultra' | null>(null);
+const selectedEntryIds = ref<Array<'multilink' | 'checkup' | 'partner'>>(['multilink']);
 const copied = ref<boolean>(false);
 
 const currentStep = computed<StepItem | null>(() => {
@@ -97,7 +92,7 @@ const checklistItems = computed(() => [
     targetStep: 0,
   },
   {
-    label: 'Единый инвест-хаб и мультиссылки Модуля Роста вместо PDF',
+    label: 'Инвест-хаб и мультиссылки Модуля Роста вместо PDF',
     done: visitedSteps.value.has(1),
     targetStep: 1,
   },
@@ -108,24 +103,42 @@ const checklistItems = computed(() => [
   },
 ]);
 
-const selectedEntry = computed<EntryOption>(() => {
-  return entryOptions.find((o) => o.id === selectedEntryId.value) || entryOptions[0];
+const selectedOptions = computed<EntryOption[]>(() => {
+  return entryOptions.filter((o) => selectedEntryIds.value.includes(o.id));
 });
 
-const generatedMessage = computed<string>(() => {
+const generatedReport = computed<string>(() => {
   const visitedNames = steps
     .slice(0, 3)
     .filter((_, idx) => visitedSteps.value.has(idx))
     .map((s) => s.tab);
-  const pathInfo = visitedNames.length > 0 ? visitedNames.join(' → ') : 'Прямой вход с гида';
-  const noteLine = projectNote.value.trim() ? `\nПроект / ссылка: ${projectNote.value.trim()}` : '';
+  const studiedLine = visitedNames.length > 0 ? visitedNames.join(', ') : 'Обзор не отмечен';
+
+  const pointsLines =
+    selectedOptions.value.length > 0
+      ? selectedOptions.value.map((opt) => `• ${opt.want}`).join('\n')
+      : '• Обсудить формат старта на встрече';
 
   return [
-    `Михаил, привет! Прошёл гид по Честной цифре [${selectedEntry.value.codeTag}].`,
-    `Запрос: ${selectedEntry.value.want}.`,
-    `Маршрут: ${pathInfo}.${noteLine}`,
+    '0ERR.RU → ГИД ПО СИСТЕМЕ',
+    '',
+    `Изучено: ${studiedLine}`,
+    'Точки входа:',
+    pointsLines,
+    '',
+    'Следующий шаг: согласовать время 30-мин. встречи по итогам гида.',
   ].join('\n');
 });
+
+function toggleEntryOption(id: 'multilink' | 'checkup' | 'partner') {
+  const exists = selectedEntryIds.value.includes(id);
+  if (exists) {
+    selectedEntryIds.value = selectedEntryIds.value.filter((item) => item !== id);
+  } else {
+    selectedEntryIds.value = [...selectedEntryIds.value, id];
+  }
+  copied.value = false;
+}
 
 function markVisited(idx: number) {
   if (idx >= 0 && idx < steps.length) {
@@ -167,24 +180,16 @@ function nextStep() {
   }
 }
 
-function openEntryModal(preset?: 'multilink' | 'checkup' | 'partner') {
-  if (preset) {
-    selectedEntryId.value = preset;
-  }
-  copied.value = false;
-  activeModal.value = 'entry';
-}
-
-async function copyMessage() {
+async function copyReport() {
   try {
-    await navigator.clipboard.writeText(generatedMessage.value);
+    await navigator.clipboard.writeText(generatedReport.value);
     copied.value = true;
     setTimeout(() => {
       copied.value = false;
     }, 2500);
   } catch {
     const textarea = document.createElement('textarea');
-    textarea.value = generatedMessage.value;
+    textarea.value = generatedReport.value;
     document.body.appendChild(textarea);
     textarea.select();
     document.execCommand('copy');
@@ -227,7 +232,7 @@ onUnmounted(() => {
 
     <!-- Приветственный экран -->
     <section v-if="stepIndex === -1" class="welcome-screen">
-      <div class="welcome-badge">Единый инвест-хаб</div>
+      <div class="welcome-badge">С чего начать</div>
       <h1 class="welcome-title">Гид по системе Честной цифры</h1>
       <p class="welcome-lead">
         Чекапы сделок на Честной цифре, интерактивные мультиссылки Модуля Роста и технологии Ранскеил внутри бизнеса. Разберитесь за 2 минуты и выберите формат под свой проект.
@@ -271,14 +276,15 @@ onUnmounted(() => {
 
       <!-- ШАГ 1: ЧЕКАПЫ -->
       <div v-if="stepIndex === 0" class="cards-layout">
+        <!-- Три равнозначные светлые карточки сценариев -->
         <div class="cards-row-3">
-          <article class="card card-dark">
+          <article class="card card-light">
             <h2 class="card-title">Продать бизнес</h2>
             <p class="card-desc">
               Подтвердить чистую прибыль и снять дисконт покупателя за непрозрачность. На выходе: карта рисков, светофор, паспорт цены и архив расчётов.
             </p>
             <div class="card-actions">
-              <a href="/checkups/presale" target="_blank" rel="noopener noreferrer" class="btn-card-light">
+              <a href="/checkups/presale" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
                 Предпродажный чекап ↗
               </a>
             </div>
@@ -309,36 +315,32 @@ onUnmounted(() => {
           </article>
         </div>
 
-        <!-- Кейсы реальных сделок: Vaffel и Ubud -->
-        <div class="cards-row-2">
-          <article class="card card-light">
-            <div class="card-top">
-              <span class="tag tag-accent">Сеть и франшиза</span>
+        <!-- Компактные сдержанные кейсы сделок -->
+        <div class="cases-strip">
+          <article class="case-compact">
+            <div class="case-compact-body">
+              <span class="case-compact-meta">Сеть и франшиза</span>
+              <h3 class="case-compact-title">Vaffel: упаковка сети и сверка плана</h3>
+              <p class="case-compact-desc">
+                Экономика точки, займы, доля в ресторане и пакет ответов на возражения для отдела продаж.
+              </p>
             </div>
-            <h2 class="card-title">Vaffel: упаковка сети и сверка плана</h2>
-            <p class="card-desc">
-              Экономика точки, займы, доля в ресторане и сверка плана с фактом. На выходе — презентация для инвесторов и пакет ответов на возражения для отдела продаж.
-            </p>
-            <div class="card-actions">
-              <a href="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Открыть кейс Vaffel ↗
-              </a>
-            </div>
+            <a href="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
+              Кейс Vaffel ↗
+            </a>
           </article>
 
-          <article class="card card-light">
-            <div class="card-top">
-              <span class="tag tag-accent">Девелопмент</span>
+          <article class="case-compact">
+            <div class="case-compact-body">
+              <span class="case-compact-meta">Девелопмент</span>
+              <h3 class="case-compact-title">Ubud: инвест-упаковка вилл</h3>
+              <p class="case-compact-desc">
+                Стресс-тест финмодели, сценарии загрузки и прозрачная подача экономики объекта инвесторам.
+              </p>
             </div>
-            <h2 class="card-title">Ubud: инвест-упаковка вилл</h2>
-            <p class="card-desc">
-              Полная оцифровка девелоперского проекта: стресс-тест финмодели, сценарии загрузки и прозрачная подача экономики объекта для входа инвесторов.
-            </p>
-            <div class="card-actions">
-              <a href="/cases/invest" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Открыть кейс Ubud ↗
-              </a>
-            </div>
+            <a href="/cases/invest" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
+              Кейс Ubud ↗
+            </a>
           </article>
         </div>
 
@@ -358,7 +360,7 @@ onUnmounted(() => {
         </article>
       </div>
 
-      <!-- ШАГ 2: МУЛЬТИССЫЛКИ -->
+      <!-- ШАГ 2: ИНВЕСТ-ХАБ -->
       <div v-else-if="stepIndex === 1" class="cards-layout">
         <div class="cards-row-2">
           <!-- Optima Space — живой пример -->
@@ -367,7 +369,7 @@ onUnmounted(() => {
               <span class="tag tag-accent">Живой пример</span>
               <span class="tag tag-light">Коммерческая недвижимость</span>
             </div>
-            <h2 class="card-title">Optima Space: рабочая мультиссылка</h2>
+            <h2 class="card-title">Optima Space</h2>
             <p class="card-desc">
               Инвестор открывает ссылку, сам двигает параметры входа, рассчитывает индивидуальное предложение и сразу получает ответы на вопросы по объекту, доходности и окупаемости — без десятков слайдов PDF.
             </p>
@@ -386,7 +388,7 @@ onUnmounted(() => {
                 rel="noopener noreferrer"
                 class="btn-card-ghost-light"
               >
-                Описание кейса ↗
+                Смотреть кейс ↗
               </a>
             </div>
           </article>
@@ -395,16 +397,16 @@ onUnmounted(() => {
           <article class="card card-light">
             <h2 class="card-title">Модуль Роста</h2>
             <p class="card-desc">
-              Внутри единого инвест-хаба Честная цифра отвечает за чекапы, технологии даёт Ранскеил, а сборку персональных мультиссылок под ваши проекты и сделки закрывает Модуль Роста. Забираем готовую аналитику и превращаем её в интерактивный инструмент продаж.
+              Внутри единого инвест-хаба Честная цифра отвечает за чекапы, технологии даёт Ранскеил, а сборку персональных мультиссылок под ваши проекты и сделки закрывает Модуль Роста. Заберём готовую аналитику и превратим её в интерактивный инструмент продаж.
             </p>
             <div class="card-actions">
               <a
-                href="https://gderost.ru"
+                href="https://gderost.ru/systems/modular.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-card-dark"
               >
-                Посмотреть конструктор ↗
+                Запустить разработку ↗
               </a>
             </div>
           </article>
@@ -419,7 +421,7 @@ onUnmounted(() => {
             <div class="card-top">
               <span class="tag tag-accent">Стратсессии и спринты</span>
               <button type="button" class="info-tip" @click="activeModal = 'focus'">
-                Подробнее
+                Больше
               </button>
             </div>
             <h2 class="card-title">Ранскеил Фокус</h2>
@@ -429,7 +431,7 @@ onUnmounted(() => {
             </p>
             <div class="card-actions">
               <a
-                href="https://runscale.ru"
+                href="https://ultra.runscale.ru/?product=focus"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-card-light"
@@ -444,7 +446,7 @@ onUnmounted(() => {
             <div class="card-top">
               <span class="tag">Бизнес-машина</span>
               <button type="button" class="info-tip info-tip-dark" @click="activeModal = 'ultra'">
-                Подробнее
+                Больше
               </button>
             </div>
             <h2 class="card-title">Ранскеил Ультра</h2>
@@ -454,7 +456,7 @@ onUnmounted(() => {
             </p>
             <div class="card-actions">
               <a
-                href="https://runscale.ru"
+                href="https://ultra.runscale.ru/?product=ultra"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-card-dark"
@@ -476,7 +478,7 @@ onUnmounted(() => {
               </p>
             </div>
             <a
-              href="https://runscale.ru"
+              href="https://ultra.runscale.ru/live"
               target="_blank"
               rel="noopener noreferrer"
               class="btn-card-outline"
@@ -487,40 +489,65 @@ onUnmounted(() => {
         </article>
       </div>
 
-      <!-- ШАГ 4: ГДЕ Я -->
+      <!-- ШАГ 4: ГДЕ Я (2 блока: Сейчас и Далее) -->
       <div v-else-if="stepIndex === 3" class="cards-layout">
-        <article class="card card-dark">
-          <div class="card-top">
-            <span class="tag tag-accent">Вы сейчас здесь</span>
-          </div>
-          <h2 class="card-title">Выбрать точку входа</h2>
-
-          <div class="roadmap-steps">
-            <div class="roadmap-node is-current">
-              <div class="node-marker">Сейчас</div>
-              <div class="node-body">
-                <div class="node-title">Система разобрана — выберите формат старта</div>
-                <div class="node-desc">Нажмите на любой раздел, чтобы вернуться и уточнить детали:</div>
-                <ul class="inline-checklist">
-                  <li
-                    v-for="item in checklistItems"
-                    :key="item.targetStep"
-                    class="inline-check-item"
-                    :class="{ 'is-checked': item.done }"
-                    @click="goToStep(item.targetStep)"
-                  >
-                    <span class="check-dot">{{ item.done ? '✓' : '○' }}</span>
-                    <span class="check-text">{{ item.label }}</span>
-                    <span class="check-link">Открыть →</span>
-                  </li>
-                </ul>
-              </div>
+        <!-- Блок 1: Сейчас -->
+        <article class="card card-subtle">
+          <div class="roadmap-node-inline">
+            <div class="node-marker">Сейчас</div>
+            <div class="node-body">
+              <div class="node-title">Система разобрана — проверьте разделы</div>
+              <ul class="inline-checklist">
+                <li
+                  v-for="item in checklistItems"
+                  :key="item.targetStep"
+                  class="inline-check-item"
+                  :class="{ 'is-checked': item.done }"
+                  @click="goToStep(item.targetStep)"
+                >
+                  <span class="check-dot">{{ item.done ? '✓' : '○' }}</span>
+                  <span class="check-text">{{ item.label }}</span>
+                  <span class="check-link">Открыть →</span>
+                </li>
+              </ul>
             </div>
+          </div>
+        </article>
+
+        <!-- Блок 2: Далее (Точка входа + системный отчёт) -->
+        <article class="card card-dark">
+          <div class="roadmap-header-row">
+            <span class="node-marker is-accent">Далее</span>
+            <h2 class="card-title no-margin">Точка входа</h2>
+          </div>
+
+          <div class="entry-options">
+            <button
+              v-for="opt in entryOptions"
+              :key="opt.id"
+              type="button"
+              class="entry-option-btn"
+              :class="{ 'is-selected': selectedEntryIds.includes(opt.id) }"
+              @click="toggleEntryOption(opt.id)"
+            >
+              <span class="entry-bullet" aria-hidden="true">
+                {{ selectedEntryIds.includes(opt.id) ? '●' : '○' }}
+              </span>
+              <div class="entry-opt-content">
+                <div class="entry-opt-badge">{{ opt.badge }}</div>
+                <div class="entry-opt-want">{{ opt.want }}</div>
+                <div class="entry-opt-action">→ {{ opt.action }}</div>
+              </div>
+            </button>
+          </div>
+
+          <div class="code-box">
+            <pre class="code-preview">{{ generatedReport }}</pre>
           </div>
 
           <div class="card-actions">
-            <button type="button" class="btn-card-accent btn-cta-main" @click="openEntryModal()">
-              Собрать сообщение Михаилу
+            <button type="button" class="btn-card-accent btn-cta-main" @click="copyReport">
+              {{ copied ? '✓ Отчёт скопирован — можно отправлять Михаилу' : 'Скопировать отчёт для Михаила' }}
             </button>
           </div>
         </article>
@@ -587,12 +614,12 @@ onUnmounted(() => {
       </footer>
     </section>
 
-    <!-- Модальные окна -->
+    <!-- Модальные окна для Шага 3 -->
     <div v-if="activeModal" class="modal-backdrop" @click.self="activeModal = null">
       <!-- Модалка Фокус -->
       <div v-if="activeModal === 'focus'" class="modal-card" role="dialog" aria-modal="true">
-        <button type="button" class="modal-close" aria-label="Закрыть" @click="activeModal = null">
-          ✕
+        <button type="button" class="modal-close-text" @click="activeModal = null">
+          Меньше
         </button>
         <span class="tag tag-accent">Ранскеил Фокус</span>
         <h3 class="modal-title">Сопровождение стратсессий и еженедельный трекинг</h3>
@@ -603,70 +630,14 @@ onUnmounted(() => {
 
       <!-- Модалка Ультра -->
       <div v-else-if="activeModal === 'ultra'" class="modal-card" role="dialog" aria-modal="true">
-        <button type="button" class="modal-close" aria-label="Закрыть" @click="activeModal = null">
-          ✕
+        <button type="button" class="modal-close-text" @click="activeModal = null">
+          Меньше
         </button>
         <span class="tag tag-accent">Ранскеил Ультра</span>
         <h3 class="modal-title">Постоянный контур контроля бизнеса</h3>
         <p class="modal-text">
           Для зрелых компаний (от 300 млн ₽/год), где цена управленческой ошибки высока. Инженеры Ранскеил подключают потоки данных, настраивают непрерывные чекапы и авто-задачи для руководителей.
         </p>
-      </div>
-
-      <!-- Модалка выбора сценария и генерации кода для Михаила -->
-      <div v-else-if="activeModal === 'entry'" class="modal-card modal-card-wide" role="dialog" aria-modal="true">
-        <button type="button" class="modal-close" aria-label="Закрыть" @click="activeModal = null">
-          ✕
-        </button>
-
-        <span class="tag tag-accent">Точка входа</span>
-        <h3 class="modal-title">Выберите формат старта</h3>
-        <p class="modal-sub">
-          Кликните подходящий вариант — ниже сразу соберётся готовое сообщение с кодом для Михаила.
-        </p>
-
-        <div class="entry-options">
-          <button
-            v-for="opt in entryOptions"
-            :key="opt.id"
-            type="button"
-            class="entry-option-btn"
-            :class="{ 'is-selected': selectedEntryId === opt.id }"
-            @click="selectedEntryId = opt.id; copied = false"
-          >
-            <div class="entry-opt-top">
-              <span class="entry-opt-badge">{{ opt.badge }}</span>
-              <span class="entry-opt-radio">{{ selectedEntryId === opt.id ? '● Выбрано' : '○ Выбрать' }}</span>
-            </div>
-            <div class="entry-opt-want">{{ opt.want }}</div>
-            <div class="entry-opt-action">→ {{ opt.action }}</div>
-          </button>
-        </div>
-
-        <label class="note-label">
-          <span>Коротко о проекте или ссылка (необязательно):</span>
-          <input
-            v-model="projectNote"
-            type="text"
-            class="note-input"
-            placeholder="Например: объект недвижимости 450 млн ₽ или задача после стратсессии"
-            @input="copied = false"
-          />
-        </label>
-
-        <div class="code-box">
-          <div class="code-box-header">
-            <span>Готовое сообщение для Михаила</span>
-            <span class="code-tag">{{ selectedEntry.codeTag }}</span>
-          </div>
-          <pre class="code-preview">{{ generatedMessage }}</pre>
-        </div>
-
-        <div class="modal-footer-actions">
-          <button type="button" class="btn-card-accent btn-copy" @click="copyMessage">
-            {{ copied ? '✓ Скопировано — можно отправлять Михаилу' : 'Скопировать сообщение для Михаила' }}
-          </button>
-        </div>
       </div>
     </div>
   </div>
@@ -896,6 +867,54 @@ onUnmounted(() => {
   color: #EBF1E5;
 }
 
+/* Компактные кейсы на Шаге 1 */
+.cases-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.case-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(235, 241, 229, 0.04);
+  border: 1px solid #3E4539;
+  color: #EBF1E5;
+}
+
+.case-compact-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.case-compact-meta {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8F9988;
+  margin-bottom: 3px;
+}
+
+.case-compact-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 3px;
+  color: #EBF1E5;
+}
+
+.case-compact-desc {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #9FA899;
+  margin: 0;
+}
+
 .subtle-content {
   display: flex;
   align-items: center;
@@ -952,7 +971,8 @@ onUnmounted(() => {
   border: none;
   color: #EBF1E5;
   font-size: 12px;
-  padding: 4px 10px;
+  font-weight: 600;
+  padding: 4px 12px;
   border-radius: 999px;
   cursor: pointer;
 }
@@ -977,6 +997,10 @@ onUnmounted(() => {
   margin: 0 0 8px;
 }
 
+.card-title.no-margin {
+  margin: 0;
+}
+
 .card-subtitle-inline {
   font-size: 15px;
   font-weight: 600;
@@ -991,27 +1015,18 @@ onUnmounted(() => {
   opacity: 0.88;
 }
 
-/* Дорожная карта на шаге 4 */
-.roadmap-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 6px 0 20px;
-}
-
-.roadmap-node {
+/* Шаг 4: Блоки Сейчас и Далее */
+.roadmap-node-inline {
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(235, 241, 229, 0.06);
-  border: 1px solid #3E4539;
 }
 
-.roadmap-node.is-current {
-  background: rgba(232, 106, 51, 0.12);
-  border-color: #E86A33;
+.roadmap-header-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .node-marker {
@@ -1023,10 +1038,9 @@ onUnmounted(() => {
   background: rgba(235, 241, 229, 0.14);
   color: #EBF1E5;
   flex-shrink: 0;
-  margin-top: 2px;
 }
 
-.roadmap-node.is-current .node-marker {
+.node-marker.is-accent {
   background: #E86A33;
   color: #FFFFFF;
 }
@@ -1036,22 +1050,15 @@ onUnmounted(() => {
 }
 
 .node-title {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
   color: #EBF1E5;
 }
 
-.node-desc {
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: #B4BEB0;
-}
-
-/* Встроенный чек-лист внутри узла "Сейчас" */
 .inline-checklist {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -1104,6 +1111,101 @@ onUnmounted(() => {
   font-size: 12px;
   font-weight: 600;
   color: #B4BEB0;
+}
+
+/* Мультивыбор точек входа на странице */
+.entry-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.entry-option-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(235, 241, 229, 0.06);
+  border: 1.5px solid #3E4539;
+  color: #EBF1E5;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.entry-option-btn:hover {
+  background: rgba(235, 241, 229, 0.1);
+  border-color: #5E6758;
+}
+
+.entry-option-btn.is-selected {
+  background: rgba(232, 106, 51, 0.12);
+  border-color: #E86A33;
+}
+
+.entry-bullet {
+  font-size: 15px;
+  line-height: 1.2;
+  color: #8F9988;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.entry-option-btn.is-selected .entry-bullet {
+  color: #E86A33;
+}
+
+.entry-opt-content {
+  flex: 1;
+}
+
+.entry-opt-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #8F9988;
+  margin-bottom: 4px;
+}
+
+.entry-option-btn.is-selected .entry-opt-badge {
+  color: #E86A33;
+}
+
+.entry-opt-want {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 4px;
+  color: #EBF1E5;
+}
+
+.entry-opt-action {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #B4BEB0;
+}
+
+.code-box {
+  background: #141810;
+  border: 1px solid #3E4539;
+  color: #EBF1E5;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+
+.code-preview {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #EBF1E5;
 }
 
 /* Кнопки на карточках */
@@ -1263,35 +1365,28 @@ onUnmounted(() => {
   overflow-y: auto;
 }
 
-.modal-card-wide {
-  max-width: 640px;
-}
-
-.modal-close {
+.modal-close-text {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 18px;
+  right: 18px;
   background: #DCE4D5;
   color: #141810;
   border: none;
-  width: 32px;
-  height: 32px;
+  padding: 5px 12px;
   border-radius: 999px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.modal-close-text:hover {
+  background: #CDD7C4;
 }
 
 .modal-title {
   font-size: 21px;
   font-weight: 700;
   margin: 12px 0 8px;
-}
-
-.modal-sub {
-  font-size: 14.5px;
-  line-height: 1.45;
-  color: #3E4539;
-  margin: 0 0 14px;
 }
 
 .modal-text {
@@ -1301,144 +1396,9 @@ onUnmounted(() => {
   margin: 0 0 12px;
 }
 
-/* Варианты в модалке самоквалификации */
-.entry-options {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.entry-option-btn {
-  text-align: left;
-  width: 100%;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: #DCE4D5;
-  border: 2px solid transparent;
-  color: #141810;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.entry-option-btn:hover {
-  background: #D2DCC9;
-}
-
-.entry-option-btn.is-selected {
-  background: #FFFFFF;
-  border-color: #E86A33;
-}
-
-.entry-opt-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-}
-
-.entry-opt-badge {
-  font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: #5E6758;
-}
-
-.entry-opt-radio {
-  font-size: 12px;
-  font-weight: 700;
-  color: #E86A33;
-}
-
-.entry-opt-want {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.3;
-  margin-bottom: 4px;
-}
-
-.entry-opt-action {
-  font-size: 13.5px;
-  line-height: 1.4;
-  color: #3E4539;
-}
-
-.note-label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #2E342A;
-  margin-bottom: 14px;
-}
-
-.note-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid #B4BEB0;
-  background: #FFFFFF;
-  color: #141810;
-  font-size: 14px;
-  font-family: inherit;
-}
-
-.note-input:focus {
-  outline: none;
-  border-color: #E86A33;
-}
-
-.code-box {
-  background: #1B1E18;
-  color: #EBF1E5;
-  border-radius: 14px;
-  padding: 14px 16px;
-  margin-bottom: 16px;
-}
-
-.code-box-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: #8F9988;
-  margin-bottom: 8px;
-}
-
-.code-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(232, 106, 51, 0.2);
-  color: #E86A33;
-  font-weight: 700;
-}
-
-.code-preview {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: inherit;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: #EBF1E5;
-}
-
-.modal-footer-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.btn-copy {
-  width: 100%;
-  padding: 12px 18px;
-  font-size: 15px;
-}
-
 @media (max-width: 820px) {
-  .cards-row-3 {
+  .cards-row-3,
+  .cases-strip {
     grid-template-columns: 1fr;
   }
 }
@@ -1452,7 +1412,9 @@ onUnmounted(() => {
     grid-template-columns: 1fr;
   }
 
-  .subtle-content {
+  .subtle-content,
+  .case-compact,
+  .roadmap-node-inline {
     flex-direction: column;
     align-items: flex-start;
   }
