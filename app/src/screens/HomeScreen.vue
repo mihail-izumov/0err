@@ -49,7 +49,7 @@ const transparentEl = computed(() => {
     <div id="home-more-land" ref="scrollTarget" class="home-more-land" aria-hidden="true" />
     <CheckAndBuy />
     <HomeReels />
-    <CheckupsNonstop />
+    <CheckupsNonstop id="checkups-nonstop" />
     <Transparent ref="transparentRef" />
     <InviteSheet v-if="invitePartner" :partner="invitePartner" />
   </div>
