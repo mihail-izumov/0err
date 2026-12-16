@@ -79,8 +79,8 @@ export const checkupPanel: PanelLink[] = [
   roadmap,
   { ...prepEntry, prefix: true },
   checklist,
-  startGuide,
   { ...guarantees, apart: true },
+  { ...startGuide, apart: true },
 ]
 
 export function isPanelHere(path: string, item: PanelLink): boolean {
