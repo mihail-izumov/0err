@@ -40,12 +40,20 @@ const STEPS: GuideStep[] = [
         accent: true,
       },
       {
-        tag: 'Кейс закрытого раунда',
+        tag: 'Кейс закрытого раунда · РФ',
         title: 'Сверка модели и пакет для Optima Space',
         comment:
           'Как выглядит полная упаковка объекта коммерческой недвижимости после проверки цифр и сборки материалов для отдела продаж.',
         href: '/checkups/invest/optima-space',
         cta: 'Смотреть разбор кейса',
+      },
+      {
+        tag: 'Кейс девелопмента · Зарубежный рынок',
+        title: 'Разбор и инвест-пакет проекта Ubud',
+        comment:
+          'Пример упаковки зарубежного объекта недвижимости: как структурируем экономику, риски и материалы для инвесторов без тяжёлых PDF.',
+        href: '/checkups/invest/ubud',
+        cta: 'Открыть кейс Ubud',
       },
     ],
   },
@@ -55,7 +63,7 @@ const STEPS: GuideStep[] = [
     kicker: 'Шаг 02 · Точная и быстрая аналитика',
     title: '185 чекапов за 6 месяцев — основа всего',
     subtitle:
-      'Делаем 3 вида чекапа. На выходе — не тяжёлые дашборды и формальные презентации, а понятные интерактивные артефакты, с которыми можно работать сразу.',
+      'Делаем 3 вида чекапа для зрелого бизнеса и инвестпроектов. На выходе — не тяжёлые дашборды и формальные презентации, а понятные интерактивные артефакты, с которыми можно работать сразу.',
     links: [
       {
         tag: 'Телеметрия · 185 чекапов и 426 сигналов',
@@ -75,10 +83,10 @@ const STEPS: GuideStep[] = [
         cta: 'Что проверяем в инвестпроекте',
       },
       {
-        tag: 'Под продажу или покупку',
+        tag: 'Под продажу, покупку или стратсессию',
         title: 'Предпродажный и глубокий чекап',
         comment:
-          'Помогаем точно решить: продавать актив сейчас, растить или оставлять себе — и фиксируем реальную картину бизнеса без иллюзий.',
+          'Помогаем точно решить: продавать актив сейчас, растить или оставлять себе — и фиксируем реальную картину бизнеса до начала переговоров.',
         href: '/checkups/presale',
         cta: 'Открыть предпродажный чекап',
       },
@@ -87,16 +95,16 @@ const STEPS: GuideStep[] = [
   {
     id: 3,
     short: 'Разборы',
-    kicker: 'Шаг 03 · От стратсессий к результату',
+    kicker: 'Шаг 03 · Стратсессии с трекингом до результата',
     title: '38 разборов с командами — оценка 10/10',
     subtitle:
-      'Каждый разбор даёт 10/10 по ясности («понятно, что делать дальше») и 10/10 по пользе («помогло бизнесу уже сегодня»). После встречи решения не тонут в текучке.',
+      'Закрываем весь контур вокруг стратсессии: проводим чекап до встречи, фиксируем единый мастерплан во время и ведём задачи каждую неделю после — чтобы решения не тонули в текучке.',
     links: [
       {
-        tag: 'HADI-циклы и трекинг',
+        tag: 'HADI-циклы и трекинг после сессии',
         title: 'Ранскеил Фокус — недельные циклы роста',
         comment:
-          'Используем на каждом разборе: прогнозы мастерплана, систему контроля рисков, авто-задачи, лайн-ревью и ретроспективу каждую неделю.',
+          'Используем на каждом разборе и после стратсессий: прогнозы мастерплана, контроль рисков, авто-задачи, лайн-ревью и ретроспективу каждую неделю.',
         href: 'https://runscale.ru',
         cta: 'Открыть Ранскеил Фокус',
         accent: true,
@@ -114,16 +122,16 @@ const STEPS: GuideStep[] = [
   {
     id: 4,
     short: 'Технологии',
-    kicker: 'Шаг 04 · Движок внутри системы',
+    kicker: 'Шаг 04 · ИИ и автоматизация без погружения в код',
     title: 'Технологии Ранскеил Ультра',
     subtitle:
-      'Помогаем продать, купить или усилить бизнес за счёт связки аналитики «Честной цифры» и автоматизации Ранскеил: коннекторы, 1 307 драйверов и контроль рисков.',
+      'Связываем аналитику «Честной цифры», ИИ-алгоритмы и автоматизацию Ранскеил: коннекторы, 1 307 драйверов и контроль рисков работают под капотом — вам и клиенту не нужно настраивать их вручную.',
     links: [
       {
         tag: 'Интерактивный обзор',
         title: 'Экскурсия в Ранскеил Ультра',
         comment:
-          'Живая демонстрация того, как устроена бизнес-машина изнутри: потоки данных, точные прогнозы, сигналы вовремя и авто-задачи.',
+          'Живая демонстрация того, как устроена бизнес-машина изнутри: потоки данных, точные прогнозы, сигналы вовремя и авто-задачи для команды и продаж.',
         href: 'https://runscale.ru',
         cta: 'Пройти экскурсию',
         accent: true,
@@ -140,14 +148,14 @@ const STEPS: GuideStep[] = [
   },
   {
     id: 5,
-    short: 'Сделки и партнёрство',
-    kicker: 'Шаг 05 · Сопровождение под ключ',
-    title: 'Берём работу с покупателем и сборку на себя',
+    short: 'Партнёрство',
+    kicker: 'Шаг 05 · Сопровождение сделок и работа в связке',
+    title: 'Берём сборку, аналитику и работу с покупателем на себя',
     subtitle:
-      'В сделках мы сами общаемся с покупателями, отвечаем на вопросы, считаем для них риски и докручиваем мультиссылку под запрос. Вы отвечаете за суть — мы за процесс.',
+      'Можно подключать нас на субподряд для упаковки питчдеков и трекинга стратсессий ваших клиентов — или передавать сделки под ключ, где мы сами общаемся с покупателями и докручиваем мультиссылку.',
     links: [
       {
-        tag: 'Для аналитиков, брокеров и партнёров',
+        tag: 'Для консультантов, аналитиков и брокеров',
         title: 'Условия работы и партнёрская программа',
         comment:
           'Прозрачная экономика: до 50% с каждого чекапа и до 15% от комиссии M&A-сделки с полной поддержкой нашего бэк-офиса и сборки.',
@@ -172,7 +180,6 @@ const router = useRouter()
 
 const stepIndex = ref(0)
 const current = computed(() => STEPS[stepIndex.value] ?? STEPS[0])
-const isFirst = computed(() => stepIndex.value === 0)
 const isLast = computed(() => stepIndex.value === STEPS.length - 1)
 
 onMounted(() => {
@@ -198,16 +205,6 @@ function setStep(idx: number) {
   void router.replace({ path: '/start', hash: `#step-${idx + 1}` })
 }
 
-function prev() {
-  if (!isFirst.value) {
-    setStep(stepIndex.value - 1)
-    return
-  }
-  const from = router.options.history.state.back
-  if (typeof from === 'string' && from !== '') void router.back()
-  else void router.push('/')
-}
-
 function next() {
   if (!isLast.value) {
     setStep(stepIndex.value + 1)
@@ -219,13 +216,18 @@ function next() {
 
 <template>
   <div class="page">
-    <header class="bar">
-      <button type="button" class="back" @click="prev">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
-        {{ isFirst ? 'На сайт' : 'Назад' }}
-      </button>
+    <section class="intro" aria-label="О гиде по системе">
+      <p class="intro-badge">Онбординг · «Честная цифра» × Ранскеил</p>
+      <h1 class="intro-title">
+        Гид по системе: как мы проверяем цифры, упаковываем сделки и доводим разборы до результата
+      </h1>
+      <p class="intro-lead">
+        5 коротких экранов на 3 минуты вместо долгих созвонов — от интерактивной мультиссылки с калькулятором инвестора до трекинга стратсессий и условий партнёрства. Все ссылки открываются в новых вкладках, а эта страница остаётся под рукой.
+      </p>
+    </section>
 
-      <ol class="steps" aria-label="Шаги гида по системе">
+    <nav class="bar" aria-label="Навигация по шагам гида">
+      <ol class="steps">
         <li v-for="(item, idx) in STEPS" :key="item.id">
           <button
             type="button"
@@ -242,13 +244,13 @@ function next() {
           </button>
         </li>
       </ol>
-    </header>
+    </nav>
 
     <main class="stage">
       <section :key="current.id" class="solo" :aria-label="current.title">
         <div class="col">
           <p class="kicker">{{ current.kicker }}</p>
-          <h1 class="lead">{{ current.title }}</h1>
+          <h2 class="lead">{{ current.title }}</h2>
           <p class="sub">{{ current.subtitle }}</p>
 
           <div class="plates">
@@ -269,7 +271,7 @@ function next() {
                   </svg>
                 </span>
               </div>
-              <h2 class="plate-title">{{ item.title }}</h2>
+              <h3 class="plate-title">{{ item.title }}</h3>
               <p class="plate-comment">{{ item.comment }}</p>
               <span class="plate-cta">
                 {{ item.cta }}
@@ -281,7 +283,7 @@ function next() {
       </section>
     </main>
 
-    <div class="sb" role="region" aria-label="Навигация по гиду">
+    <div class="sb" role="region" aria-label="Переход к следующему шагу">
       <div class="sb-in">
         <div class="sb-row">
           <div class="sb-left">
@@ -289,7 +291,6 @@ function next() {
             <span class="sb-line">Все ссылки открываются в новой вкладке</span>
           </div>
           <div class="sb-actions">
-            <button v-if="!isFirst" type="button" class="sb-ghost" @click="prev">Назад</button>
             <button type="button" class="sb-btn" @click="next">
               {{ isLast ? 'В начало гида ↺' : 'Дальше →' }}
             </button>
@@ -310,46 +311,56 @@ function next() {
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
-.bar, .stage {
+.intro, .bar, .stage {
   width: min(680px, calc(100% - 40px));
   margin: 0 auto;
 }
-.bar {
-  position: relative;
-  min-height: 62px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.intro {
+  padding: 20px 0 18px;
+  border-bottom: 1px solid var(--light-line);
+  display: grid;
+  gap: 10px;
 }
-.back {
-  border: 0;
-  background: none;
-  color: var(--light-ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 0;
+.intro-badge {
+  margin: 0;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--light-ink);
 }
-.back svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.intro-title {
+  margin: 0;
+  font-size: clamp(24px, 4.4vw, 34px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.intro-lead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--light-muted);
+}
+
+.bar {
+  position: relative;
+  padding: 16px 0 6px;
+  display: flex;
+  align-items: center;
 }
 .steps {
   list-style: none;
   display: flex;
   flex-wrap: nowrap;
   gap: 6px;
+  width: 100%;
   margin: 0;
   padding: 0;
   overflow-x: auto;
@@ -367,13 +378,13 @@ function next() {
   flex-flow: row nowrap;
   align-items: center;
   gap: 7px;
-  height: 32px;
+  height: 34px;
   min-width: max-content;
   border: 1.5px solid var(--light-tick);
   background: transparent;
   color: var(--light-quiet);
   border-radius: 999px;
-  padding: 0 11px 0 4px;
+  padding: 0 12px 0 5px;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -420,11 +431,11 @@ function next() {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 14px 0 20px;
+  padding: 14px 0 24px;
 }
 .col {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 .kicker {
   margin: 0;
@@ -435,13 +446,13 @@ function next() {
 }
 .lead {
   margin: 0;
-  font-size: clamp(28px, 6vw, 40px);
+  font-size: clamp(24px, 5vw, 34px);
   font-weight: 700;
-  line-height: 1.06;
+  line-height: 1.08;
   letter-spacing: -0.03em;
 }
 .sub {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   font-size: 16px;
   line-height: 1.45;
   color: var(--light-muted);
@@ -595,17 +606,6 @@ function next() {
   align-items: center;
   gap: 8px;
 }
-.sb-ghost {
-  border: 1.5px solid var(--light-tick);
-  border-radius: 12px;
-  padding: 13px 16px;
-  background: transparent;
-  color: var(--light-ink);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
 .sb-btn {
   border: 0;
   border-radius: 12px;
@@ -620,16 +620,14 @@ function next() {
 }
 
 @media (max-width: 680px) {
-  .bar, .stage, .sb-in {
+  .intro, .bar, .stage, .sb-in {
     width: calc(100% - 28px);
   }
-  .bar {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 10px 0 4px;
+  .intro {
+    padding: 14px 0 14px;
   }
-  .steps {
-    width: 100%;
+  .bar {
+    padding: 12px 0 4px;
   }
   .plate {
     padding: 16px;
@@ -641,7 +639,7 @@ function next() {
     display: none;
   }
   .sb-btn {
-    padding: 13px 16px;
+    padding: 13px 18px;
     font-size: 15px;
   }
 }
