@@ -22,17 +22,17 @@ const steps: StepItem[] = [
     id: 'step-1',
     num: 1,
     tab: 'Чекапы',
-    title: 'Продать, купить или усилить бизнес на твёрдых фактах',
+    title: 'Чекапы на Честной цифре',
     subtitle:
-      'Каждая задача закрывается своим форматом проверки за 15–30 рабочих дней. На выходе — карта рисков, светофор показателей и подтверждённая модель вместо догадок.',
+      'Один бизнес на разных стадиях: сначала найти точки роста перед стратсессией, затем проверить актив перед покупкой или подтвердить экономику к продаже. Полная картина за 30 рабочих дней.',
   },
   {
     id: 'step-2',
     num: 2,
     tab: 'Мультиссылки',
-    title: 'Мультиссылки вместо PDF',
+    title: 'Единый инвест-хаб: мультиссылки вместо PDF',
     subtitle:
-      'Собираем сколько угодно живых моделей под ваши проекты и сделки. Инвестор или покупатель сам меняет параметры входа и сразу видит экономику без десятков слайдов.',
+      'Это не статичный сайт и не просто калькулятор, а живой инструмент переговоров. Инвестор или покупатель сам задаёт свои параметры входа, получает индивидуальный расчёт сделки и ответы на все вопросы.',
   },
   {
     id: 'step-3',
@@ -46,9 +46,8 @@ const steps: StepItem[] = [
     id: 'step-4',
     num: 4,
     tab: 'Где я',
-    title: 'Выберите точку входа под свой проект',
-    subtitle:
-      'Вы посмотрели, как устроены чекапы, мультиссылки и технологии без первой линии. Выберите сценарий ниже — система соберёт готовый код сообщения для Михаила.',
+    title: 'Усилить мои проекты',
+    subtitle: 'Выберите формат работы. Система соберёт код сообщения для Михаила.',
   },
 ];
 
@@ -57,21 +56,24 @@ const entryOptions: EntryOption[] = [
     id: 'multilink',
     badge: 'Упаковка сделки',
     want: 'Хочу как Optima Space — собрать мультиссылку под готовый проект',
-    action: 'Забираем вашу готовую аналитику и расчёты, упаковываем в живую интерактивную мультиссылку с калькулятором.',
+    action:
+      'Забираем вашу аналитику и расчёты, упаковываем в персональную интерактивную мультиссылку через Модуль Роста.',
     codeTag: 'MULTILINK-PACK',
   },
   {
     id: 'checkup',
     badge: 'Проверка и стратсессия',
     want: 'Хочу проверить сделку или оцифровать итоги стратсессии',
-    action: 'Прогоняем цифры перед куплей/продажей за 15–30 дней или заводим план действий после стратсессии в Ранскеил Фокус.',
+    action:
+      'Прогоняем цифры перед куплей/продажей за 30 дней или заводим план действий после стратсессии в Ранскеил Фокус.',
     codeTag: 'CHECKUP-FOCUS',
   },
   {
     id: 'partner',
     badge: 'Партнёрский контур',
-    want: 'Хочу подключать ваши чекапы, мультиссылки и ИИ под своих клиентов',
-    action: 'Выстраиваем совместный контур под ваши сделки и стратсессии без раздувания штата и лишней рутины.',
+    want: 'Хочу подключать единый инвест-хаб под своих клиентов',
+    action:
+      'Соединяем чекапы Честной цифры, мультиссылки Модуля Роста и ИИ-инструменты Ранскеил под ваши сделки и стратсессии.',
     codeTag: 'PARTNER-FLOW',
   },
 ];
@@ -90,12 +92,12 @@ const currentStep = computed<StepItem | null>(() => {
 
 const checklistItems = computed(() => [
   {
-    label: 'Сценарии сделок и форматы чекапов (15–30 дней)',
+    label: 'Чекапы на Честной цифре: продать, купить или усилить бизнес',
     done: visitedSteps.value.has(0),
     targetStep: 0,
   },
   {
-    label: 'Мультиссылки вместо PDF на примере Optima Space',
+    label: 'Единый инвест-хаб и мультиссылки Модуля Роста вместо PDF',
     done: visitedSteps.value.has(1),
     targetStep: 1,
   },
@@ -225,10 +227,10 @@ onUnmounted(() => {
 
     <!-- Приветственный экран -->
     <section v-if="stepIndex === -1" class="welcome-screen">
-      <div class="welcome-badge">С чего начать</div>
+      <div class="welcome-badge">Единый инвест-хаб</div>
       <h1 class="welcome-title">Гид по системе Честной цифры</h1>
       <p class="welcome-lead">
-        Чекапы сделок, интерактивные мультиссылки вместо PDF и технологии Ранскеил без первой линии менеджеров. Разберитесь за 2 минуты и выберите формат под свой проект.
+        Чекапы сделок на Честной цифре, интерактивные мультиссылки Модуля Роста и технологии Ранскеил внутри бизнеса. Разберитесь за 2 минуты и выберите формат под свой проект.
       </p>
 
       <button type="button" class="btn-primary btn-start" @click="goToStep(0)">
@@ -267,53 +269,41 @@ onUnmounted(() => {
         <p class="step-subtitle">{{ currentStep.subtitle }}</p>
       </header>
 
-      <!-- ШАГ 1: ЧЕКАПЫ (ЗАДАЧА = КОНКРЕТНЫЙ ЧЕКАП + ЖИВЫЕ КЕЙСЫ VAFFEL И UBUD) -->
+      <!-- ШАГ 1: ЧЕКАПЫ -->
       <div v-if="stepIndex === 0" class="cards-layout">
         <div class="cards-row-3">
           <article class="card card-dark">
-            <div class="card-top">
-              <span class="tag tag-accent">Продать бизнес</span>
-              <span class="tag tag-light">30 раб. дней</span>
-            </div>
-            <h2 class="card-title">Предпродажный чекап</h2>
+            <h2 class="card-title">Продать бизнес</h2>
             <p class="card-desc">
               Подтвердить чистую прибыль и снять дисконт покупателя за непрозрачность. На выходе: карта рисков, светофор, паспорт цены и архив расчётов.
             </p>
             <div class="card-actions">
               <a href="/checkups/presale" target="_blank" rel="noopener noreferrer" class="btn-card-light">
-                Страница чекапа ↗
+                Предпродажный чекап ↗
               </a>
             </div>
           </article>
 
           <article class="card card-light">
-            <div class="card-top">
-              <span class="tag tag-accent">Купить / привлечь</span>
-              <span class="tag">30 раб. дней</span>
-            </div>
-            <h2 class="card-title">Инвестиционный чекап</h2>
+            <h2 class="card-title">Купить или привлечь</h2>
             <p class="card-desc">
               Проверить экономику актива, скрытые обязательства и реалистичность модели до входа деньгами. На выходе: светофор рисков и инвест-паспорт с графиком траншей.
             </p>
             <div class="card-actions">
               <a href="/checkups/invest" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Страница чекапа ↗
+                Инвестиционный чекап ↗
               </a>
             </div>
           </article>
 
           <article class="card card-light">
-            <div class="card-top">
-              <span class="tag tag-accent">Усилить бизнес</span>
-              <span class="tag">15 раб. дней</span>
-            </div>
-            <h2 class="card-title">Глубокий чекап</h2>
+            <h2 class="card-title">Усилить бизнес</h2>
             <p class="card-desc">
               Найти точки утечки денег и рычаги роста маржи по 10 блокам (финансы, воронка, команда, операции) перед стратсессией или масштабированием.
             </p>
             <div class="card-actions">
-              <a href="https://0err.ru/checkups/deep" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Страница чекапа ↗
+              <a href="/checkups/deep" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
+                Глубокий чекап ↗
               </a>
             </div>
           </article>
@@ -323,7 +313,6 @@ onUnmounted(() => {
         <div class="cards-row-2">
           <article class="card card-light">
             <div class="card-top">
-              <span class="tag">Кейс сделки</span>
               <span class="tag tag-accent">Сеть и франшиза</span>
             </div>
             <h2 class="card-title">Vaffel: упаковка сети и сверка плана</h2>
@@ -339,7 +328,6 @@ onUnmounted(() => {
 
           <article class="card card-light">
             <div class="card-top">
-              <span class="tag">Кейс сделки</span>
               <span class="tag tag-accent">Девелопмент</span>
             </div>
             <h2 class="card-title">Ubud: инвест-упаковка вилл</h2>
@@ -373,7 +361,7 @@ onUnmounted(() => {
       <!-- ШАГ 2: МУЛЬТИССЫЛКИ -->
       <div v-else-if="stepIndex === 1" class="cards-layout">
         <div class="cards-row-2">
-          <!-- Optima Space — единственный живой рабочий калькулятор -->
+          <!-- Optima Space — живой пример -->
           <article class="card card-dark">
             <div class="card-top">
               <span class="tag tag-accent">Живой пример</span>
@@ -381,7 +369,7 @@ onUnmounted(() => {
             </div>
             <h2 class="card-title">Optima Space: рабочая мультиссылка</h2>
             <p class="card-desc">
-              Вместо статичной PDF-презентации инвестор открывает ссылку, сам двигает параметры входа и сразу видит расчёт доходности, окупаемость и логику сервисных офисов.
+              Инвестор открывает ссылку, сам двигает параметры входа, рассчитывает индивидуальное предложение и сразу получает ответы на вопросы по объекту, доходности и окупаемости — без десятков слайдов PDF.
             </p>
             <div class="card-actions">
               <a
@@ -403,19 +391,15 @@ onUnmounted(() => {
             </div>
           </article>
 
-          <!-- Модуль Роста — потоковая сборка мультиссылок -->
+          <!-- Модуль Роста -->
           <article class="card card-light">
-            <div class="card-top">
-              <span class="tag tag-accent">Сборка под ваш поток</span>
-              <span class="tag">Модуль Роста</span>
-            </div>
-            <h2 class="card-title">Сколько угодно мультиссылок под ваши проекты</h2>
+            <h2 class="card-title">Модуль Роста</h2>
             <p class="card-desc">
-              Если своя финансовая модель и аналитика уже готовы, мы забираем ваши цифры и быстро собираем серию интерактивных мультиссылок для инвесторов, покупателей или объектов недвижимости.
+              Внутри единого инвест-хаба Честная цифра отвечает за чекапы, технологии даёт Ранскеил, а сборку персональных мультиссылок под ваши проекты и сделки закрывает Модуль Роста. Забираем готовую аналитику и превращаем её в интерактивный инструмент продаж.
             </p>
             <div class="card-actions">
               <a
-                href="https://gderost.ru/systems/modular.html"
+                href="https://gderost.ru"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-card-dark"
@@ -445,7 +429,7 @@ onUnmounted(() => {
             </p>
             <div class="card-actions">
               <a
-                href="https://ultra.runscale.ru/?product=focus"
+                href="https://runscale.ru"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-card-light"
@@ -464,13 +448,13 @@ onUnmounted(() => {
               </button>
             </div>
             <h2 class="card-title">Ранскеил Ультра</h2>
-            <p class="card-subtitle-inline">Инженеры и ИИ внутри контура компании.</p>
+            <p class="card-subtitle-inline">Инженеры и ИИ внутри бизнеса.</p>
             <p class="card-desc">
               Непрерывные чекапы показателей, ранние сигналы об отклонениях, авто-задачи руководителям и контроль исполнения планов без ручной текучки.
             </p>
             <div class="card-actions">
               <a
-                href="https://ultra.runscale.ru/?product=ultra"
+                href="https://runscale.ru"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-card-dark"
@@ -485,8 +469,8 @@ onUnmounted(() => {
         <article class="card card-subtle">
           <div class="subtle-content">
             <div>
-              <span class="tag">Под капотом</span>
-              <h3 class="subtle-title">Архитектура Ранскеил без лишнего кода</h3>
+              <span class="tag">Экскурсия в Ультру</span>
+              <h3 class="subtle-title">Бизнес-машина</h3>
               <p class="subtle-desc">
                 Как устроены потоки данных, ИИ-агенты и автоматизация управленческих циклов внутри системы.
               </p>
@@ -497,27 +481,26 @@ onUnmounted(() => {
               rel="noopener noreferrer"
               class="btn-card-outline"
             >
-              Пройти экскурсию ↗
+              5 мин. авто-пилот ↗
             </a>
           </div>
         </article>
       </div>
 
-      <!-- ШАГ 4: ГДЕ Я (ЕДИНАЯ ШКАЛА СЕЙЧАС -> ДАЛЕЕ -> РЕЗУЛЬТАТ + МОДАЛКА ВЫБОРА) -->
+      <!-- ШАГ 4: ГДЕ Я -->
       <div v-else-if="stepIndex === 3" class="cards-layout">
         <article class="card card-dark">
           <div class="card-top">
             <span class="tag tag-accent">Вы сейчас здесь</span>
           </div>
-          <h2 class="card-title">Ваш маршрут: Сейчас → Далее → Результат</h2>
+          <h2 class="card-title">Выбрать точку входа</h2>
 
           <div class="roadmap-steps">
-            <!-- Узел 1: Сейчас (со встроенным чек-листом) -->
             <div class="roadmap-node is-current">
               <div class="node-marker">Сейчас</div>
               <div class="node-body">
-                <div class="node-title">1. Система разобрана — выберите свой сценарий</div>
-                <div class="node-desc">Нажмите на любой пункт, чтобы вернуться и уточнить детали:</div>
+                <div class="node-title">Система разобрана — выберите формат старта</div>
+                <div class="node-desc">Нажмите на любой раздел, чтобы вернуться и уточнить детали:</div>
                 <ul class="inline-checklist">
                   <li
                     v-for="item in checklistItems"
@@ -533,33 +516,11 @@ onUnmounted(() => {
                 </ul>
               </div>
             </div>
-
-            <!-- Узел 2: Далее -->
-            <div class="roadmap-node">
-              <div class="node-marker">Далее</div>
-              <div class="node-body">
-                <div class="node-title">2. Передача вводных напрямую без первой линии</div>
-                <div class="node-desc">
-                  Отправляете сформированный код Михаилу: передаёте готовую модель под мультиссылку или цифры по «Списку 1-го дня» для чекапа.
-                </div>
-              </div>
-            </div>
-
-            <!-- Узел 3: Результат -->
-            <div class="roadmap-node">
-              <div class="node-marker">Результат</div>
-              <div class="node-body">
-                <div class="node-title">3. Готовый артефакт на руки</div>
-                <div class="node-desc">
-                  Рабочая мультиссылка для инвесторов, отчёт чекапа со светофором рисков или подключённый трекер Ранскеил Фокус после стратсессии.
-                </div>
-              </div>
-            </div>
           </div>
 
           <div class="card-actions">
             <button type="button" class="btn-card-accent btn-cta-main" @click="openEntryModal()">
-              Выбрать формат и собрать сообщение Михаилу
+              Собрать сообщение Михаилу
             </button>
           </div>
         </article>
@@ -658,10 +619,10 @@ onUnmounted(() => {
           ✕
         </button>
 
-        <span class="tag tag-accent">Самоквалификация</span>
-        <h3 class="modal-title">Выберите, что именно нужно сделать</h3>
+        <span class="tag tag-accent">Точка входа</span>
+        <h3 class="modal-title">Выберите формат старта</h3>
         <p class="modal-sub">
-          Кликните подходящий вариант — ниже сразу соберётся готовый текст с кодом для отправки Михаилу.
+          Кликните подходящий вариант — ниже сразу соберётся готовое сообщение с кодом для Михаила.
         </p>
 
         <div class="entry-options">
@@ -797,7 +758,7 @@ onUnmounted(() => {
   font-size: clamp(16px, 2vw, 19px);
   line-height: 1.55;
   color: #B4BEB0;
-  max-width: 640px;
+  max-width: 660px;
   margin: 0 0 32px;
 }
 
@@ -886,7 +847,7 @@ onUnmounted(() => {
   font-weight: 400;
   color: #B4BEB0;
   margin: 0;
-  max-width: 840px;
+  max-width: 860px;
 }
 
 /* Сетка карточек */
@@ -945,7 +906,7 @@ onUnmounted(() => {
 .subtle-title {
   font-size: 17px;
   font-weight: 700;
-  margin: 4px 0 4px;
+  margin: 6px 0 4px;
   color: #EBF1E5;
 }
 
@@ -1030,7 +991,7 @@ onUnmounted(() => {
   opacity: 0.88;
 }
 
-/* Единая дорожная карта на шаге 4 */
+/* Дорожная карта на шаге 4 */
 .roadmap-steps {
   display: flex;
   flex-direction: column;
