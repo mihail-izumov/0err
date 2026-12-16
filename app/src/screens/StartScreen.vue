@@ -583,11 +583,12 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+/* Палитра «Честная цифра» на тёмном холсте (#242820) */
 .start-guide {
   max-width: 960px;
   margin: 0 auto;
   padding: 20px 20px 104px;
-  color: #161815;
+  color: #EBF1E5;
   font-family: inherit;
 }
 
@@ -597,24 +598,24 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #6b7268;
+  color: #8F9988;
   margin-bottom: 18px;
 }
 
 .crumb-link {
-  color: #4d544a;
+  color: #8F9988;
   text-decoration: none;
   font-weight: 500;
   transition: color 0.15s ease;
 }
 
 .crumb-link:hover {
-  color: #161815;
+  color: #EBF1E5;
   text-decoration: underline;
 }
 
 .crumb-sep {
-  opacity: 0.45;
+  color: #5E6758;
 }
 
 .crumb-current {
@@ -622,17 +623,17 @@ onUnmounted(() => {
   border: none;
   padding: 0;
   font: inherit;
-  color: #828a7e;
+  color: #8F9988;
   cursor: default;
 }
 
 .crumb-current.is-clickable {
   cursor: pointer;
-  color: #4d544a;
+  color: #8F9988;
 }
 
 .crumb-current.is-clickable:hover {
-  color: #161815;
+  color: #EBF1E5;
   text-decoration: underline;
 }
 
@@ -651,8 +652,9 @@ onUnmounted(() => {
   display: inline-block;
   padding: 6px 14px;
   border-radius: 999px;
-  background: #ebefe7;
-  color: #3a4037;
+  background: #2C3127;
+  border: 1px solid #5E6758;
+  color: #EBF1E5;
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 18px;
@@ -663,6 +665,7 @@ onUnmounted(() => {
   line-height: 1.12;
   font-weight: 700;
   letter-spacing: -0.02em;
+  color: #EBF1E5;
   margin: 0 0 16px;
   max-width: 720px;
 }
@@ -670,7 +673,7 @@ onUnmounted(() => {
 .welcome-lead {
   font-size: clamp(16px, 2vw, 19px);
   line-height: 1.55;
-  color: #4a5147;
+  color: #C1C8BB;
   max-width: 640px;
   margin: 0 0 28px;
 }
@@ -686,10 +689,14 @@ onUnmounted(() => {
 .metric-pill {
   padding: 8px 16px;
   border-radius: 999px;
-  background: #f5f7f3;
-  border: 1px solid #dfe5da;
+  background: #2C3127;
+  border: 1px solid #5E6758;
   font-size: 14px;
-  color: #2c312a;
+  color: #EBF1E5;
+}
+
+.metric-pill strong {
+  color: #E86A33;
 }
 
 /* Степпер */
@@ -707,9 +714,9 @@ onUnmounted(() => {
   gap: 8px;
   padding: 10px 8px;
   border-radius: 12px;
-  border: 1px solid #dfe5da;
-  background: #f6f8f4;
-  color: #555d52;
+  border: 1px solid #5E6758;
+  background: #2C3127;
+  color: #8F9988;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -717,20 +724,22 @@ onUnmounted(() => {
 }
 
 .stepper-item:hover {
-  border-color: #b7c2b0;
-  background: #eef2ea;
+  border-color: #8F9988;
+  color: #EBF1E5;
+  background: #33392E;
 }
 
 .stepper-item.is-active {
-  background: #1c1f1b;
-  border-color: #1c1f1b;
-  color: #ffffff;
+  background: #EBF1E5;
+  border-color: #EBF1E5;
+  color: #141810;
   font-weight: 600;
 }
 
 .stepper-item.is-done {
-  background: #ebefe7;
-  color: #252923;
+  background: #2C3127;
+  border-color: #8F9988;
+  color: #EBF1E5;
 }
 
 .stepper-num {
@@ -742,14 +751,16 @@ onUnmounted(() => {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(235, 241, 229, 0.12);
+  color: inherit;
 }
 
 .stepper-item.is-active .stepper-num {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(20, 24, 16, 0.12);
+  color: #141810;
 }
 
-/* Заголовок шага */
+/* Заголовок шага — светлый, читаемый на тёмном фоне */
 .step-header {
   margin-bottom: 20px;
 }
@@ -759,6 +770,7 @@ onUnmounted(() => {
   line-height: 1.15;
   font-weight: 700;
   letter-spacing: -0.02em;
+  color: #EBF1E5;
   margin: 0 0 8px;
 }
 
@@ -766,15 +778,16 @@ onUnmounted(() => {
   font-size: clamp(17px, 2.2vw, 21px);
   line-height: 1.4;
   font-weight: 500;
-  color: #363c33;
+  color: #8F9988;
   margin: 0;
 }
 
-/* Чит-код */
+/* Чит-код — без чужого синего, в фирменном оранжевом акценте и светлой плашке */
 .cheat-box {
-  background: #f3f6ef;
-  border-left: 4px solid #2b6cb0;
-  border-radius: 12px;
+  background: #EBF1E5;
+  border: 1px solid #C1C8BB;
+  border-left: 4px solid #E86A33;
+  border-radius: 14px;
   padding: 14px 18px;
   margin-bottom: 22px;
 }
@@ -791,19 +804,19 @@ onUnmounted(() => {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #2b6cb0;
+  color: #E86A33;
 }
 
 .cheat-hint {
   font-size: 12px;
-  color: #677063;
+  color: #5E6758;
 }
 
 .cheat-text {
   margin: 0;
   font-size: 14.5px;
   line-height: 1.5;
-  color: #252a23;
+  color: #141810;
 }
 
 /* Сетка карточек */
@@ -827,20 +840,24 @@ onUnmounted(() => {
   justify-content: space-between;
 }
 
+/* Тёмная карточка в палитре холста с чёткой рамкой #5E6758 */
 .card-dark {
-  background: #1c1f1b;
-  color: #f7f9f5;
+  background: #1C2019;
+  border: 1px solid #5E6758;
+  color: #EBF1E5;
 }
 
+/* Светлая карточка на базе canvas_light (#EBF1E5) и primary_ink (#141810) */
 .card-light {
-  background: #eff3eb;
-  border: 1px solid #dfe6d8;
-  color: #161815;
+  background: #EBF1E5;
+  border: 1px solid #C1C8BB;
+  color: #141810;
 }
 
 .card-subtle {
-  background: #f8faf6;
-  border: 1px dashed #cdd6c6;
+  background: #2C3127;
+  border: 1px dashed #5E6758;
+  color: #EBF1E5;
   padding: 18px 22px;
 }
 
@@ -854,13 +871,14 @@ onUnmounted(() => {
 .subtle-title {
   font-size: 17px;
   font-weight: 700;
+  color: #EBF1E5;
   margin: 6px 0 4px;
 }
 
 .subtle-desc {
   font-size: 14px;
   line-height: 1.45;
-  color: #4f574c;
+  color: #C1C8BB;
   margin: 0;
   max-width: 620px;
 }
@@ -879,36 +897,39 @@ onUnmounted(() => {
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #dfe6d8;
-  color: #2c3229;
+  background: #DCE3D5;
+  color: #242820;
 }
 
 .tag-light {
-  background: rgba(255, 255, 255, 0.14);
-  color: #eef2ea;
+  background: #2E3429;
+  border: 1px solid #5E6758;
+  color: #EBF1E5;
 }
 
 .info-tip {
-  background: rgba(255, 255, 255, 0.12);
-  border: none;
-  color: #dce3d7;
+  background: #2E3429;
+  border: 1px solid #5E6758;
+  color: #EBF1E5;
   font-size: 12px;
   padding: 4px 10px;
   border-radius: 999px;
   cursor: pointer;
+  transition: background 0.15s ease;
 }
 
 .info-tip:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: #3E4439;
 }
 
 .info-tip-dark {
-  background: #dfe6d8;
-  color: #2c3229;
+  background: #DCE3D5;
+  border-color: #C1C8BB;
+  color: #141810;
 }
 
 .info-tip-dark:hover {
-  background: #cfd8c6;
+  background: #CDD6C5;
 }
 
 .card-title {
@@ -922,6 +943,7 @@ onUnmounted(() => {
   font-size: 15px;
   font-weight: 600;
   margin: 0 0 6px;
+  color: inherit;
   opacity: 0.92;
 }
 
@@ -929,20 +951,27 @@ onUnmounted(() => {
   font-size: 14.5px;
   line-height: 1.5;
   margin: 0 0 16px;
-  opacity: 0.88;
+}
+
+.card-dark .card-desc {
+  color: #C1C8BB;
+}
+
+.card-light .card-desc {
+  color: #3E4439;
 }
 
 /* Аккордеоны */
 .card-accordion {
   margin-bottom: 16px;
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(20, 24, 16, 0.06);
   padding: 10px 14px;
   font-size: 13.5px;
 }
 
 .accordion-dark {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(235, 241, 229, 0.07);
 }
 
 .card-accordion summary {
@@ -969,13 +998,15 @@ onUnmounted(() => {
 }
 
 .inline-link {
-  color: #1d4ed8;
+  color: #141810;
   font-weight: 600;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: #E86A33;
+  text-underline-offset: 3px;
 }
 
 .inline-link:hover {
-  text-decoration: underline;
+  color: #E86A33;
 }
 
 /* Кнопки на карточках */
@@ -1002,25 +1033,31 @@ onUnmounted(() => {
 }
 
 .btn-card-light {
-  background: #ffffff;
-  color: #161815;
+  background: #EBF1E5;
+  color: #141810;
 }
 
 .btn-card-ghost-light {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  background: #2E3429;
+  border: 1px solid #5E6758;
+  color: #EBF1E5;
 }
 
 .btn-card-dark {
-  background: #1c1f1b;
-  color: #ffffff;
+  background: #242820;
+  color: #EBF1E5;
 }
 
 .btn-card-outline {
   background: transparent;
-  border: 1px solid #b6c0af;
-  color: #1c1f1b;
+  border: 1px solid #5E6758;
+  color: #EBF1E5;
   white-space: nowrap;
+}
+
+.card-light .btn-card-outline {
+  border-color: #7C8576;
+  color: #141810;
 }
 
 .btn-card-light:hover,
@@ -1030,27 +1067,19 @@ onUnmounted(() => {
   opacity: 0.9;
 }
 
-/* Нижняя панель навигации */
+/* Нижняя панель навигации в цвет тёмного холста */
 .bottom-nav {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 30;
-  background: rgba(248, 250, 246, 0.94);
+  background: rgba(36, 40, 32, 0.94);
   backdrop-filter: blur(10px);
-  border-top: 1px solid #dfe5da;
+  border-top: 1px solid #5E6758;
   padding: 12px 20px;
   display: flex;
   align-items: center;
-  justify-content: center;
-}
-
-.bottom-nav > * {
-  max-width: 960px;
-}
-
-.bottom-nav {
   justify-content: space-between;
   max-width: 960px;
   margin: 0 auto;
@@ -1060,7 +1089,7 @@ onUnmounted(() => {
 .step-counter {
   font-size: 14px;
   font-weight: 600;
-  color: #4f574c;
+  color: #8F9988;
 }
 
 .bottom-buttons {
@@ -1084,13 +1113,14 @@ onUnmounted(() => {
 }
 
 .btn-primary {
-  background: #1c1f1b;
-  color: #ffffff;
+  background: #EBF1E5;
+  color: #141810;
 }
 
 .btn-secondary {
-  background: #e6ebe1;
-  color: #252923;
+  background: #2C3127;
+  border: 1px solid #5E6758;
+  color: #EBF1E5;
 }
 
 .btn-primary:hover,
@@ -1108,7 +1138,7 @@ onUnmounted(() => {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(15, 18, 14, 0.55);
+  background: rgba(20, 24, 16, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1117,20 +1147,22 @@ onUnmounted(() => {
 
 .modal-card {
   position: relative;
-  background: #ffffff;
-  color: #161815;
+  background: #EBF1E5;
+  color: #141810;
+  border: 1px solid #5E6758;
   border-radius: 20px;
   max-width: 480px;
   width: 100%;
   padding: 26px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
 }
 
 .modal-close {
   position: absolute;
   top: 16px;
   right: 16px;
-  background: #eff3eb;
+  background: #DCE3D5;
+  color: #141810;
   border: none;
   width: 32px;
   height: 32px;
@@ -1142,13 +1174,14 @@ onUnmounted(() => {
 .modal-title {
   font-size: 21px;
   font-weight: 700;
+  color: #141810;
   margin: 10px 0 10px;
 }
 
 .modal-text {
   font-size: 15px;
   line-height: 1.55;
-  color: #3f463c;
+  color: #3E4439;
   margin: 0 0 12px;
 }
 
