@@ -54,28 +54,6 @@ const current = computed(() => {
   return ''
 })
 
-function finePointer() {
-  return window.matchMedia('(hover: hover) and (pointer: fine)').matches
-}
-
-function onEnter(match: string, event: PointerEvent) {
-  const box = fly(match)
-  if (!box || event.pointerType !== 'mouse') return
-  box.show(event.currentTarget as HTMLElement)
-}
-
-function onLeave(match: string, event: PointerEvent) {
-  const box = fly(match)
-  if (!box || event.pointerType !== 'mouse') return
-  box.hide()
-}
-
-function onFocus(match: string, event: FocusEvent) {
-  const box = fly(match)
-  if (!box || !finePointer()) return
-  box.show(event.currentTarget as HTMLElement)
-}
-
 function onClick(match: string, event: MouseEvent) {
   const box = fly(match)
   if (!box) return
@@ -109,9 +87,6 @@ function onBurger() {
         :aria-current="current === item.match ? 'page' : undefined"
         :aria-expanded="flyOpen(item.match)"
         aria-haspopup="true"
-        @pointerenter="onEnter(item.match, $event)"
-        @pointerleave="onLeave(item.match, $event)"
-        @focus="onFocus(item.match, $event)"
         @click="onClick(item.match, $event)"
       >
         {{ item.label }}
