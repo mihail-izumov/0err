@@ -357,15 +357,16 @@ onUnmounted(() => {
                   {{ item.text }}
                 </RouterLink>
               </section>
-              <RouterLink
-                v-for="item in panelFoot"
-                :key="item.to"
-                class="apart"
-                :to="item.to"
-                :class="{ here: sideHere(item) }"
-              >
-                {{ item.text }}
-              </RouterLink>
+              <section class="foot">
+                <RouterLink
+                  v-for="item in panelFoot"
+                  :key="item.to"
+                  :to="item.to"
+                  :class="{ here: sideHere(item) }"
+                >
+                  {{ item.text }}
+                </RouterLink>
+              </section>
             </nav>
           </div>
           <CheckupMenuFlow />
@@ -450,15 +451,16 @@ onUnmounted(() => {
                 {{ item.text }}
               </RouterLink>
             </section>
-            <RouterLink
-              v-for="item in panelFoot"
-              :key="item.to"
-              class="apart"
-              :to="item.to"
-              :class="{ here: sideHere(item) }"
-            >
-              {{ item.text }}
-            </RouterLink>
+            <section class="foot">
+              <RouterLink
+                v-for="item in panelFoot"
+                :key="item.to"
+                :to="item.to"
+                :class="{ here: sideHere(item) }"
+              >
+                {{ item.text }}
+              </RouterLink>
+            </section>
           </nav>
           <CheckupMenuFlow />
         </div>
@@ -708,6 +710,9 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
 }
+.side section.foot {
+  margin-top: 22px;
+}
 .side p {
   margin: 0 0 6px;
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
@@ -733,9 +738,6 @@ onUnmounted(() => {
 }
 .side a.here {
   font-weight: 700;
-}
-.side a.apart {
-  margin-top: 22px;
 }
 .sticky {
   position: fixed;
@@ -1015,7 +1017,7 @@ onUnmounted(() => {
     background: var(--light-press);
     text-decoration: none;
   }
-  .side a.apart {
+  .side section.foot {
     margin-top: 4px;
   }
 }
