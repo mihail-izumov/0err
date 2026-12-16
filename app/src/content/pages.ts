@@ -40,6 +40,7 @@ export function loadPage(key: string): RenderedPage | null {
   return renderMarkdown(source)
 }
 
+const startGuide: DocLink = { text: 'Начать здесь', to: '/start' }
 const roadmap: DocLink = { text: 'Карта чекапа', to: '/checkup/roadmap' }
 const guarantees: DocLink = { text: 'Гарантии', to: '/checkup/pay-as-you-go' }
 const checklist: DocLink = { text: 'Быстрый старт', to: '/checkup/checklist' }
@@ -47,7 +48,7 @@ const checklist: DocLink = { text: 'Быстрый старт', to: '/checkup/ch
 export const checkupNav: DocGroup[] = [
   {
     title: 'Чекап',
-    items: [roadmap, guarantees, checklist],
+    items: [startGuide, roadmap, guarantees, checklist],
   },
 ]
 
@@ -75,6 +76,7 @@ export interface PanelLink extends DocLink {
 
 /** Правая колонка панели «Что проверяем». Р-71 */
 export const checkupPanel: PanelLink[] = [
+  startGuide,
   roadmap,
   { ...prepEntry, prefix: true },
   checklist,
