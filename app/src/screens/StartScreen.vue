@@ -16,45 +16,45 @@ const steps: StepItem[] = [
     num: 1,
     tab: 'Чекапы',
     title: 'Чекапы и сигналы',
-    subtitle: 'Быстрая и глубокая проверка цифр на базе 185 чекапов и 426 сигналов.',
+    subtitle: 'Погрузиться в живую телеметрию проверок или выбрать один из трёх профильных чекапов.',
     cheatCode:
-      'Не тратьте недели на ручной аудит таблиц. Мы прогоняем управленку и выписки через библиотеку готовых проверок и сразу подсвечиваем места, где бизнес теряет деньги или завышает ожидания.',
+      'Прогнать управленку и выписки через библиотеку проверок, чтобы сразу увидеть, где теряются деньги или завышены ожидания.',
   },
   {
     id: 'step-2',
     num: 2,
     tab: 'Сценарии',
     title: 'Сценарии и кейсы',
-    subtitle: 'Помогаем выгодно продать, купить или усилить зрелый бизнес.',
+    subtitle: 'Выгодно продать, купить или усилить зрелый бизнес на базе проверенных цифр.',
     cheatCode:
-      'Вместо тяжёлых PDF-отчётов, которые никто не дочитывает, собираем прозрачную доказательную базу: модель окупаемости, сверку планов и ответы на неудобные вопросы покупателя или инвестора.',
+      'Собрать прозрачную доказательную базу с моделью окупаемости и сверкой планов вместо тяжёлых PDF-отчётов.',
   },
   {
     id: 'step-3',
     num: 3,
     tab: 'Технологии',
     title: 'Технологии Ранскеил',
-    subtitle: 'Сила всех процессов внутри бизнеса — от разбора полётов до авто-задач.',
+    subtitle: 'Перейти от разбора узкого горлышка к непрерывному контролю процессов и авто-задачам.',
     cheatCode:
-      'Начинайте с точечного разбора узкого горлышка в Фокусе, а когда процессы выровнены — подключайте Ультру, чтобы система сама следила за отклонениями и ставила задачи команде.',
+      'Начать с точечных HADI-циклов в Фокусе, а после выравнивания процессов подключить Ультру для автоматического контроля отклонений.',
   },
   {
     id: 'step-4',
     num: 4,
     tab: 'Продукты',
     title: 'Продукты и запуск',
-    subtitle: 'Интерактивные мультиссылки и калькуляторы вместо статичных питчдеков.',
+    subtitle: 'Упаковать сделку в интерактивную мультиссылку с калькулятором вместо статичного питчдека.',
     cheatCode:
-      'Инвестор или клиент сам крутит параметры сделки в живом интерфейсе и сразу видит экономику. Это сокращает цикл согласования в разы и снимает типовые возражения ещё до созвона.',
+      'Дать инвестору или клиенту покрутить параметры сделки в живом интерфейсе, чтобы снять типовые возражения ещё до созвона.',
   },
   {
     id: 'step-5',
     num: 5,
     tab: 'Партнёрство',
     title: 'Старт и партнёрство',
-    subtitle: 'Проверьте систему на реальной задаче и масштабируйте вместе с нами.',
+    subtitle: 'Проверить систему на текущей задаче и зафиксировать формат совместной работы.',
     cheatCode:
-      'Не нужно перестраивать всю работу сразу. Возьмите один текущий проект клиента на тест-драйв — пройдём его вместе, покажем результат в цифрах и зафиксируем формат партнёрства.',
+      'Взять один текущий проект клиента на тест-драйв, пройти его вместе и оценить результат в цифрах без перестройки процессов.',
   },
 ];
 
@@ -116,7 +116,7 @@ onUnmounted(() => {
 
 <template>
   <div class="start-guide">
-    <!-- Хлебные крошки для быстрой навигации без визуального шума -->
+    <!-- Хлебные крошки без визуального шума -->
     <nav class="guide-breadcrumbs" aria-label="Навигация по сайту">
       <a href="/" class="crumb-link">Честная цифра</a>
       <span class="crumb-sep">/</span>
@@ -132,20 +132,14 @@ onUnmounted(() => {
 
     <!-- Приветственный экран -->
     <section v-if="stepIndex === -1" class="welcome-screen">
-      <div class="welcome-badge">Навигатор по возможностям</div>
+      <div class="welcome-badge">С чего начать</div>
       <h1 class="welcome-title">Гид по системе Честной цифры</h1>
       <p class="welcome-lead">
-        Экономьте недели на аналитике: проверяем цифры бизнеса быстро, глубоко и по доступной цене на базе технологий Ранскеил — чтобы выгодно продать, купить или усилить компанию.
+        Экономить недели на аналитике, нырнуть в работающий поток проверок и сразу выбрать нужный контур под вашу задачу.
       </p>
 
-      <div class="welcome-metrics">
-        <div class="metric-pill"><strong>185</strong> чекапов</div>
-        <div class="metric-pill"><strong>426</strong> сигналов</div>
-        <div class="metric-pill"><strong>5</strong> шагов обзора</div>
-      </div>
-
       <button type="button" class="btn-primary btn-start" @click="goToStep(0)">
-        <span>Начать</span>
+        <span>Открыть гид</span>
         <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 17 20 12 15 7" />
           <path d="M4 18v-2a4 4 0 0 1 4-4h12" />
@@ -178,71 +172,53 @@ onUnmounted(() => {
         <p class="step-subtitle">{{ currentStep.subtitle }}</p>
       </header>
 
-      <!-- Плашка Чит-код -->
+      <!-- Плашка Чит-код: одна точная формулировка -->
       <aside class="cheat-box">
-        <div class="cheat-header">
-          <span class="cheat-badge">Чит-код</span>
-          <span class="cheat-hint">Как срезать углы на нашем опыте</span>
-        </div>
         <p class="cheat-text">{{ currentStep.cheatCode }}</p>
       </aside>
 
-      <!-- ШАГ 1: ЧЕКАПЫ -->
+      <!-- ШАГ 1: ЧЕКАПЫ (2 карточки рядом на десктопе, без длинных полотен) -->
       <div v-if="stepIndex === 0" class="cards-layout">
-        <article class="card card-dark">
-          <div class="card-top">
-            <span class="tag tag-light">Живой поток</span>
-            <button type="button" class="info-tip" @click="activeModal = 'telemetry'">
-              Как устроены сигналы?
-            </button>
-          </div>
-          <h2 class="card-title">Телеметрия чекапов нон-стоп</h2>
-          <p class="card-desc">
-            Посмотрите в реальном времени, какие показатели проверяет система и какие риски подсвечивает в выручке, марже, оборотке и юнит-экономике.
-          </p>
-          <div class="card-actions">
-            <a href="/#checkups-nonstop" target="_blank" rel="noopener noreferrer" class="btn-card-light">
-              Открыть поток чекапов ↗
-            </a>
-          </div>
-        </article>
-
         <div class="cards-row-2">
-          <article class="card card-light">
-            <span class="tag">Маршрут</span>
-            <h2 class="card-title">Карта проверки бизнеса</h2>
+          <article class="card card-dark">
+            <div class="card-top">
+              <button type="button" class="info-tip" @click="activeModal = 'telemetry'">
+                185 чекапов (426 сигналов)
+              </button>
+            </div>
+            <h2 class="card-title">Телеметрия чекапов нон-стоп</h2>
             <p class="card-desc">
-              Пошаговая логика диагностики: от первичного сбора выгрузок до итогового реестра точек роста и стоп-факторов.
+              Открыть живой поток проверок: посмотреть в реальном времени, какие показатели и риски подсвечивает система.
             </p>
-            <details class="card-accordion">
-              <summary>Что внутри карты →</summary>
-              <ul class="accordion-list">
-                <li>Сверка управленческого учёта с банковскими выписками.</li>
-                <li>Проверка реальной рентабельности по направлениям и точкам.</li>
-                <li>Выявление кассовых разрывов и скрытых обязательств.</li>
-              </ul>
-            </details>
             <div class="card-actions">
-              <a href="/checkup/roadmap" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Смотреть карту ↗
+              <a href="/#checkups-nonstop" target="_blank" rel="noopener noreferrer" class="btn-card-light">
+                Открыть поток чекапов ↗
               </a>
             </div>
           </article>
 
           <article class="card card-light">
-            <span class="tag">Профильные форматы</span>
-            <h2 class="card-title">Чекап под сделку или проект</h2>
+            <div class="card-top">
+              <span class="tag">На выбор</span>
+              <a href="/checkup/roadmap" target="_blank" rel="noopener noreferrer" class="info-tip info-tip-dark">
+                Карта чекапа ↗
+              </a>
+            </div>
+            <h2 class="card-title">Три профильных чекапа</h2>
             <p class="card-desc">
-              Готовые пакеты проверки перед продажей компании или привлечением инвестиций в масштабирование.
+              Выбрать формат под текущую задачу: подготовка к продаже (Предпродажный), полная диагностика (Глубокий) или проверка модели (Чекап инвестпроекта).
             </p>
             <details class="card-accordion">
-              <summary>Сравнить два формата →</summary>
+              <summary>Перейти к нужному чекапу →</summary>
               <div class="accordion-links">
                 <a href="/checkups/presale" target="_blank" rel="noopener noreferrer" class="inline-link">
-                  Предпродажный чекап (подготовка к M&amp;A) ↗
+                  Предпродажный чекап ↗
+                </a>
+                <a href="/checkups/deep" target="_blank" rel="noopener noreferrer" class="inline-link">
+                  Глубокий чекап ↗
                 </a>
                 <a href="/checkups/invest" target="_blank" rel="noopener noreferrer" class="inline-link">
-                  Чекап инвестпроекта (проверка финмодели) ↗
+                  Чекап инвестпроекта ↗
                 </a>
               </div>
             </details>
@@ -250,53 +226,56 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- ШАГ 2: СЦЕНАРИИ -->
+      <!-- ШАГ 2: СЦЕНАРИИ (2 карточки рядом на десктопе) -->
       <div v-else-if="stepIndex === 1" class="cards-layout">
-        <article class="card card-dark">
-          <div class="card-top">
-            <span class="tag tag-light">Три задачи рынка</span>
-          </div>
-          <h2 class="card-title">Продать, купить или усилить бизнес</h2>
-          <p class="card-desc">
-            Система открыта для собственников, инвесторов, брокеров и организаторов стратсессий. Оставьте вводные по задаче — подберём контур проверки.
-          </p>
-          <details class="card-accordion accordion-dark">
-            <summary>Кому и когда подходит →</summary>
-            <ul class="accordion-list">
-              <li><strong>Продать дороже:</strong> оцифровать историю и снять дисконт за непрозрачность.</li>
-              <li><strong>Купить без сюрпризов:</strong> проверить реальную прибыль до внесения задатка.</li>
-              <li><strong>Усилить текущее:</strong> найти рычаги роста маржи перед стратсессией.</li>
-            </ul>
-          </details>
-          <div class="card-actions">
-            <a href="/apply" target="_blank" rel="noopener noreferrer" class="btn-card-light">
-              Отправить проект на разбор ↗
-            </a>
-          </div>
-        </article>
+        <div class="cards-row-2">
+          <article class="card card-dark">
+            <div class="card-top">
+              <span class="tag tag-light">Три задачи рынка</span>
+            </div>
+            <h2 class="card-title">Продать, купить или усилить бизнес</h2>
+            <p class="card-desc">
+              Передать вводные по проекту для собственников, инвесторов, брокеров или организаторов стратсессий — подобрать контур проверки под сделку.
+            </p>
+            <details class="card-accordion accordion-dark">
+              <summary>Сценарии работы →</summary>
+              <ul class="accordion-list">
+                <li><strong>Продать:</strong> оцифровать историю и снять дисконт за непрозрачность.</li>
+                <li><strong>Купить:</strong> проверить реальную прибыль до внесения задатка.</li>
+                <li><strong>Усилить:</strong> найти рычаги роста маржи перед стратсессией.</li>
+              </ul>
+            </details>
+            <div class="card-actions">
+              <a href="/apply" target="_blank" rel="noopener noreferrer" class="btn-card-light">
+                Отправить проект на разбор ↗
+              </a>
+            </div>
+          </article>
 
-        <article class="card card-light">
-          <div class="card-top">
-            <span class="tag">Кейс · Чекап инвестпроекта</span>
-          </div>
-          <h2 class="card-title">Vaffel: презентация для инвесторов и пакет для продаж</h2>
-          <p class="card-desc">
-            Цифры сети, франшизы и сверка реалистичности плана 2025: экономика точки, займы, доля в ресторане, свои точки и конкуренты Петербурга.
-          </p>
-          <details class="card-accordion">
-            <summary>Какие документы собрали в кейсе →</summary>
-            <ul class="accordion-list">
-              <li><strong>Презентация для инвесторов:</strong> рост сети, план лет и вход деньгами.</li>
-              <li><strong>Пакет отдела продаж:</strong> скрипт первого звонка и ответы на возражения.</li>
-              <li><strong>Лист сверки:</strong> модель окупаемости рядом с фактом по точкам.</li>
-            </ul>
-          </details>
-          <div class="card-actions">
-            <a href="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-              Открыть кейс Vaffel ↗
-            </a>
-          </div>
-        </article>
+          <article class="card card-light">
+            <div class="card-top">
+              <span class="tag">Кейс</span>
+              <span class="tag tag-accent">Чекап инвестпроекта</span>
+            </div>
+            <h2 class="card-title">Vaffel: презентация и пакет для продаж</h2>
+            <p class="card-desc">
+              Цифры сети, франшизы и сверка реалистичности плана: экономика точки, займы, доля в ресторане, свои точки и конкуренты Петербурга.
+            </p>
+            <details class="card-accordion">
+              <summary>Что собрано в кейсе →</summary>
+              <ul class="accordion-list">
+                <li><strong>Презентация для инвесторов:</strong> рост сети, план лет и вход деньгами.</li>
+                <li><strong>Пакет отдела продаж:</strong> скрипт первого звонка и ответы на возражения.</li>
+                <li><strong>Лист сверки:</strong> модель окупаемости рядом с фактом по точкам.</li>
+              </ul>
+            </details>
+            <div class="card-actions">
+              <a href="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
+                Открыть кейс Vaffel ↗
+              </a>
+            </div>
+          </article>
+        </div>
       </div>
 
       <!-- ШАГ 3: ТЕХНОЛОГИИ -->
@@ -353,14 +332,14 @@ onUnmounted(() => {
           </article>
         </div>
 
-        <!-- Внизу: Экскурсия для пытливых умов -->
+        <!-- Внизу: Экскурсия -->
         <article class="card card-subtle">
           <div class="subtle-content">
             <div>
-              <span class="tag">Для пытливых умов</span>
+              <span class="tag">Под капотом</span>
               <h3 class="subtle-title">Экскурсия по архитектуре Ранскеил</h3>
               <p class="subtle-desc">
-                Если хочется заглянуть глубоко под капот: как устроены потоки данных, ИИ-агенты и игровая бизнес-машина без лишнего кода.
+                Посмотреть устройство потоков данных, ИИ-агентов и игровой бизнес-машины без лишнего кода.
               </p>
             </div>
             <a
@@ -378,14 +357,15 @@ onUnmounted(() => {
       <!-- ШАГ 4: ПРОДУКТЫ -->
       <div v-else-if="stepIndex === 3" class="cards-layout">
         <div class="cards-row-2">
-          <!-- Optima Space: одна карточка с двумя ссылками -->
+          <!-- Optima Space -->
           <article class="card card-dark">
             <div class="card-top">
-              <span class="tag tag-light">Недвижимость · Сервисные офисы</span>
+              <span class="tag tag-light">Недвижимость</span>
+              <span class="tag tag-accent-dark">Сервисные офисы</span>
             </div>
             <h2 class="card-title">Optima Space</h2>
             <p class="card-desc">
-              Интерактивная мультиссылка вместо PDF-презентации: инвестор сам меняет параметры входа и сразу видит расчёт доходности и логику объекта.
+              Интерактивная мультиссылка вместо PDF-презентации: покрутить параметры входа и сразу увидеть расчёт доходности и логику объекта.
             </p>
             <div class="card-actions card-actions-dual">
               <a
@@ -407,10 +387,11 @@ onUnmounted(() => {
             </div>
           </article>
 
-          <!-- Ubud: равнозначная карточка по недвижимости -->
+          <!-- Ubud -->
           <article class="card card-light">
             <div class="card-top">
-              <span class="tag">Недвижимость · Девелопмент</span>
+              <span class="tag">Недвижимость</span>
+              <span class="tag tag-accent">Девелопмент</span>
             </div>
             <h2 class="card-title">Ubud: инвест-упаковка проекта</h2>
             <p class="card-desc">
@@ -432,11 +413,12 @@ onUnmounted(() => {
         <!-- Модуль Роста -->
         <article class="card card-light">
           <div class="card-top">
-            <span class="tag">Модуль Роста · Сборка систем</span>
+            <span class="tag">Модуль Роста</span>
+            <span class="tag tag-accent">Сборка систем</span>
           </div>
           <h2 class="card-title">Быстрая сборка интерактивных систем на базе Честной цифры</h2>
           <p class="card-desc">
-            Собираем живые калькуляторы, мультиссылки сделок и управленческие интерфейсы поверх проверенных цифр — без долгих разработок и статичных презентаций.
+            Собрать живые калькуляторы, мультиссылки сделок и управленческие интерфейсы поверх проверенных цифр без долгих разработок.
           </p>
           <div class="card-actions">
             <a
@@ -456,18 +438,18 @@ onUnmounted(() => {
         <!-- Сначала Тест-драйв -->
         <article class="card card-dark">
           <div class="card-top">
-            <span class="tag tag-light">Шаг 1 · Проверка в бою</span>
+            <span class="tag tag-light">Проверка в бою</span>
           </div>
           <h2 class="card-title">Тест-драйв на вашей текущей задаче</h2>
           <p class="card-desc">
-            Возьмём один реальный проект — подготовку к стратсессии, оценку бизнеса или упаковку объекта недвижимости — и пройдём его вместе на базе Честной цифры.
+            Взять один реальный проект — подготовку к стратсессии, проверку бизнеса или упаковку объекта недвижимости — и пройти его вместе на базе Честной цифры.
           </p>
           <details class="card-accordion accordion-dark">
             <summary>Как проходит тест-драйв →</summary>
             <ul class="accordion-list">
-              <li>Фиксируем цель: сделка, диагностика или стратсессия.</li>
-              <li>Прогоняем цифры через чекапы и собираем ключевые сигналы.</li>
-              <li>Вы оцениваете скорость, глубину и удобство работы с командой.</li>
+              <li>Зафиксировать цель: сделка, диагностика или стратсессия.</li>
+              <li>Прогнать цифры через чекапы и собрать ключевые сигналы.</li>
+              <li>Оценить скорость, глубину и удобство работы с командой.</li>
             </ul>
           </details>
           <div class="card-actions">
@@ -486,11 +468,11 @@ onUnmounted(() => {
         <div class="cards-row-2">
           <article class="card card-light">
             <div class="card-top">
-              <span class="tag">Шаг 2 · Масштабирование</span>
+              <span class="tag">Масштабирование</span>
             </div>
             <h2 class="card-title">Условия партнёрской программы</h2>
             <p class="card-desc">
-              Когда тест-драйв подтвердил ценность — подключайтесь как партнёр: зарабатывайте на диагностике, упаковке сделок и сопровождении клиентов.
+              Подключиться как партнёр после тест-драйва: зарабатывать на диагностике, упаковке сделок и сопровождении клиентов.
             </p>
             <div class="card-actions">
               <a href="/pro" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
@@ -521,7 +503,12 @@ onUnmounted(() => {
         <span class="step-counter">Шаг {{ stepIndex + 1 }} из {{ steps.length }}</span>
 
         <div class="bottom-buttons">
-          <button type="button" class="btn-secondary" @click="goToStep(-1)">
+          <button
+            v-if="stepIndex < steps.length - 1"
+            type="button"
+            class="btn-secondary"
+            @click="goToStep(-1)"
+          >
             <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 14 4 9l5-5" />
               <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" />
@@ -544,7 +531,7 @@ onUnmounted(() => {
       </footer>
     </section>
 
-    <!-- Модальное окно для глубоких деталей без перегруза основного экрана -->
+    <!-- Модальное окно для глубоких деталей -->
     <div v-if="activeModal" class="modal-backdrop" @click.self="activeModal = null">
       <div class="modal-card" role="dialog" aria-modal="true">
         <button type="button" class="modal-close" aria-label="Закрыть" @click="activeModal = null">
@@ -553,12 +540,12 @@ onUnmounted(() => {
 
         <template v-if="activeModal === 'telemetry'">
           <span class="tag">Как это работает</span>
-          <h3 class="modal-title">185 чекапов и 426 сигналов</h3>
+          <h3 class="modal-title">185 чекапов (426 сигналов)</h3>
           <p class="modal-text">
             Каждый чекап — это конкретный алгоритм проверки: от сходимости баланса и наценки до эффективности рекламных каналов и загрузки персонала.
           </p>
           <p class="modal-text">
-            Когда показатель выходит за норму, загорается сигнал. Вместо чтения 50 страниц таблиц вы сразу видите 5–7 критических точек, с которыми нужно работать в первую очередь.
+            Когда показатель выходит за норму, загорается сигнал. Вместо чтения 50 страниц таблиц сразу видны 5–7 критических точек, с которыми нужно работать в первую очередь.
           </p>
         </template>
 
@@ -566,7 +553,7 @@ onUnmounted(() => {
           <span class="tag">Ранскеил Фокус</span>
           <h3 class="modal-title">Еженедельный трекинг и разбор полётов</h3>
           <p class="modal-text">
-            Идеально подходит для сопровождения после стратегической сессии: гипотезы не умирают в заметках, а превращаются в недельные HADI-циклы с проверкой на реальных цифрах.
+            Подходит для сопровождения после стратегической сессии: гипотезы не остаются в заметках, а превращаются в недельные HADI-циклы с проверкой на реальных цифрах.
           </p>
         </template>
 
@@ -583,7 +570,6 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* Палитра «Честная цифра» на тёмном холсте (#242820) */
 .start-guide {
   max-width: 960px;
   margin: 0 auto;
@@ -615,7 +601,7 @@ onUnmounted(() => {
 }
 
 .crumb-sep {
-  color: #5E6758;
+  opacity: 0.45;
 }
 
 .crumb-current {
@@ -623,7 +609,7 @@ onUnmounted(() => {
   border: none;
   padding: 0;
   font: inherit;
-  color: #8F9988;
+  color: #EBF1E5;
   cursor: default;
 }
 
@@ -652,7 +638,7 @@ onUnmounted(() => {
   display: inline-block;
   padding: 6px 14px;
   border-radius: 999px;
-  background: #2C3127;
+  background: rgba(235, 241, 229, 0.1);
   border: 1px solid #5E6758;
   color: #EBF1E5;
   font-size: 13px;
@@ -673,30 +659,9 @@ onUnmounted(() => {
 .welcome-lead {
   font-size: clamp(16px, 2vw, 19px);
   line-height: 1.55;
-  color: #C1C8BB;
-  max-width: 640px;
-  margin: 0 0 28px;
-}
-
-.welcome-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 32px;
-}
-
-.metric-pill {
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: #2C3127;
-  border: 1px solid #5E6758;
-  font-size: 14px;
-  color: #EBF1E5;
-}
-
-.metric-pill strong {
-  color: #E86A33;
+  color: #8F9988;
+  max-width: 600px;
+  margin: 0 0 32px;
 }
 
 /* Степпер */
@@ -715,7 +680,7 @@ onUnmounted(() => {
   padding: 10px 8px;
   border-radius: 12px;
   border: 1px solid #5E6758;
-  background: #2C3127;
+  background: #242820;
   color: #8F9988;
   font-size: 14px;
   font-weight: 500;
@@ -726,7 +691,6 @@ onUnmounted(() => {
 .stepper-item:hover {
   border-color: #8F9988;
   color: #EBF1E5;
-  background: #33392E;
 }
 
 .stepper-item.is-active {
@@ -737,8 +701,7 @@ onUnmounted(() => {
 }
 
 .stepper-item.is-done {
-  background: #2C3127;
-  border-color: #8F9988;
+  background: rgba(235, 241, 229, 0.08);
   color: #EBF1E5;
 }
 
@@ -752,15 +715,13 @@ onUnmounted(() => {
   font-size: 12px;
   font-weight: 700;
   background: rgba(235, 241, 229, 0.12);
-  color: inherit;
 }
 
 .stepper-item.is-active .stepper-num {
-  background: rgba(20, 24, 16, 0.12);
-  color: #141810;
+  background: rgba(20, 24, 16, 0.14);
 }
 
-/* Заголовок шага — светлый, читаемый на тёмном фоне */
+/* Заголовок шага */
 .step-header {
   margin-bottom: 20px;
 }
@@ -782,40 +743,20 @@ onUnmounted(() => {
   margin: 0;
 }
 
-/* Чит-код — без чужого синего, в фирменном оранжевом акценте и светлой плашке */
+/* Чит-код (лаконичная плашка без лишних заголовков) */
 .cheat-box {
   background: #EBF1E5;
-  border: 1px solid #C1C8BB;
   border-left: 4px solid #E86A33;
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 14px 18px;
   margin-bottom: 22px;
 }
 
-.cheat-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-
-.cheat-badge {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #E86A33;
-}
-
-.cheat-hint {
-  font-size: 12px;
-  color: #5E6758;
-}
-
 .cheat-text {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.5;
+  font-weight: 500;
   color: #141810;
 }
 
@@ -840,25 +781,23 @@ onUnmounted(() => {
   justify-content: space-between;
 }
 
-/* Тёмная карточка в палитре холста с чёткой рамкой #5E6758 */
 .card-dark {
-  background: #1C2019;
+  background: #242820;
   border: 1px solid #5E6758;
   color: #EBF1E5;
 }
 
-/* Светлая карточка на базе canvas_light (#EBF1E5) и primary_ink (#141810) */
 .card-light {
   background: #EBF1E5;
-  border: 1px solid #C1C8BB;
+  border: 1px solid #8F9988;
   color: #141810;
 }
 
 .card-subtle {
-  background: #2C3127;
+  background: rgba(36, 40, 32, 0.65);
   border: 1px dashed #5E6758;
-  color: #EBF1E5;
   padding: 18px 22px;
+  color: #EBF1E5;
 }
 
 .subtle-content {
@@ -871,14 +810,14 @@ onUnmounted(() => {
 .subtle-title {
   font-size: 17px;
   font-weight: 700;
+  margin: 8px 0 4px;
   color: #EBF1E5;
-  margin: 6px 0 4px;
 }
 
 .subtle-desc {
   font-size: 14px;
   line-height: 1.45;
-  color: #C1C8BB;
+  color: #8F9988;
   margin: 0;
   max-width: 620px;
 }
@@ -886,8 +825,8 @@ onUnmounted(() => {
 .card-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
@@ -897,39 +836,50 @@ onUnmounted(() => {
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #DCE3D5;
-  color: #242820;
+  background: rgba(20, 24, 16, 0.08);
+  color: #141810;
 }
 
 .tag-light {
-  background: #2E3429;
-  border: 1px solid #5E6758;
+  background: rgba(235, 241, 229, 0.12);
   color: #EBF1E5;
+}
+
+.tag-accent {
+  background: rgba(232, 106, 51, 0.14);
+  color: #B84A1A;
+}
+
+.tag-accent-dark {
+  background: rgba(232, 106, 51, 0.2);
+  color: #F49368;
 }
 
 .info-tip {
-  background: #2E3429;
+  background: rgba(235, 241, 229, 0.12);
   border: 1px solid #5E6758;
   color: #EBF1E5;
   font-size: 12px;
+  font-weight: 500;
   padding: 4px 10px;
   border-radius: 999px;
   cursor: pointer;
-  transition: background 0.15s ease;
+  text-decoration: none;
+  margin-left: auto;
 }
 
 .info-tip:hover {
-  background: #3E4439;
+  background: rgba(235, 241, 229, 0.2);
 }
 
 .info-tip-dark {
-  background: #DCE3D5;
-  border-color: #C1C8BB;
+  background: rgba(20, 24, 16, 0.08);
+  border-color: rgba(20, 24, 16, 0.18);
   color: #141810;
 }
 
 .info-tip-dark:hover {
-  background: #CDD6C5;
+  background: rgba(20, 24, 16, 0.14);
 }
 
 .card-title {
@@ -943,7 +893,6 @@ onUnmounted(() => {
   font-size: 15px;
   font-weight: 600;
   margin: 0 0 6px;
-  color: inherit;
   opacity: 0.92;
 }
 
@@ -951,14 +900,7 @@ onUnmounted(() => {
   font-size: 14.5px;
   line-height: 1.5;
   margin: 0 0 16px;
-}
-
-.card-dark .card-desc {
-  color: #C1C8BB;
-}
-
-.card-light .card-desc {
-  color: #3E4439;
+  opacity: 0.88;
 }
 
 /* Аккордеоны */
@@ -971,7 +913,7 @@ onUnmounted(() => {
 }
 
 .accordion-dark {
-  background: rgba(235, 241, 229, 0.07);
+  background: rgba(235, 241, 229, 0.08);
 }
 
 .card-accordion summary {
@@ -1001,7 +943,6 @@ onUnmounted(() => {
   color: #141810;
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: #E86A33;
   text-underline-offset: 3px;
 }
 
@@ -1029,7 +970,7 @@ onUnmounted(() => {
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  transition: transform 0.12s ease, opacity 0.15s ease;
+  transition: opacity 0.15s ease;
 }
 
 .btn-card-light {
@@ -1038,36 +979,30 @@ onUnmounted(() => {
 }
 
 .btn-card-ghost-light {
-  background: #2E3429;
-  border: 1px solid #5E6758;
+  background: rgba(235, 241, 229, 0.14);
   color: #EBF1E5;
 }
 
 .btn-card-dark {
-  background: #242820;
+  background: #141810;
   color: #EBF1E5;
 }
 
 .btn-card-outline {
   background: transparent;
   border: 1px solid #5E6758;
-  color: #EBF1E5;
+  color: inherit;
   white-space: nowrap;
-}
-
-.card-light .btn-card-outline {
-  border-color: #7C8576;
-  color: #141810;
 }
 
 .btn-card-light:hover,
 .btn-card-dark:hover,
 .btn-card-ghost-light:hover,
 .btn-card-outline:hover {
-  opacity: 0.9;
+  opacity: 0.88;
 }
 
-/* Нижняя панель навигации в цвет тёмного холста */
+/* Нижняя панель навигации */
 .bottom-nav {
   position: fixed;
   left: 0;
@@ -1118,14 +1053,13 @@ onUnmounted(() => {
 }
 
 .btn-secondary {
-  background: #2C3127;
-  border: 1px solid #5E6758;
+  background: rgba(235, 241, 229, 0.12);
   color: #EBF1E5;
 }
 
 .btn-primary:hover,
 .btn-secondary:hover {
-  opacity: 0.9;
+  opacity: 0.88;
 }
 
 .icon-svg {
@@ -1149,19 +1083,18 @@ onUnmounted(() => {
   position: relative;
   background: #EBF1E5;
   color: #141810;
-  border: 1px solid #5E6758;
   border-radius: 20px;
   max-width: 480px;
   width: 100%;
   padding: 26px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
 }
 
 .modal-close {
   position: absolute;
   top: 16px;
   right: 16px;
-  background: #DCE3D5;
+  background: rgba(20, 24, 16, 0.08);
   color: #141810;
   border: none;
   width: 32px;
@@ -1174,14 +1107,13 @@ onUnmounted(() => {
 .modal-title {
   font-size: 21px;
   font-weight: 700;
-  color: #141810;
   margin: 10px 0 10px;
 }
 
 .modal-text {
   font-size: 15px;
   line-height: 1.55;
-  color: #3E4439;
+  color: #242820;
   margin: 0 0 12px;
 }
 
