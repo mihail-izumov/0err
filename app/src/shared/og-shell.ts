@@ -1,6 +1,6 @@
-/** Open Graph для статических HTML-оболочек (корень и `/pro`). */
+/** Open Graph для статических HTML-оболочек (корень, `/pro` и `/start`). */
 
-export const OG_IMAGE = 'https://0err.ru/og-icon.png'
+export const OG_IMAGE = 'https://0err.ru'
 
 export type OgShellMeta = {
   /** Подкаталог в `dist/` (`pro` → `dist/pro/index.html`). */
@@ -21,7 +21,19 @@ export const PRO_OG_SHELL: OgShellMeta = {
   ogTitle: 'Аналитика может больше.',
   ogDescription:
     'Стандарт бизнес-аналитики и сопровождение сделок M&A. Ваш бэк-офис, коннекторы Ранскеил и до 50% с каждого проекта.',
-  ogUrl: 'https://0err.ru/pro/',
+  ogUrl: 'https://0err.ru',
+  ogSiteName: 'Честная цифра',
+}
+
+export const START_OG_SHELL: OgShellMeta = {
+  distDir: 'start',
+  title: 'Гид по системе Честной цифры',
+  description:
+    'Чекапы сделок, интерактивные мультиссылки вместо PDF и технологии Ранскеил. Разобраться за 2 минуты и выбрать точку входа.',
+  ogTitle: 'Гид по системе Честной цифры',
+  ogDescription:
+    'Чекапы сделок, интерактивные мультиссылки вместо PDF и технологии Ранскеил. Разобраться за 2 минуты и выбрать точку входа.',
+  ogUrl: 'https://0err.ru',
   ogSiteName: 'Честная цифра',
 }
 
