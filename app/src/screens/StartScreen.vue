@@ -9,52 +9,79 @@ interface StepItem {
   subtitle: string;
 }
 
+interface EntryOption {
+  id: 'multilink' | 'checkup' | 'partner';
+  badge: string;
+  want: string;
+  action: string;
+  codeTag: string;
+}
+
 const steps: StepItem[] = [
   {
     id: 'step-1',
     num: 1,
-    tab: 'Задачи',
-    title: 'Продать, купить или усилить бизнес',
+    tab: 'Чекапы',
+    title: 'Продать, купить или усилить бизнес на твёрдых фактах',
     subtitle:
-      'Считаем экономику на твёрдых фактах вместо догадок: убираем дисконт за непрозрачность и даём доказательную базу для сделки или стратсессии.',
+      'Каждая задача закрывается своим форматом проверки за 15–30 рабочих дней. На выходе — карта рисков, светофор показателей и подтверждённая модель вместо догадок.',
   },
   {
     id: 'step-2',
     num: 2,
-    tab: 'Чекапы',
-    title: 'Три контура проверки за 15–30 дней',
+    tab: 'Мультиссылки',
+    title: 'Мультиссылки вместо PDF',
     subtitle:
-      'Прогоняем управленку и банковские выписки через готовые регламенты: вы получаете карту рисков, светофор показателей и паспорт сделки на руки.',
+      'Собираем сколько угодно живых моделей под ваши проекты и сделки. Инвестор или покупатель сам меняет параметры входа и сразу видит экономику без десятков слайдов.',
   },
   {
     id: 'step-3',
     num: 3,
-    tab: 'PDF умер',
-    title: 'Живые калькуляторы вместо статичных слайдов',
+    tab: 'Технологии',
+    title: 'Технологии без первой линии',
     subtitle:
-      'Партнёр или инвестор сам меняет параметры входа по мультиссылке и сразу видит экономику — ключевые вопросы закрываются ещё до созвона.',
+      'Вы работаете напрямую с инженерами и системами Ранскеил — без аккаунт-менеджеров, переписок и потерь времени. Потоки данных, трекер стратсессий и контроль отклонений в одном контуре.',
   },
   {
     id: 'step-4',
     num: 4,
-    tab: 'Технологии',
-    title: 'Скорость за счёт систем Ранскеил',
+    tab: 'Где я',
+    title: 'Выберите точку входа под свой проект',
     subtitle:
-      'От недельного разбора узкого горлышка в Фокусе до непрерывного контроля отклонений в Ультре — без ручного хаоса в таблицах.',
+      'Вы посмотрели, как устроены чекапы, мультиссылки и технологии без первой линии. Выберите сценарий ниже — система соберёт готовый код сообщения для Михаила.',
+  },
+];
+
+const entryOptions: EntryOption[] = [
+  {
+    id: 'multilink',
+    badge: 'Упаковка сделки',
+    want: 'Хочу как Optima Space — собрать мультиссылку под готовый проект',
+    action: 'Забираем вашу готовую аналитику и расчёты, упаковываем в живую интерактивную мультиссылку с калькулятором.',
+    codeTag: 'MULTILINK-PACK',
   },
   {
-    id: 'step-5',
-    num: 5,
-    tab: 'Где я',
-    title: 'Проверить систему в бою на вашем проекте',
-    subtitle:
-      'Весь маршрут перед вами: зафиксируйте пройденные блоки и запустите тест-драйв на текущем активе или сделке.',
+    id: 'checkup',
+    badge: 'Проверка и стратсессия',
+    want: 'Хочу проверить сделку или оцифровать итоги стратсессии',
+    action: 'Прогоняем цифры перед куплей/продажей за 15–30 дней или заводим план действий после стратсессии в Ранскеил Фокус.',
+    codeTag: 'CHECKUP-FOCUS',
+  },
+  {
+    id: 'partner',
+    badge: 'Партнёрский контур',
+    want: 'Хочу подключать ваши чекапы, мультиссылки и ИИ под своих клиентов',
+    action: 'Выстраиваем совместный контур под ваши сделки и стратсессии без раздувания штата и лишней рутины.',
+    codeTag: 'PARTNER-FLOW',
   },
 ];
 
 const stepIndex = ref<number>(-1);
 const visitedSteps = ref<Set<number>>(new Set());
-const activeModal = ref<'focus' | 'ultra' | null>(null);
+const activeModal = ref<'focus' | 'ultra' | 'entry' | null>(null);
+const selectedEntryId = ref<'multilink' | 'checkup' | 'partner'>('multilink');
+const projectNote = ref<string>('');
+const copied = ref<boolean>(false);
 
 const currentStep = computed<StepItem | null>(() => {
   if (stepIndex.value < 0 || stepIndex.value >= steps.length) return null;
@@ -63,26 +90,40 @@ const currentStep = computed<StepItem | null>(() => {
 
 const checklistItems = computed(() => [
   {
-    label: 'Задачи: продажа, покупка и усиление бизнеса',
+    label: 'Сценарии сделок и форматы чекапов (15–30 дней)',
     done: visitedSteps.value.has(0),
     targetStep: 0,
   },
   {
-    label: 'Чекапы: 3 формата проверки за 15–30 дней',
+    label: 'Мультиссылки вместо PDF на примере Optima Space',
     done: visitedSteps.value.has(1),
     targetStep: 1,
   },
   {
-    label: 'PDF умер: живые модели и мультиссылки',
+    label: 'Технологии без первой линии: Ранскеил Фокус и Ультра',
     done: visitedSteps.value.has(2),
     targetStep: 2,
   },
-  {
-    label: 'Технологии: Ранскеил Фокус и Ультра',
-    done: visitedSteps.value.has(3),
-    targetStep: 3,
-  },
 ]);
+
+const selectedEntry = computed<EntryOption>(() => {
+  return entryOptions.find((o) => o.id === selectedEntryId.value) || entryOptions[0];
+});
+
+const generatedMessage = computed<string>(() => {
+  const visitedNames = steps
+    .slice(0, 3)
+    .filter((_, idx) => visitedSteps.value.has(idx))
+    .map((s) => s.tab);
+  const pathInfo = visitedNames.length > 0 ? visitedNames.join(' → ') : 'Прямой вход с гида';
+  const noteLine = projectNote.value.trim() ? `\nПроект / ссылка: ${projectNote.value.trim()}` : '';
+
+  return [
+    `Михаил, привет! Прошёл гид по Честной цифре [${selectedEntry.value.codeTag}].`,
+    `Запрос: ${selectedEntry.value.want}.`,
+    `Маршрут: ${pathInfo}.${noteLine}`,
+  ].join('\n');
+});
 
 function markVisited(idx: number) {
   if (idx >= 0 && idx < steps.length) {
@@ -124,6 +165,35 @@ function nextStep() {
   }
 }
 
+function openEntryModal(preset?: 'multilink' | 'checkup' | 'partner') {
+  if (preset) {
+    selectedEntryId.value = preset;
+  }
+  copied.value = false;
+  activeModal.value = 'entry';
+}
+
+async function copyMessage() {
+  try {
+    await navigator.clipboard.writeText(generatedMessage.value);
+    copied.value = true;
+    setTimeout(() => {
+      copied.value = false;
+    }, 2500);
+  } catch {
+    const textarea = document.createElement('textarea');
+    textarea.value = generatedMessage.value;
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+    copied.value = true;
+    setTimeout(() => {
+      copied.value = false;
+    }, 2500);
+  }
+}
+
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && activeModal.value) {
     activeModal.value = null;
@@ -144,7 +214,7 @@ onUnmounted(() => {
 
 <template>
   <div class="start-guide">
-    <!-- Хлебные крошки показываем только внутри шагов 1–5 -->
+    <!-- Хлебные крошки показываем только внутри шагов 1–4 -->
     <nav v-if="stepIndex !== -1" class="guide-breadcrumbs" aria-label="Навигация по сайту">
       <a href="/" class="crumb-link">Честная цифра</a>
       <span class="crumb-sep">/</span>
@@ -158,11 +228,11 @@ onUnmounted(() => {
       <div class="welcome-badge">С чего начать</div>
       <h1 class="welcome-title">Гид по системе Честной цифры</h1>
       <p class="welcome-lead">
-        Понятный маршрут без лишней теории: от вашей бизнес-задачи и сроков проверки до живых финансовых моделей и движка Ранскеил.
+        Чекапы сделок, интерактивные мультиссылки вместо PDF и технологии Ранскеил без первой линии менеджеров. Разберитесь за 2 минуты и выберите формат под свой проект.
       </p>
 
       <button type="button" class="btn-primary btn-start" @click="goToStep(0)">
-        <span>Пройти маршрут за 2 минуты</span>
+        <span>Пройти обзор за 2 минуты</span>
         <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 17 20 12 15 7" />
           <path d="M4 18v-2a4 4 0 0 1 4-4h12" />
@@ -170,7 +240,7 @@ onUnmounted(() => {
       </button>
     </section>
 
-    <!-- Экран шагов 1–5 -->
+    <!-- Экран шагов 1–4 -->
     <section v-else-if="currentStep" class="step-screen">
       <!-- Верхний степпер -->
       <div class="stepper-wrap">
@@ -191,143 +261,106 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Заголовок и подзаголовок шага -->
+      <!-- Заголовок шага -->
       <header class="step-header">
         <h1 class="step-title">{{ currentStep.title }}</h1>
         <p class="step-subtitle">{{ currentStep.subtitle }}</p>
       </header>
 
-      <!-- ШАГ 1 (бывший 4): ЗАДАЧИ -->
+      <!-- ШАГ 1: ЧЕКАПЫ (ЗАДАЧА = КОНКРЕТНЫЙ ЧЕКАП + ЖИВЫЕ КЕЙСЫ VAFFEL И UBUD) -->
       <div v-if="stepIndex === 0" class="cards-layout">
         <div class="cards-row-3">
           <article class="card card-dark">
             <div class="card-top">
-              <span class="tag tag-accent">Сделка выхода</span>
-            </div>
-            <h2 class="card-title">Продать бизнес</h2>
-            <p class="card-desc">
-              Оцифровать историю, подтвердить чистую прибыль и защитить цену без дисконта за непрозрачность.
-            </p>
-            <div class="card-actions">
-              <a href="/apply#sell" target="_blank" rel="noopener noreferrer" class="btn-card-light">
-                Сценарий продажи ↗
-              </a>
-            </div>
-          </article>
-
-          <article class="card card-light">
-            <div class="card-top">
-              <span class="tag tag-accent">Проверка актива</span>
-            </div>
-            <h2 class="card-title">Купить бизнес</h2>
-            <p class="card-desc">
-              Вскрыть реальную экономику, скрытые обязательства и кассовые разрывы ещё до внесения задатка.
-            </p>
-            <div class="card-actions">
-              <a href="/apply#buy" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Сценарий покупки ↗
-              </a>
-            </div>
-          </article>
-
-          <article class="card card-light">
-            <div class="card-top">
-              <span class="tag tag-accent">Рост маржи</span>
-            </div>
-            <h2 class="card-title">Усилить бизнес</h2>
-            <p class="card-desc">
-              Найти точки утечки денег и оцифровать рычаги прибыли перед стратсессией или новым раундом.
-            </p>
-            <div class="card-actions">
-              <a href="/apply#boost" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Сценарий усиления ↗
-              </a>
-            </div>
-          </article>
-        </div>
-
-        <!-- Кейс Vaffel -->
-        <article class="card card-light">
-          <div class="card-top">
-            <span class="tag">Живой кейс</span>
-            <span class="tag tag-accent">Vaffel</span>
-          </div>
-          <h2 class="card-title">Упаковка сети и сверка планов 2025 на реальных точках</h2>
-          <p class="card-desc">
-            Собрали единую доказательную базу для привлечения инвестиций и масштабирования франшизы: юнит-экономика, займы, доля в ресторане и сравнение с конкурентами Петербурга.
-          </p>
-          <ul class="plain-list">
-            <li><strong>Материалы для инвесторов</strong> — динамика роста сети, горизонт окупаемости и условия входа</li>
-            <li><strong>Инструменты для продаж</strong> — аргументация по цифрам и ответы на сложные вопросы</li>
-            <li><strong>Лист сверки</strong> — плановая модель рядом с фактом работы действующих ресторанов</li>
-          </ul>
-          <div class="card-actions">
-            <a href="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-              Открыть кейс Vaffel ↗
-            </a>
-          </div>
-        </article>
-      </div>
-
-      <!-- ШАГ 2 (бывший 1): ЧЕКАПЫ -->
-      <div v-else-if="stepIndex === 1" class="cards-layout">
-        <div class="cards-row-3">
-          <article class="card card-dark">
-            <div class="card-top">
-              <span class="tag tag-accent">30 раб. дней</span>
-              <span class="tag tag-light">Выход из бизнеса</span>
+              <span class="tag tag-accent">Продать бизнес</span>
+              <span class="tag tag-light">30 раб. дней</span>
             </div>
             <h2 class="card-title">Предпродажный чекап</h2>
             <p class="card-desc">
-              Подтверждение прибыли для покупателя. На выходе 3 артефакта (карта рисков, светофор, паспорт цены) и архив расчётов. Старт в день оплаты по «Списку 1-го дня».
+              Подтвердить чистую прибыль и снять дисконт покупателя за непрозрачность. На выходе: карта рисков, светофор, паспорт цены и архив расчётов.
             </p>
             <div class="card-actions">
               <a href="/checkups/presale" target="_blank" rel="noopener noreferrer" class="btn-card-light">
-                Смотреть состав ↗
+                Страница чекапа ↗
               </a>
             </div>
           </article>
 
           <article class="card card-light">
             <div class="card-top">
-              <span class="tag tag-accent">30 раб. дней</span>
-              <span class="tag">Привлечение раунда</span>
+              <span class="tag tag-accent">Купить / привлечь</span>
+              <span class="tag">30 раб. дней</span>
             </div>
-            <h2 class="card-title">Чекап инвестпроекта</h2>
+            <h2 class="card-title">Инвестиционный чекап</h2>
             <p class="card-desc">
-              Стресс-тест финмодели по 10 блокам и рост реалистичности до 85%+. Итог: карта рисков, светофор и инвест-паспорт с графиком траншей.
+              Проверить экономику актива, скрытые обязательства и реалистичность модели до входа деньгами. На выходе: светофор рисков и инвест-паспорт с графиком траншей.
             </p>
             <div class="card-actions">
               <a href="/checkups/invest" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Смотреть состав ↗
+                Страница чекапа ↗
               </a>
             </div>
           </article>
 
           <article class="card card-light">
             <div class="card-top">
-              <span class="tag tag-accent">15 раб. дней</span>
-              <span class="tag">Операционный рост</span>
+              <span class="tag tag-accent">Усилить бизнес</span>
+              <span class="tag">15 раб. дней</span>
             </div>
             <h2 class="card-title">Глубокий чекап</h2>
             <p class="card-desc">
-              Разбор действующей компании по 10 разделам (деньги, воронка, маркетинг, команда, операции) с выходом на конкретный план изменений.
+              Найти точки утечки денег и рычаги роста маржи по 10 блокам (финансы, воронка, команда, операции) перед стратсессией или масштабированием.
             </p>
             <div class="card-actions">
-              <a href="/checkup/roadmap" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Карта 10 блоков ↗
+              <a href="https://0err.ru/checkups/deep" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
+                Страница чекапа ↗
               </a>
             </div>
           </article>
         </div>
 
-        <!-- Телеметрия чекапов -->
+        <!-- Кейсы реальных сделок: Vaffel и Ubud -->
+        <div class="cards-row-2">
+          <article class="card card-light">
+            <div class="card-top">
+              <span class="tag">Кейс сделки</span>
+              <span class="tag tag-accent">Сеть и франшиза</span>
+            </div>
+            <h2 class="card-title">Vaffel: упаковка сети и сверка плана</h2>
+            <p class="card-desc">
+              Экономика точки, займы, доля в ресторане и сверка плана с фактом. На выходе — презентация для инвесторов и пакет ответов на возражения для отдела продаж.
+            </p>
+            <div class="card-actions">
+              <a href="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
+                Открыть кейс Vaffel ↗
+              </a>
+            </div>
+          </article>
+
+          <article class="card card-light">
+            <div class="card-top">
+              <span class="tag">Кейс сделки</span>
+              <span class="tag tag-accent">Девелопмент</span>
+            </div>
+            <h2 class="card-title">Ubud: инвест-упаковка вилл</h2>
+            <p class="card-desc">
+              Полная оцифровка девелоперского проекта: стресс-тест финмодели, сценарии загрузки и прозрачная подача экономики объекта для входа инвесторов.
+            </p>
+            <div class="card-actions">
+              <a href="/cases/invest" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
+                Открыть кейс Ubud ↗
+              </a>
+            </div>
+          </article>
+        </div>
+
+        <!-- Телеметрия -->
         <article class="card card-subtle">
           <div class="subtle-content">
             <div>
               <h3 class="subtle-title">185 чекапов и 426 сигналов в живом потоке</h3>
               <p class="subtle-desc">
-                Посмотрите в реальном времени, какие именно метрики выручки, маржи и оборотного капитала система проверяет прямо сейчас.
+                Посмотреть в реальном времени, какие показатели проверяет система по выручке, марже и оборотке прямо сейчас.
               </p>
             </div>
             <a href="/#checkups-nonstop" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
@@ -337,18 +370,18 @@ onUnmounted(() => {
         </article>
       </div>
 
-      <!-- ШАГ 3 (бывший 2): PDF УМЕР -->
-      <div v-else-if="stepIndex === 2" class="cards-layout">
+      <!-- ШАГ 2: МУЛЬТИССЫЛКИ -->
+      <div v-else-if="stepIndex === 1" class="cards-layout">
         <div class="cards-row-2">
-          <!-- Optima Space -->
+          <!-- Optima Space — единственный живой рабочий калькулятор -->
           <article class="card card-dark">
             <div class="card-top">
-              <span class="tag tag-light">Недвижимость</span>
-              <span class="tag tag-accent">Сервисные офисы</span>
+              <span class="tag tag-accent">Живой пример</span>
+              <span class="tag tag-light">Коммерческая недвижимость</span>
             </div>
-            <h2 class="card-title">Optima Space</h2>
+            <h2 class="card-title">Optima Space: рабочая мультиссылка</h2>
             <p class="card-desc">
-              Вместо тяжёлой презентации — живой веб-интерфейс: вводите сумму чека и сразу видите расчёт доходности, загрузку и логику объекта.
+              Вместо статичной PDF-презентации инвестор открывает ссылку, сам двигает параметры входа и сразу видит расчёт доходности, окупаемость и логику сервисных офисов.
             </p>
             <div class="card-actions">
               <a
@@ -357,7 +390,7 @@ onUnmounted(() => {
                 rel="noopener noreferrer"
                 class="btn-card-light"
               >
-                Покрутить калькулятор ↗
+                Покрутить мультиссылку ↗
               </a>
               <a
                 href="/cases/optima-space"
@@ -365,72 +398,50 @@ onUnmounted(() => {
                 rel="noopener noreferrer"
                 class="btn-card-ghost-light"
               >
-                Смотреть кейс ↗
+                Описание кейса ↗
               </a>
             </div>
           </article>
 
-          <!-- Ubud -->
+          <!-- Модуль Роста — потоковая сборка мультиссылок -->
           <article class="card card-light">
             <div class="card-top">
-              <span class="tag">Недвижимость</span>
-              <span class="tag tag-accent">Девелопмент</span>
+              <span class="tag tag-accent">Сборка под ваш поток</span>
+              <span class="tag">Модуль Роста</span>
             </div>
-            <h2 class="card-title">Ubud: инвест-упаковка вилл</h2>
+            <h2 class="card-title">Сколько угодно мультиссылок под ваши проекты</h2>
             <p class="card-desc">
-              Оцифровка девелоперского проекта: проверка строительной модели, сценарии заполняемости, риски и наглядная подача цифр для входа в сделку.
+              Если своя финансовая модель и аналитика уже готовы, мы забираем ваши цифры и быстро собираем серию интерактивных мультиссылок для инвесторов, покупателей или объектов недвижимости.
             </p>
             <div class="card-actions">
               <a
-                href="/cases/invest"
+                href="https://gderost.ru/systems/modular.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-card-dark"
               >
-                Смотреть кейс Ubud ↗
+                Посмотреть конструктор ↗
               </a>
             </div>
           </article>
         </div>
-
-        <!-- Модуль Роста -->
-        <article class="card card-light">
-          <div class="card-top">
-            <span class="tag">Модуль Роста</span>
-            <span class="tag tag-accent">Сборка под ключ</span>
-          </div>
-          <h2 class="card-title">Мультиссылки сделок и управленческие пульты поверх ваших цифр</h2>
-          <p class="card-desc">
-            Быстро собираем веб-калькуляторы и кабинеты инвестора на базе проверенной финмодели — без многомесячной разработки и мёртвых файлов.
-          </p>
-          <div class="card-actions">
-            <a
-              href="https://gderost.ru/systems/modular.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-card-dark"
-            >
-              Посмотреть запуски ↗
-            </a>
-          </div>
-        </article>
       </div>
 
-      <!-- ШАГ 4 (бывший 3): ТЕХНОЛОГИИ -->
-      <div v-else-if="stepIndex === 3" class="cards-layout">
+      <!-- ШАГ 3: ТЕХНОЛОГИИ БЕЗ ПЕРВОЙ ЛИНИИ -->
+      <div v-else-if="stepIndex === 2" class="cards-layout">
         <div class="cards-row-2">
-          <!-- 1. Ранскеил Фокус -->
+          <!-- Ранскеил Фокус -->
           <article class="card card-dark">
             <div class="card-top">
-              <span class="tag tag-light">Спринты 7 дней</span>
+              <span class="tag tag-accent">Стратсессии и спринты</span>
               <button type="button" class="info-tip" @click="activeModal = 'focus'">
                 Подробнее
               </button>
             </div>
             <h2 class="card-title">Ранскеил Фокус</h2>
-            <p class="card-subtitle-inline">Точечный разбор узкого горлышка.</p>
+            <p class="card-subtitle-inline">Чтобы решения стратсессии не умирали в заметках.</p>
             <p class="card-desc">
-              Короткие HADI-циклы: проверка гипотез на цифрах, авто-задачи, лайн-ревью и еженедельная ретроспектива с владельцем.
+              Оцифровка гипотез в недельные HADI-циклы: авто-задачи, потоки данных и еженедельный разбор полётов напрямую с инженерами без переписок с менеджерами.
             </p>
             <div class="card-actions">
               <a
@@ -439,23 +450,23 @@ onUnmounted(() => {
                 rel="noopener noreferrer"
                 class="btn-card-light"
               >
-                Открыть Фокус ↗
+                Открыть Ранскеил Фокус ↗
               </a>
             </div>
           </article>
 
-          <!-- 2. Ранскеил Ультра -->
+          <!-- Ранскеил Ультра -->
           <article class="card card-light">
             <div class="card-top">
-              <span class="tag">Постоянный контур</span>
+              <span class="tag">Бизнес-машина</span>
               <button type="button" class="info-tip info-tip-dark" @click="activeModal = 'ultra'">
                 Подробнее
               </button>
             </div>
             <h2 class="card-title">Ранскеил Ультра</h2>
-            <p class="card-subtitle-inline">Инженеры и сигналы внутри компании.</p>
+            <p class="card-subtitle-inline">Инженеры и ИИ внутри контура компании.</p>
             <p class="card-desc">
-              Потоки данных 24/7, автоматические алерты при отклонении метрик и прогноз выполнения планов без ручного сбора отчётов.
+              Непрерывные чекапы показателей, ранние сигналы об отклонениях, авто-задачи руководителям и контроль исполнения планов без ручной текучки.
             </p>
             <div class="card-actions">
               <a
@@ -464,20 +475,20 @@ onUnmounted(() => {
                 rel="noopener noreferrer"
                 class="btn-card-dark"
               >
-                Открыть Ультру ↗
+                Открыть Ранскеил Ультра ↗
               </a>
             </div>
           </article>
         </div>
 
-        <!-- Внизу: Экскурсия -->
+        <!-- Экскурсия -->
         <article class="card card-subtle">
           <div class="subtle-content">
             <div>
               <span class="tag">Под капотом</span>
-              <h3 class="subtle-title">Архитектура движка Ранскеил</h3>
+              <h3 class="subtle-title">Архитектура Ранскеил без лишнего кода</h3>
               <p class="subtle-desc">
-                Как связываются учётные системы, ИИ-агенты и регламенты контроля без написания сложного кода.
+                Как устроены потоки данных, ИИ-агенты и автоматизация управленческих циклов внутри системы.
               </p>
             </div>
             <a
@@ -492,99 +503,91 @@ onUnmounted(() => {
         </article>
       </div>
 
-      <!-- ШАГ 5: ГДЕ Я (ЕДИНАЯ ДОРОЖНАЯ КАРТА: СЕЙЧАС / ДАЛЕЕ / РЕЗУЛЬТАТ) -->
-      <div v-else-if="stepIndex === 4" class="cards-layout">
+      <!-- ШАГ 4: ГДЕ Я (ЕДИНАЯ ШКАЛА СЕЙЧАС -> ДАЛЕЕ -> РЕЗУЛЬТАТ + МОДАЛКА ВЫБОРА) -->
+      <div v-else-if="stepIndex === 3" class="cards-layout">
         <article class="card card-dark">
           <div class="card-top">
             <span class="tag tag-accent">Вы сейчас здесь</span>
           </div>
-          <h2 class="card-title">Маршрут запуска: от обзора к тест-драйву</h2>
+          <h2 class="card-title">Ваш маршрут: Сейчас → Далее → Результат</h2>
 
           <div class="roadmap-steps">
-            <!-- 1. СЕЙЧАС (объединённый блок с интерактивным прогрессом) -->
+            <!-- Узел 1: Сейчас (со встроенным чек-листом) -->
             <div class="roadmap-node is-current">
               <div class="node-marker">Сейчас</div>
               <div class="node-body">
-                <div class="node-title">Вы разобрались в устройстве системы</div>
-                <div class="node-desc">
-                  Нажмите на любой пункт, чтобы вернуться и перепроверить детали перед стартом:
-                </div>
-
+                <div class="node-title">1. Система разобрана — выберите свой сценарий</div>
+                <div class="node-desc">Нажмите на любой пункт, чтобы вернуться и уточнить детали:</div>
                 <ul class="inline-checklist">
                   <li
                     v-for="item in checklistItems"
                     :key="item.targetStep"
-                    class="inline-check-row"
+                    class="inline-check-item"
                     :class="{ 'is-checked': item.done }"
                     @click="goToStep(item.targetStep)"
                   >
-                    <span class="inline-check-box">{{ item.done ? '✓' : '○' }}</span>
-                    <span class="inline-check-label">{{ item.label }}</span>
-                    <span class="inline-check-jump">Открыть →</span>
+                    <span class="check-dot">{{ item.done ? '✓' : '○' }}</span>
+                    <span class="check-text">{{ item.label }}</span>
+                    <span class="check-link">Открыть →</span>
                   </li>
                 </ul>
               </div>
             </div>
 
-            <!-- 2. ДАЛЕЕ -->
+            <!-- Узел 2: Далее -->
             <div class="roadmap-node">
               <div class="node-marker">Далее</div>
               <div class="node-body">
-                <div class="node-title">Прогон вашего проекта по «Списку 1-го дня»</div>
+                <div class="node-title">2. Передача вводных напрямую без первой линии</div>
                 <div class="node-desc">
-                  Передаёте базовую управленку и выписки — пропускаем их через контур чекапов и выделяем ключевые сигналы и зоны потерь.
+                  Отправляете сформированный код Михаилу: передаёте готовую модель под мультиссылку или цифры по «Списку 1-го дня» для чекапа.
                 </div>
               </div>
             </div>
 
-            <!-- 3. РЕЗУЛЬТАТ -->
+            <!-- Узел 3: Результат -->
             <div class="roadmap-node">
               <div class="node-marker">Результат</div>
               <div class="node-body">
-                <div class="node-title">Твёрдые цифры на руках и выбор формата</div>
+                <div class="node-title">3. Готовый артефакт на руки</div>
                 <div class="node-desc">
-                  Получаете карту рисков, светофор и расчёт экономики на живом проекте, после чего выбираете удобный режим дальнейшей работы.
+                  Рабочая мультиссылка для инвесторов, отчёт чекапа со светофором рисков или подключённый трекер Ранскеил Фокус после стратсессии.
                 </div>
               </div>
             </div>
           </div>
 
           <div class="card-actions">
-            <a
-              href="/apply?source=test-drive"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-card-accent"
-            >
-              Запустить тест-драйв ↗
-            </a>
+            <button type="button" class="btn-card-accent btn-cta-main" @click="openEntryModal()">
+              Выбрать формат и собрать сообщение Михаилу
+            </button>
           </div>
         </article>
 
-        <!-- Нижний ряд: Партнёрская программа + Правовая база -->
+        <!-- Нижний компактный ряд: Партнёрство и Правовая база -->
         <div class="cards-row-2">
           <article class="card card-light">
             <div class="card-top">
-              <span class="tag tag-accent">Партнёрам и трекерам</span>
+              <span class="tag tag-accent">Партнёрский контур</span>
             </div>
             <h2 class="card-title">Аналитика может больше</h2>
             <p class="card-desc">
-              Проводите диагностику, упаковывайте сделки и сопровождайте клиентов на базе технологий Честной цифры.
+              Условия для аналитиков, брокеров и организаторов стратсессий: как зарабатывать на чекапах, мультиссылках и сопровождении сделок.
             </p>
             <div class="card-actions">
               <a href="/pro" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Условия программы /pro ↗
+                Открыть условия /pro ↗
               </a>
             </div>
           </article>
 
           <article class="card card-light">
             <div class="card-top">
-              <span class="tag">Безопасность данных</span>
+              <span class="tag">Все прозрачно</span>
             </div>
-            <h2 class="card-title">Регламент и соглашение о неразглашении</h2>
+            <h2 class="card-title">Регламент и правовая база</h2>
             <p class="card-desc">
-              Порядок работы с коммерческой тайной, стандартный NDA и юридические правила оказания услуг.
+              Правила работы с конфиденциальными данными, порядок оказания услуг и стандартные соглашения о неразглашении (NDA).
             </p>
             <div class="card-actions">
               <a href="/legal" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
@@ -623,28 +626,86 @@ onUnmounted(() => {
       </footer>
     </section>
 
-    <!-- Модальное окно для глубоких деталей -->
+    <!-- Модальные окна -->
     <div v-if="activeModal" class="modal-backdrop" @click.self="activeModal = null">
-      <div class="modal-card" role="dialog" aria-modal="true">
+      <!-- Модалка Фокус -->
+      <div v-if="activeModal === 'focus'" class="modal-card" role="dialog" aria-modal="true">
+        <button type="button" class="modal-close" aria-label="Закрыть" @click="activeModal = null">
+          ✕
+        </button>
+        <span class="tag tag-accent">Ранскеил Фокус</span>
+        <h3 class="modal-title">Сопровождение стратсессий и еженедельный трекинг</h3>
+        <p class="modal-text">
+          Подходит, когда после стратсессии нужно превратить договорённости в регулярный трек: гипотезы упаковываются в недельные HADI-циклы с проверкой на цифрах и разбором полётов без первой линии менеджеров.
+        </p>
+      </div>
+
+      <!-- Модалка Ультра -->
+      <div v-else-if="activeModal === 'ultra'" class="modal-card" role="dialog" aria-modal="true">
+        <button type="button" class="modal-close" aria-label="Закрыть" @click="activeModal = null">
+          ✕
+        </button>
+        <span class="tag tag-accent">Ранскеил Ультра</span>
+        <h3 class="modal-title">Постоянный контур контроля бизнеса</h3>
+        <p class="modal-text">
+          Для зрелых компаний (от 300 млн ₽/год), где цена управленческой ошибки высока. Инженеры Ранскеил подключают потоки данных, настраивают непрерывные чекапы и авто-задачи для руководителей.
+        </p>
+      </div>
+
+      <!-- Модалка выбора сценария и генерации кода для Михаила -->
+      <div v-else-if="activeModal === 'entry'" class="modal-card modal-card-wide" role="dialog" aria-modal="true">
         <button type="button" class="modal-close" aria-label="Закрыть" @click="activeModal = null">
           ✕
         </button>
 
-        <template v-if="activeModal === 'focus'">
-          <span class="tag tag-accent">Ранскеил Фокус</span>
-          <h3 class="modal-title">Недельные спринты после стратсессии</h3>
-          <p class="modal-text">
-            Решения со стратегической сессии не оседают в заметках, а превращаются в 7-дневные HADI-циклы с проверкой каждой гипотезы на фактической выручке и марже.
-          </p>
-        </template>
+        <span class="tag tag-accent">Самоквалификация</span>
+        <h3 class="modal-title">Выберите, что именно нужно сделать</h3>
+        <p class="modal-sub">
+          Кликните подходящий вариант — ниже сразу соберётся готовый текст с кодом для отправки Михаилу.
+        </p>
 
-        <template v-else-if="activeModal === 'ultra'">
-          <span class="tag tag-accent">Ранскеил Ультра</span>
-          <h3 class="modal-title">Непрерывный контроль зрелого бизнеса</h3>
-          <p class="modal-text">
-            Для компаний с оборотом от 300 млн ₽/год, где ошибка в управлении стоит дорого. Инженеры подключают потоки данных, настраивают автоматические сигналы и задачи для руководителей.
-          </p>
-        </template>
+        <div class="entry-options">
+          <button
+            v-for="opt in entryOptions"
+            :key="opt.id"
+            type="button"
+            class="entry-option-btn"
+            :class="{ 'is-selected': selectedEntryId === opt.id }"
+            @click="selectedEntryId = opt.id; copied = false"
+          >
+            <div class="entry-opt-top">
+              <span class="entry-opt-badge">{{ opt.badge }}</span>
+              <span class="entry-opt-radio">{{ selectedEntryId === opt.id ? '● Выбрано' : '○ Выбрать' }}</span>
+            </div>
+            <div class="entry-opt-want">{{ opt.want }}</div>
+            <div class="entry-opt-action">→ {{ opt.action }}</div>
+          </button>
+        </div>
+
+        <label class="note-label">
+          <span>Коротко о проекте или ссылка (необязательно):</span>
+          <input
+            v-model="projectNote"
+            type="text"
+            class="note-input"
+            placeholder="Например: объект недвижимости 450 млн ₽ или задача после стратсессии"
+            @input="copied = false"
+          />
+        </label>
+
+        <div class="code-box">
+          <div class="code-box-header">
+            <span>Готовое сообщение для Михаила</span>
+            <span class="code-tag">{{ selectedEntry.codeTag }}</span>
+          </div>
+          <pre class="code-preview">{{ generatedMessage }}</pre>
+        </div>
+
+        <div class="modal-footer-actions">
+          <button type="button" class="btn-card-accent btn-copy" @click="copyMessage">
+            {{ copied ? '✓ Скопировано — можно отправлять Михаилу' : 'Скопировать сообщение для Михаила' }}
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -729,14 +790,14 @@ onUnmounted(() => {
   letter-spacing: -0.02em;
   color: #EBF1E5;
   margin: 0 0 18px;
-  max-width: 740px;
+  max-width: 760px;
 }
 
 .welcome-lead {
   font-size: clamp(16px, 2vw, 19px);
   line-height: 1.55;
   color: #B4BEB0;
-  max-width: 620px;
+  max-width: 640px;
   margin: 0 0 32px;
 }
 
@@ -825,7 +886,7 @@ onUnmounted(() => {
   font-weight: 400;
   color: #B4BEB0;
   margin: 0;
-  max-width: 820px;
+  max-width: 840px;
 }
 
 /* Сетка карточек */
@@ -969,19 +1030,7 @@ onUnmounted(() => {
   opacity: 0.88;
 }
 
-/* Открытые списки */
-.plain-list {
-  margin: 0 0 18px;
-  padding-left: 18px;
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-.plain-list li + li {
-  margin-top: 6px;
-}
-
-/* Дорожная карта на шаге 5 (Сейчас / Далее / Результат) */
+/* Единая дорожная карта на шаге 4 */
 .roadmap-steps {
   display: flex;
   flex-direction: column;
@@ -1014,8 +1063,6 @@ onUnmounted(() => {
   color: #EBF1E5;
   flex-shrink: 0;
   margin-top: 2px;
-  min-width: 84px;
-  text-align: center;
 }
 
 .roadmap-node.is-current .node-marker {
@@ -1043,61 +1090,59 @@ onUnmounted(() => {
 /* Встроенный чек-лист внутри узла "Сейчас" */
 .inline-checklist {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.inline-check-row {
+.inline-check-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(235, 241, 229, 0.08);
+  background: rgba(20, 24, 16, 0.55);
   border: 1px solid rgba(235, 241, 229, 0.14);
+  font-size: 13.5px;
   color: #EBF1E5;
-  font-size: 13px;
-  font-weight: 500;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.inline-check-row:hover {
-  background: rgba(235, 241, 229, 0.15);
+.inline-check-item:hover {
+  background: rgba(235, 241, 229, 0.12);
   border-color: rgba(235, 241, 229, 0.3);
 }
 
-.inline-check-row.is-checked .inline-check-box {
-  background: #EBF1E5;
-  color: #141810;
-  border-color: #EBF1E5;
+.inline-check-item.is-checked .check-dot {
+  background: #E86A33;
+  border-color: #E86A33;
+  color: #FFFFFF;
 }
 
-.inline-check-box {
+.check-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 999px;
-  border: 1.5px solid #8F9988;
+  border: 1px solid #8F9988;
   font-size: 11px;
   font-weight: 700;
   flex-shrink: 0;
 }
 
-.inline-check-label {
+.check-text {
   flex: 1;
 }
 
-.inline-check-jump {
-  font-size: 11.5px;
+.check-link {
+  font-size: 12px;
   font-weight: 600;
   color: #B4BEB0;
-  white-space: nowrap;
 }
 
 /* Кнопки на карточках */
@@ -1121,6 +1166,8 @@ onUnmounted(() => {
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+  border: none;
+  cursor: pointer;
   transition: opacity 0.15s ease;
 }
 
@@ -1142,6 +1189,11 @@ onUnmounted(() => {
 .btn-card-accent {
   background: #E86A33;
   color: #FFFFFF;
+}
+
+.btn-cta-main {
+  padding: 12px 22px;
+  font-size: 15px;
 }
 
 .btn-card-outline {
@@ -1229,11 +1281,12 @@ onUnmounted(() => {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(15, 18, 14, 0.65);
+  background: rgba(15, 18, 14, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
+  overflow-y: auto;
 }
 
 .modal-card {
@@ -1244,7 +1297,13 @@ onUnmounted(() => {
   max-width: 480px;
   width: 100%;
   padding: 26px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.modal-card-wide {
+  max-width: 640px;
 }
 
 .modal-close {
@@ -1264,7 +1323,14 @@ onUnmounted(() => {
 .modal-title {
   font-size: 21px;
   font-weight: 700;
-  margin: 12px 0 10px;
+  margin: 12px 0 8px;
+}
+
+.modal-sub {
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: #3E4539;
+  margin: 0 0 14px;
 }
 
 .modal-text {
@@ -1274,12 +1340,144 @@ onUnmounted(() => {
   margin: 0 0 12px;
 }
 
+/* Варианты в модалке самоквалификации */
+.entry-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.entry-option-btn {
+  text-align: left;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #DCE4D5;
+  border: 2px solid transparent;
+  color: #141810;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.entry-option-btn:hover {
+  background: #D2DCC9;
+}
+
+.entry-option-btn.is-selected {
+  background: #FFFFFF;
+  border-color: #E86A33;
+}
+
+.entry-opt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.entry-opt-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #5E6758;
+}
+
+.entry-opt-radio {
+  font-size: 12px;
+  font-weight: 700;
+  color: #E86A33;
+}
+
+.entry-opt-want {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 4px;
+}
+
+.entry-opt-action {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #3E4539;
+}
+
+.note-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2E342A;
+  margin-bottom: 14px;
+}
+
+.note-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #B4BEB0;
+  background: #FFFFFF;
+  color: #141810;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.note-input:focus {
+  outline: none;
+  border-color: #E86A33;
+}
+
+.code-box {
+  background: #1B1E18;
+  color: #EBF1E5;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.code-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #8F9988;
+  margin-bottom: 8px;
+}
+
+.code-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(232, 106, 51, 0.2);
+  color: #E86A33;
+  font-weight: 700;
+}
+
+.code-preview {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #EBF1E5;
+}
+
+.modal-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-copy {
+  width: 100%;
+  padding: 12px 18px;
+  font-size: 15px;
+}
+
 @media (max-width: 820px) {
   .cards-row-3 {
-    grid-template-columns: 1fr;
-  }
-
-  .inline-checklist {
     grid-template-columns: 1fr;
   }
 }
@@ -1293,8 +1491,7 @@ onUnmounted(() => {
     grid-template-columns: 1fr;
   }
 
-  .subtle-content,
-  .roadmap-node {
+  .subtle-content {
     flex-direction: column;
     align-items: flex-start;
   }
