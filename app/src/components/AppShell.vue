@@ -19,6 +19,7 @@ function sideHere(item: PanelLink): boolean {
 const optimaInvest = computed(() => route.path.startsWith('/optima-space/'))
 const light = computed(() => route.path === '/' || route.path === '/pro' || route.path.startsWith('/checkups/presale') || route.path.startsWith('/checkups/invest/') || route.path.startsWith('/legal') || route.path.startsWith('/responses/'))
 const hideFooter = computed(() => route.path === '/start')
+const hideSticky = computed(() => route.path === '/start')
 const responseNav = computed(() => route.path.startsWith('/responses/'))
 const responseCode = computed(() => route.path.split('/')[2] ?? '')
 const responseDoc = computed(() => route.path.split('/')[3] ?? '')
@@ -374,7 +375,7 @@ onUnmounted(() => {
         </div>
       </div>
     </div>
-    <div class="sticky" :class="{ show: stuck }" :inert="!stuck">
+        <div v-if="!hideFooter" class="sticky" :class="{ show: stuck }" :inert="!stuck">
       <div class="pill" :class="{ req: responseNav }">
         <nav v-if="responseNav" class="req-switch" aria-label="Страницы заявки" @click.stop>
           <RouterLink :to="responseTo('request')" :aria-current="responseDoc === 'request' ? 'page' : undefined">Запрос № PS-793</RouterLink>
