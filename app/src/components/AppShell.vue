@@ -1034,4 +1034,8 @@ onUnmounted(() => {
     padding: 8px 8px 8px 12px;
   }
 }
+
+.shell.is-start .sticky {
+  display: none !important;
+}
 </style>
