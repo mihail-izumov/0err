@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 
-interface StepItem {
+interface StepItem 
   id: string;
   num: number;
   tab: string;
@@ -321,7 +321,7 @@ onUnmounted(() => {
             <div class="card-actions">
                             <a href="/checkups/presale" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
                 <span>Предпродажный чекап</span>
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
 
             </div>
@@ -335,7 +335,7 @@ onUnmounted(() => {
             <div class="card-actions">
               <a href="/checkups/invest" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
                 <span>Инвестиционный чекап</span>
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
 
             </div>
@@ -349,7 +349,7 @@ onUnmounted(() => {
             <div class="card-actions">
                             <a href="/checkups/deep" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
                 <span>Глубокий чекап</span>
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
             </div>
           </article>
@@ -367,7 +367,7 @@ onUnmounted(() => {
             </div>
                         <a href="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
               <span>Кейс Vaffel</span>
-              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
             </a>
 
           </article>
@@ -382,7 +382,7 @@ onUnmounted(() => {
             </div>
                         <a href="/checkups/invest/ubud" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
               <span>Кейс Ubud</span>
-              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
             </a>
 
           </article>
@@ -399,7 +399,7 @@ onUnmounted(() => {
             </div>
                         <a href="/#checkups-nonstop" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
               <span>Телеметрия</span>
-              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
             </a>
 
           </div>
@@ -426,7 +426,7 @@ onUnmounted(() => {
                 class="btn-card-light"
               >
                                 <span>Покрутить мультиссылку</span>
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
 
               <a
@@ -436,7 +436,7 @@ onUnmounted(() => {
                 class="btn-card-ghost-light"
               >
                                 <span>Смотреть кейс</span>
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
 
             </div>
@@ -456,7 +456,7 @@ onUnmounted(() => {
                 class="btn-card-dark"
               >
                                 <span>Смотреть запуски</span>
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
 
             </div>
@@ -488,7 +488,7 @@ onUnmounted(() => {
                 class="btn-card-light"
               >
                                 <span>Открыть Ранскеил Фокус</span>
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
 
             </div>
@@ -515,7 +515,7 @@ onUnmounted(() => {
                 class="btn-card-dark"
               >
                                 <span>Открыть Ранскеил Ультра</span>
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
 
             </div>
@@ -538,7 +538,7 @@ onUnmounted(() => {
               class="btn-card-outline"
             >
                             <span>5 мин. авто-пилот</span>
-              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
             </a>
 
           </div>
@@ -720,7 +720,7 @@ onUnmounted(() => {
             <div class="card-actions">
                             <a href="/pro" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
                 <span>Оценить предложение</span>
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
 
             </div>
@@ -737,7 +737,7 @@ onUnmounted(() => {
             <div class="card-actions">
                             <a href="/legal" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
                 <span>Открыть документы</span>
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
 
             </div>
