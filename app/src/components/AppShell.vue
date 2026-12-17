@@ -307,7 +307,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="shell" :class="{ field: light, optima: optimaInvest, menu: lit, cover: drawerOpen, 'nav-guard': navGuard }">
+    <div ref="root" class="shell" :class="{ field: light, optima: optimaInvest, menu: lit, cover: drawerOpen, 'nav-guard': navGuard, 'is-start': hideFooter }">
     <div class="page" :inert="drawerOpen">
     <div ref="fly" class="fly" @focusout="onFocusOut">
       <header class="bar">
