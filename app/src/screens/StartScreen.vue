@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 
-interface StepItem 
+interface StepItem {
   id: string;
   num: number;
   tab: string;
