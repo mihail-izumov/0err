@@ -319,9 +319,11 @@ onUnmounted(() => {
               Подтвердить чистую прибыль, найти слабые места до покупателя и защитить цену. Внутри: карта рисков, светофор, паспорт цены и архив расчётов.
             </p>
             <div class="card-actions">
-              <a href="/checkups/presale" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Предпродажный чекап ↗
+                            <a href="/checkups/presale" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
+                <span>Предпродажный чекап</span>
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
+
             </div>
           </article>
 
@@ -332,8 +334,10 @@ onUnmounted(() => {
             </p>
             <div class="card-actions">
               <a href="/checkups/invest" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Инвестиционный чекап ↗
+                <span>Инвестиционный чекап</span>
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
+
             </div>
           </article>
 
@@ -343,8 +347,9 @@ onUnmounted(() => {
               Найти ограничения роста по 10 блокам и убрать то, что тормозит масштаб. На выходе: приоритетный план изменений с цифрами и ответственными.
             </p>
             <div class="card-actions">
-              <a href="/checkups/deep" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
-                Глубокий чекап ↗
+                            <a href="/checkups/deep" target="_blank" rel="noopener noreferrer" class="btn-card-dark">
+                <span>Глубокий чекап</span>
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
             </div>
           </article>
@@ -360,9 +365,11 @@ onUnmounted(() => {
                 Экономика точки, займы, доля в ресторане и пакет ответов на возражения для отдела продаж.
               </p>
             </div>
-            <a href="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
-              Кейс Vaffel ↗
+                        <a href="/checkups/invest/vaffel" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
+              <span>Кейс Vaffel</span>
+              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
             </a>
+
           </article>
 
           <article class="case-compact">
@@ -373,9 +380,11 @@ onUnmounted(() => {
                 Стресс-тест финмодели, сценарии загрузки и прозрачная подача экономики объекта инвесторам.
               </p>
             </div>
-            <a href="/checkups/invest/ubud" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
-              Кейс Ubud ↗
+                        <a href="/checkups/invest/ubud" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
+              <span>Кейс Ubud</span>
+              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
             </a>
+
           </article>
         </div>
 
@@ -388,9 +397,11 @@ onUnmounted(() => {
                 Посмотреть в реальном времени, какие показатели проверяет система по выручке, марже и оборотке прямо сейчас.
               </p>
             </div>
-            <a href="/#checkups-nonstop" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
-              Телеметрия ↗
+                        <a href="/#checkups-nonstop" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
+              <span>Телеметрия</span>
+              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
             </a>
+
           </div>
         </article>
       </div>
@@ -414,16 +425,20 @@ onUnmounted(() => {
                 rel="noopener noreferrer"
                 class="btn-card-light"
               >
-                Покрутить мультиссылку ↗
+                                <span>Покрутить мультиссылку</span>
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
+
               <a
                 href="/checkups/invest/optima-space"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-card-ghost-light"
               >
-                Смотреть кейс ↗
+                                <span>Смотреть кейс</span>
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
+
             </div>
           </article>
 
@@ -440,8 +455,10 @@ onUnmounted(() => {
                 rel="noopener noreferrer"
                 class="btn-card-dark"
               >
-                Смотреть запуски ↗
+                                <span>Смотреть запуски</span>
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
+
             </div>
           </article>
         </div>
@@ -470,8 +487,10 @@ onUnmounted(() => {
                 rel="noopener noreferrer"
                 class="btn-card-light"
               >
-                Открыть Ранскеил Фокус ↗
+                                <span>Открыть Ранскеил Фокус</span>
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
+
             </div>
           </article>
 
@@ -495,8 +514,10 @@ onUnmounted(() => {
                 rel="noopener noreferrer"
                 class="btn-card-dark"
               >
-                Открыть Ранскеил Ультра ↗
+                                <span>Открыть Ранскеил Ультра</span>
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
+
             </div>
           </article>
         </div>
@@ -516,8 +537,10 @@ onUnmounted(() => {
               rel="noopener noreferrer"
               class="btn-card-outline"
             >
-              5 мин. авто-пилот ↗
+                            <span>5 мин. авто-пилот</span>
+              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
             </a>
+
           </div>
         </article>
       </div>
@@ -695,9 +718,11 @@ onUnmounted(() => {
               Условия для аналитиков, брокеров и организаторов стратсессий: как зарабатывать на чекапах, мультиссылках и сопровождении сделок.
             </p>
             <div class="card-actions">
-              <a href="/pro" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
-                Оценить предложение ↗
+                            <a href="/pro" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
+                <span>Оценить предложение</span>
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
+
             </div>
           </article>
 
@@ -710,9 +735,11 @@ onUnmounted(() => {
               Правила работы с конфиденциальными данными, порядок оказания услуг и стандартные соглашения о неразглашении (NDA).
             </p>
             <div class="card-actions">
-              <a href="/legal" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
-                Открыть документы ↗
+                            <a href="/legal" target="_blank" rel="noopener noreferrer" class="btn-card-outline">
+                <span>Открыть документы</span>
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-up-right preview-icon"><path d="M13 5h6v6"/><path d="M19 5 5 19"/></svg>
               </a>
+
             </div>
           </article>
         </div>
@@ -1387,6 +1414,16 @@ onUnmounted(() => {
   border: none;
   cursor: pointer;
   transition: opacity 0.15s ease;
+}
+
+.btn-card-light svg,
+.btn-card-dark svg,
+.btn-card-ghost-light svg,
+.btn-card-outline svg,
+.btn-card-accent svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
 .btn-card-light {
