@@ -1,396 +1,417 @@
-import {
-  APPLY_INTENTS,
-  type ApplyIntent,
-  type ApplyRequestPayload,
-} from '../../shared/apply-request';
+import { parseApplyHash, type IntentId } from '../../shared/apply-request'
+import type { TrackMarketId } from '../../shared/market-choice'
+import { formatSum, MAX_RUBLES } from '../../shared/rubles'
 
-export type { ApplyIntent };
-export type ContactMethod = 'max' | 'telegram' | 'call';
-export type PaymentMethod = 'card' | 'invoice';
-export type SheetKey =
-  | 'terms'
-  | 'privacy'
-  | 'security'
-  | 'cookies'
-  | 'price'
-  | 'amount';
+export const MAIL = 'mikhail@gderost.ru'
 
-export interface IntakeFormState {
-  intent: ApplyIntent;
-  market: string;
-  amount: string;
-  share: string;
-  urgent: string;
-  note: string;
-  link: string;
-  name: string;
-  role: string;
-  phone: string;
-  contact: ContactMethod;
-  email: string;
-  payment: PaymentMethod;
-  inn: string;
-  agree: boolean;
-}
+export const PACK_TITLE = '10 000 ₽'
+export const PACK_VAT = 'Без НДС'
+export const PACK_SUBTITLE = 'Сбор за телемост 30 мин. · 100% в зачёт чекапа'
+export const PACK_SUMMARY =
+  '10 000 ₽ (телемост 30 мин. + чек-лист первичных данных; 10 000 + 15 000 ₽ засчитываются в чекап от 350 000 ₽)'
 
-export interface OfferConfig {
-  head: string;
-  items: [string, string, string];
-}
+export const PREMISES = [
+  'Аренда (ТРЦ / стрит-ритейл)',
+  'В собственности',
+  'Онлайн / без помещения',
+  'Смешанный формат',
+] as const
 
-export interface DocMeta {
-  title: string;
-  sub: string;
-}
+export const CHECKS = [
+  'Подтвердить реальную прибыль',
+  'Условия аренды и договоры',
+  'Зависимость от собственника',
+  'Юридические и налоговые риски',
+  'Обосновать цену и вычеты для торга',
+] as const
 
-export interface PriceBreakdownRow {
-  step: string;
-  fee: string;
-  term: string;
-  result: string;
-  note?: string;
-}
+export const GOALS = [
+  'Вырасти в 1,5 раза',
+  'Удвоить (×2)',
+  'Вырасти в 3+ раза',
+  'Нужен расчет потенциала',
+] as const
 
-export const INTENTS: readonly { key: ApplyIntent; label: string }[] = [
-  { key: 'sell', label: 'Продать бизнес' },
-  { key: 'buy', label: 'Купить бизнес' },
-  { key: 'boost', label: 'Усилить бизнес' },
-  { key: 'retro', label: 'Ретро-чекап 2026/2027' },
-];
+export const LIMITS = [
+  'Всё держится на собственнике',
+  'Не хватает трафика и продаж',
+  'Не хватает команды / найма',
+  'Низкая маржа / высокие расходы',
+  'Нужна реновация / инвестиции',
+] as const
 
-export const OFFER: Record<ApplyIntent, OfferConfig> = {
-  sell: {
-    head: '30 рабочих дней независимой проверки и 3 документа для переговоров и сделки:',
-    items: [
-      '<strong>Запрос 1. Потенциал рынка</strong> — ёмкость ниши, динамика сегмента и место компании среди конкурентов.',
-      '<strong>Запрос 2. Реальная экономика</strong> — чистая прибыль без кассовых разрывов, скрытые обязательства и риски собственника.',
-      '<strong>Запрос 3. План роста на 12 месяцев</strong> — пошаговая дорожная карта увеличения выручки и капитализации.',
-    ],
-  },
-  buy: {
-    head: '30 рабочих дней независимой проверки актива до сделки. На выходе — архив расчётов и 3 документа:',
-    items: [
-      '<strong>Потенциал рынка</strong> — реальный спрос, позиция актива среди конкурентов и риски сжатия ниши.',
-      '<strong>Проверка цифр продавца</strong> — подтверждённая чистая прибыль, скрытые долги и зависимость от текущего владельца.',
-      '<strong>План после покупки</strong> — какие точки роста дадут окупаемость и сколько потребуют вложений в первый год.',
-    ],
-  },
-  boost: {
-    head: '30 рабочих дней глубокого разбора операционки, финансов и команды. На выходе — архив расчётов и 3 документа для роста прибыли:',
-    items: [
-      '<strong>Правда о текущей экономике</strong> — где реально зарабатываются и где теряются деньги по направлениям, продуктам и каналам.',
-      '<strong>Что мешает масштабированию</strong> — узкие места в пропускной способности, ручном управлении и мотивации ключевых ролей.',
-      '<strong>Деньги и план на 12 месяцев</strong> — приоритетные рычаги роста чистой прибыли с оцифрованным эффектом и графиком внедрения.',
-    ],
-  },
-  retro: {
-    head: '30 рабочих дней сверки итогов 2026 года и сборки плана на 2027 год без иллюзий. На выходе — 4 модуля для собственника и команды:',
-    items: [
-      '<strong>Модуль А — Сверка факта 2026 года</strong> — очистка итогов года от «бумажной» прибыли по контурам: финансы, продажи, команда и процессы.',
-      '<strong>Модуль Б — Мастер-план 2027 года</strong> — матрица реалистичности целей: разделение твёрдых факторов, реальных драйверов и опасных допущений.',
-      '<strong>Модули В и Г — «Разбор полётов» и Лист задач</strong> — сценарий 2-часовой сессии с командой, фиксация договорённостей и таблица контроля исполнения.',
-    ],
-  },
-};
-
-export const MARKETS: readonly string[] = [
-  'Все рынки',
-  'Производство',
-  'Розница и e-com',
-  'Общепит и HoReCa',
-  'Развлечения и парки',
-  'Медицина и клиники',
-  'Услуги и B2B',
-  'Строительство',
-  'Логистика и транспорт',
-  'IT и SaaS',
-  'Агро',
-  'Другое',
-];
-
-export const ROLES: readonly string[] = [
-  'Собственник / Партнёр',
+export const ROLES = [
+  'Собственник / Партнер',
   'Покупатель / Инвестор',
   'Представитель / Брокер',
-];
+] as const
 
-export const SHARE: readonly string[] = [
-  '100%',
-  'Контрольный (50%+)',
-  'Миноритарный',
-  'Обсуждается',
-];
+export const CHANNELS = ['MAX', 'Telegram', 'Звонок'] as const
+export type Channel = (typeof CHANNELS)[number]
 
-export const URGENT: readonly string[] = [
-  'Как можно быстрее',
-  'В этом квартале',
-  'Готовлюсь заранее',
-];
+export const PAYMENT_METHODS = [
+  { id: 'card', label: 'Картой онлайн' },
+  { id: 'invoice', label: 'Счёт для юрлица или ИП' },
+] as const
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]['id']
 
-export const AMOUNT_PRESETS: readonly string[] = [
-  'до 50 млн ₽',
-  '50–150 млн ₽',
-  '150–500 млн ₽',
-  '500 млн – 1 млрд ₽',
-  'более 1 млрд ₽',
-];
+export interface ScenarioDoc {
+  title: string
+  text: string
+}
 
-export const DOCS: Record<'terms' | 'privacy' | 'security' | 'cookies', DocMeta> = {
-  terms: {
-    title: 'Условия использования',
-    sub: 'Что значит запрос и кто за что отвечает',
-  },
-  privacy: {
-    title: 'Соглашение о конфиденциальности (NDA)',
-    sub: 'Как бережём сведения о бизнесе до и после оплаты',
-  },
-  security: {
-    title: 'Защита данных',
-    sub: 'Куда идут файлы, кто видит и сколько храним',
-  },
-  cookies: {
-    title: 'Cookies и метрика',
-    sub: 'Какие данные собирает сайт и как отключить',
-  },
-};
+export interface ScenarioCopy {
+  offer: string
+  docs: readonly ScenarioDoc[]
+  taskPlaceholder: string
+  linkPlaceholder: string
+}
 
-export const BENEFIT: readonly { title: string; sub: string }[] = [
-  {
-    title: 'Без доступа к 1С и счетам на старте',
-    sub: 'На телемосте разбираем задачу и смотрим, какие данные есть в учёте',
+export const SCENARIO_CONTENT: Record<IntentId, ScenarioCopy> = {
+  sell: {
+    offer:
+      '30 рабочих дней разбора по 5 направлениям глазами требовательного покупателя. На выходе — архив расчетов и 3 документа для сделки:',
+    docs: [
+      {
+        title: 'Правда о цифрах и готовности к сделке',
+        text: 'подтвержденная чистая прибыль, реестр «узких мест» и индекс автономности бизнеса.',
+      },
+      {
+        title: 'Что мешает сделке (Светофор)',
+        text: 'сравнительная финмодель на год и четкие критерии: держать, усилить или продавать сейчас.',
+      },
+      {
+        title: 'Деньги и аргументы для торга',
+        text: 'вилка справедливой цены (запрос / защищаемая / минимальная) и защита от дисконта.',
+      },
+    ],
+    taskPlaceholder: 'Например: планируем продажу в 1–2 квартале, важно защитить мультипликатор',
+    linkPlaceholder: 'Сайт, Яндекс.Карты или папка на Диске (без 1С на первом шаге)',
   },
-  {
-    title: 'Первичные данные: чек-лист сразу после звонка',
-    sub: 'Короткий список файлов без лишней выгрузки — вы решаете, идти ли дальше',
+  buy: {
+    offer:
+      '30 рабочих дней независимой проверки актива до подписания договора. На выходе — архив расчетов и 3 документа для решения по сделке:',
+    docs: [
+      {
+        title: 'Правда о реальной прибыли и долгах',
+        text: 'очистка выручки от разовых поступлений, скрытые обязательства и реальный денежный поток.',
+      },
+      {
+        title: 'Что мешает после покупки',
+        text: 'зависимость от текущего собственника, риски аренды, ключевых людей и контрактов.',
+      },
+      {
+        title: 'Деньги и обоснование дисконта',
+        text: 'расчет срока окупаемости на твердых цифрах и список вычетов для снижения цены входа.',
+      },
+    ],
+    taskPlaceholder: 'Например: смотрим покупку доли или 100% актива, нужно проверить реальную маржу',
+    linkPlaceholder: 'Презентация, объявление, сайт или папка на Диске (если есть)',
   },
-  {
-    title: '100% оплат идут в зачёт чекапа',
-    sub: 'Первые 10 000 ₽ и 15 000 ₽ вычитаются из суммы основного договора',
+  boost: {
+    offer:
+      '30 рабочих дней глубокого разбора операционки, финансов и команды. На выходе — архив расчетов и 3 документа для роста прибыли:',
+    docs: [
+      {
+        title: 'Правда о текущей экономике',
+        text: 'где реально зарабатываются и где теряются деньги по направлениям, продуктам и каналам.',
+      },
+      {
+        title: 'Что мешает масштабированию',
+        text: 'узкие места в пропускной способности, ручном управлении и мотивации ключевых ролей.',
+      },
+      {
+        title: 'Деньги и план на 12 месяцев',
+        text: 'приоритетные рычаги роста чистой прибыли с оцифрованным эффектом и графиком внедрения.',
+      },
+    ],
+    taskPlaceholder: 'Например: оборот растет, но чистая прибыль стоит на месте или все замкнуто на мне',
+    linkPlaceholder: 'Сайт или ссылка на материалы (без выгрузки 1С на первом шаге)',
   },
-];
+  retro: {
+    offer:
+      '30 рабочих дней сверки итогов 2026 года и сборки плана на 2027 год без иллюзий. На выходе — 4 модуля для собственника и команды:',
+    docs: [
+      {
+        title: 'Модуль А — Сверка факта 2026 года',
+        text: 'очистка итогов года от «бумажной» прибыли по 5 контурам: финансы, продажи, команда, процессы, юрблок.',
+      },
+      {
+        title: 'Модуль Б — Мастер-план 2027 года',
+        text: 'матрица реалистичности целей: разделение твердых факторов, реальных драйверов и опасных допущений.',
+      },
+      {
+        title: 'Модули В и Г — «Разбор полётов» и Лист задач',
+        text: 'сценарий 2-часовой сессии с командой, фиксация договоренностей и таблица контроля исполнения.',
+      },
+    ],
+    taskPlaceholder: 'Например: подвести честные итоги 2026 и защитить план 2027 перед стратсессией',
+    linkPlaceholder: 'Сайт или ссылка на материалы (без выгрузки 1С и счетов на старте)',
+  },
+}
 
-export const BREAKDOWN_ROWS: readonly PriceBreakdownRow[] = [
+export function scenarioContent(intent: IntentId | ''): ScenarioCopy {
+  if (intent && intent in SCENARIO_CONTENT) {
+    return SCENARIO_CONTENT[intent]
+  }
+  return SCENARIO_CONTENT.retro
+}
+
+export const DOCS = SCENARIO_CONTENT.sell.docs
+export const OFFER = SCENARIO_CONTENT.sell.offer
+
+export interface BreakdownRow {
+  step: string
+  sum: string
+  term: string
+  text: string
+  tag?: string
+}
+
+export const BREAKDOWN: readonly BreakdownRow[] = [
   {
     step: '1. Телемост',
-    fee: '10 000 ₽',
+    sum: '10 000 ₽',
     term: '30 мин.',
-    result: 'Уточняем запрос + выдаём Первичные данные: чек-лист',
-    note: 'оплачивается сейчас',
+    text: 'Разбираем задачу и состав данных. Сразу после звонка — Первичные данные: чек-лист.',
+    tag: 'оплачивается сейчас',
   },
   {
     step: '2. Карта чекапа',
-    fee: '15 000 ₽',
+    sum: '15 000 ₽',
     term: '1–2 раб. дня',
-    result: 'Проверка вводных + Карта чекапа с точной суммой и графиком',
-    note: 'после сбора чек-листа',
+    text: 'Проверяем присланные файлы, фиксируем периметр и выпускаем Карту чекапа (точная смета и срок).',
+    tag: 'после чек-листа',
   },
   {
     step: '3. Основной чекап',
-    fee: 'от 350 000 ₽',
+    sum: 'от 350 000 ₽',
     term: '30 раб. дней',
-    result: 'Проверка по периметру и передача итоговых документов',
-    note: '25 000 ₽ уже в зачёте',
+    text: 'Проверка по периметру и передача итоговых документов. Оплаченные 25 000 ₽ идут в зачёт.',
+    tag: '25 000 ₽ уже в зачёте',
   },
-];
+]
 
-export const CARD_ARTIFACT_SECTIONS: readonly { code: string; title: string; sub: string }[] = [
+export const BENEFIT =
+  'Опционально на основном чекапе: +70 000 ₽ за модерацию 2-часового «Разбора полётов» с командой ведущим экспертом.'
+
+export const CARD_ARTIFACT_SECTIONS = [
   {
     code: '01',
     title: 'Запрос и периметр проверки',
-    sub: 'Фиксация цели, границ контуров и вопросов собственника',
+    text: 'Фиксация задачи, границ контуров и вопросов собственника',
   },
   {
     code: '02',
     title: 'Проверенные первичные данные',
-    sub: 'Сверка полноты вводных по чек-листу и список файлов 1-го дня',
+    text: 'Сверка полноты вводных по чек-листу и список файлов 1-го дня',
   },
   {
     code: '03',
     title: 'Твёрдая смета и график 30 раб. дней',
-    sub: 'Точная стоимость (минус 25 000 ₽ зачёта) и состав итоговых документов',
+    text: 'Точная стоимость (минус 25 000 ₽ зачёта) и состав итоговых документов',
   },
-];
+] as const
 
-export function isSellIntent(intent: ApplyIntent): boolean {
-  return intent === 'sell';
-}
-
-export function getStepCount(intent: ApplyIntent): number {
-  return isSellIntent(intent) ? 3 : 2;
-}
-
-export function getStepLabels(intent: ApplyIntent): string[] {
-  return isSellIntent(intent) ? ['Старт', 'Параметры', 'Контакты'] : ['Старт', 'Контакты'];
-}
-
-export function getAmountLabel(intent: ApplyIntent): string {
-  switch (intent) {
-    case 'sell':
-      return 'Цена бизнеса';
-    case 'buy':
-      return 'Бюджет сделки';
-    case 'boost':
-      return 'Цель';
-    case 'retro':
-      return 'Масштаб (оборот)';
-  }
-}
-
-export function getAmountPlaceholder(intent: ApplyIntent): string {
-  switch (intent) {
-    case 'sell':
-      return 'Например: 120 млн ₽';
-    case 'buy':
-      return 'Например: до 200 млн ₽';
-    case 'boost':
-      return 'Например: чистая прибыль х2 за год';
-    case 'retro':
-      return 'Например: оборот 300 млн ₽ / год';
-  }
-}
-
-export function getAmountHint(intent: ApplyIntent): string {
-  switch (intent) {
-    case 'sell':
-      return 'Примерный ориентир оценки бизнеса — уточним на телемосте';
-    case 'buy':
-      return 'Ориентир бюджета или масштаба цели — уточним на телемосте';
-    case 'boost':
-      return 'Целевой ориентир по выручке или прибыли — уточним на телемосте';
-    case 'retro':
-      return 'Годовой масштаб бизнеса — поможет подобрать формат сессии';
-  }
-}
-
-export function getContactsStepTitle(): string {
-  return 'Контакты и запись';
-}
+export const REASSURANCE_ITEMS = [
+  'Без доступа к 1С и расчётным счетам на старте',
+  'После телемоста — Первичные данные: чек-лист (вы решаете, идти ли дальше)',
+  'Все 25 000 ₽ (10 000 + 15 000 ₽) полностью засчитываются в основной чекап',
+] as const
 
 export function generateTicketMeta(now: Date = new Date()): { id: string; timestamp: string } {
-  const num = 810 + ((now.getHours() * 17 + now.getMinutes() * 3 + now.getSeconds()) % 180);
-  const dd = String(now.getDate()).padStart(2, '0');
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const hh = String(now.getHours()).padStart(2, '0');
-  const min = String(now.getMinutes()).padStart(2, '0');
+  const num = 810 + ((now.getHours() * 17 + now.getMinutes() * 3 + now.getSeconds()) % 180)
+  const dd = String(now.getDate()).padStart(2, '0')
+  const mm = String(now.getMonth() + 1).padStart(2, '0')
+  const hh = String(now.getHours()).padStart(2, '0')
+  const min = String(now.getMinutes()).padStart(2, '0')
   return {
     id: `PS-${num}`,
     timestamp: `${dd}.${mm}, ${hh}:${min}`,
-  };
-}
-
-export function getIntentLabel(intent: ApplyIntent): string {
-  return INTENTS.find((item) => item.key === intent)?.label ?? INTENTS[0].label;
-}
-
-export function createInitialForm(): IntakeFormState {
-  return {
-    intent: 'sell',
-    market: 'Все рынки',
-    amount: '',
-    share: '100%',
-    urgent: 'В этом квартале',
-    note: '',
-    link: '',
-    name: '',
-    role: 'Собственник / Партнёр',
-    phone: '',
-    contact: 'telegram',
-    email: '',
-    payment: 'card',
-    inn: '',
-    agree: true,
-  };
-}
-
-export function formatRuPhone(raw: string): string {
-  let digits = raw.replace(/\D/g, '');
-  if (digits.startsWith('8')) digits = '7' + digits.slice(1);
-  if (digits && !digits.startsWith('7')) digits = '7' + digits;
-  digits = digits.slice(0, 11);
-
-  if (!digits) return '';
-  let out = '+7';
-  if (digits.length > 1) out += ' (' + digits.slice(1, 4);
-  if (digits.length >= 4) out += ') ' + digits.slice(4, 7);
-  if (digits.length >= 7) out += '-' + digits.slice(7, 9);
-  if (digits.length >= 9) out += '-' + digits.slice(9, 11);
-  return out;
-}
-
-export function phoneDigits(phone: string): string {
-  return phone.replace(/\D/g, '');
-}
-
-export function cleanInn(raw: string): string {
-  return raw.replace(/\D/g, '').slice(0, 12);
-}
-
-export function isValidInn(inn: string): boolean {
-  const digits = cleanInn(inn);
-  return digits.length === 10 || digits.length === 12;
-}
-
-export function isValidEmail(email: string): boolean {
-  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
-}
-
-export function validateStep2(form: IntakeFormState): string {
-  if (form.name.trim().length < 2) return 'Укажите имя, чтобы знали, как к вам обращаться';
-  if (phoneDigits(form.phone).length < 11) return 'Проверьте номер телефона (нужны 11 цифр)';
-  if (!isValidEmail(form.email)) return 'Нужен рабочий e-mail, чтобы отправить ссылку и чек-лист';
-  if (form.payment === 'invoice' && !isValidInn(form.inn)) {
-    return 'Укажите корректный ИНН (10 или 12 цифр) для выставления счёта';
   }
-  if (!form.agree) return 'Подтвердите согласие с условиями, чтобы отправить запрос';
-  return '';
 }
 
-export function buildPayload(form: IntakeFormState, ticketId?: string): ApplyRequestPayload {
-  const sell = isSellIntent(form.intent);
-  const paymentLine =
-    form.payment === 'invoice'
-      ? `Счёт на юрлицо / ИП (ИНН ${cleanInn(form.inn)})`
-      : 'Картой онлайн';
-  const ticketPrefix = ticketId ? `[${ticketId}] ` : '';
-  const extraParts = [
-    `${ticketPrefix}Оплата 10 000 ₽ (телемост): ${paymentLine}`,
-    form.note.trim(),
-  ].filter(Boolean);
-
-  return {
-    intent: form.intent,
-    market: form.market,
-    amount: form.amount.trim() || 'уточнить цифру',
-    share: sell ? form.share : '',
-    urgent: sell ? form.urgent : '',
-    note: extraParts.join(' | '),
-    link: form.link.trim(),
-    name: form.name.trim(),
-    role: form.role,
-    phone: form.phone.trim(),
-    contact: form.contact,
-    email: form.email.trim(),
-    agree: form.agree,
-    page: typeof window !== 'undefined' ? window.location.pathname : '/apply/',
-    submittedAt: new Date().toISOString(),
-  };
+/** Нужен ли отдельный шаг «Параметры актива» (оставляем только для продажи бизнеса). */
+export function hasParamsStep(intent: IntentId | ''): boolean {
+  return intent === 'sell'
 }
 
-export function applyQueryPrefill(form: IntakeFormState, search: string): void {
-  const qs = new URLSearchParams(search);
-  const rawIntent = (qs.get('intent') || qs.get('type') || '').toLowerCase() as ApplyIntent;
-  if (APPLY_INTENTS.includes(rawIntent)) {
-    form.intent = rawIntent;
-  }
+/** Число с точкой или запятой — миллионы (`70.1` → 70,1 млн ₽). Целое — рубли. */
+export function parseQueryAmount(raw: string | null | undefined): number | null {
+  if (!raw) return null
+  const text = raw.trim().replace(/[\s\u00a0]/g, '').replace(',', '.')
+  if (!/^\d+(\.\d+)?$/.test(text)) return null
+  const value = Number(text)
+  if (!Number.isFinite(value) || value <= 0) return null
+  const rubles = text.includes('.') ? Math.round(value * 1_000_000) : Math.round(value)
+  if (rubles <= 0 || rubles > MAX_RUBLES) return null
+  return rubles
+}
 
-  const rawMarket = qs.get('market');
-  if (rawMarket) {
-    const found = MARKETS.find((m) => m.toLowerCase() === rawMarket.toLowerCase());
-    if (found) form.market = found;
-  }
+export function readRequest(
+  hash: string,
+  mode?: string | null,
+  amount?: string | null,
+  search = '',
+): { intent: IntentId | ''; rubles: number | null; niche: TrackMarketId | '' } {
+  const parsed = parseApplyHash(hash, search)
+  const validModes: readonly IntentId[] = ['sell', 'buy', 'boost', 'retro']
+  const intent =
+    mode && (validModes as readonly string[]).includes(mode) ? (mode as IntentId) : parsed.intent
+  const fromAmount = parseQueryAmount(amount)
+  const rubles = amount ? (fromAmount ?? parsed.rubles) : parsed.rubles
+  return { intent, rubles, niche: parsed.niche }
+}
 
-  const rawAmount = qs.get('amount') || qs.get('price');
-  if (rawAmount) {
-    form.amount = rawAmount.trim();
+export const DEALS = [
+  { id: 'sell', name: 'Продать бизнес' },
+  { id: 'buy', name: 'Купить бизнес' },
+  { id: 'boost', name: 'Усилить бизнес' },
+  { id: 'retro', name: 'Ретро-чекап 2026/2027' },
+] as const
+
+export function dealName(intent: IntentId | ''): string {
+  return DEALS.find((item) => item.id === intent)?.name ?? ''
+}
+
+export function priceFace(rubles: number | null): string {
+  return rubles ? formatSum(rubles) : 'уточнить цифру'
+}
+
+export function priceLabel(intent: IntentId | '' = ''): string {
+  if (intent === 'retro') return 'Масштаб (оборот)'
+  return 'Цель'
+}
+
+export function stepTitle(intent: IntentId | ''): string {
+  if (intent === 'buy') return 'Параметры актива для проверки перед покупкой'
+  if (intent === 'boost') return 'Точки роста и текущие показатели бизнеса'
+  if (intent === 'retro') return 'Контур Ретро-чекапа 2026/2027'
+  return 'Параметры актива для подготовки к продаже'
+}
+
+export interface SummaryInput {
+  intent: IntentId | ''
+  rubles: number | null
+  format: string
+  premises: string
+  checks: readonly string[]
+  link: string
+  goal: string
+  limits: readonly string[]
+  growthLink: string
+  taskNote?: string
+  paymentMethod?: PaymentMethod
+}
+
+export function paymentMethodLabel(method?: PaymentMethod): string {
+  return method === 'invoice' ? 'Счёт для юрлица или ИП' : 'Картой онлайн'
+}
+
+export function summaryItems(input: SummaryInput): { label: string; value: string }[] {
+  const rows: { label: string; value: string }[] = []
+  const name = dealName(input.intent)
+  if (name) rows.push({ label: 'Запрос', value: name })
+  if (name || input.rubles) {
+    rows.push({ label: priceLabel(input.intent), value: priceFace(input.rubles) })
   }
+  if (input.format) rows.push({ label: 'Рынок', value: input.format })
+  if (input.intent === 'sell') {
+    if (input.premises) rows.push({ label: 'Помещение', value: input.premises })
+    if (input.checks.length) rows.push({ label: 'Приоритеты', value: input.checks.join(', ') })
+    if (input.link.trim()) rows.push({ label: 'Ссылка', value: input.link.trim() })
+  }
+  rows.push({ label: 'Пакет', value: PACK_SUMMARY })
+  return rows
+}
+
+export function phoneDigits(raw: string): string {
+  let digits = raw.replace(/\D/g, '')
+  if (digits.startsWith('8')) digits = `7${digits.slice(1)}`
+  if (digits.startsWith('7')) digits = digits.slice(1)
+  return digits.slice(0, 10)
+}
+
+export function formatPhone(raw: string): string {
+  const digits = phoneDigits(raw)
+  if (!digits) return ''
+  const area = digits.slice(0, 3)
+  const mid = digits.slice(3, 6)
+  const pair = digits.slice(6, 8)
+  const last = digits.slice(8, 10)
+  let out = '+7'
+  if (area) out += ` (${area}`
+  if (area.length === 3) out += ')'
+  if (mid) out += ` ${mid}`
+  if (pair) out += `-${pair}`
+  if (last) out += `-${last}`
+  return out
+}
+
+/** Только цифры, не больше 12 — длина ИНН юрлица или физлица / ИП. */
+export function innDigits(raw: string): string {
+  return raw.replace(/\D/g, '').slice(0, 12)
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export function isEmail(value: string): boolean {
+  return EMAIL_RE.test(value.trim())
+}
+
+function innCheckDigit(digits: number[], coeffs: number[]): number {
+  let sum = 0
+  for (let i = 0; i < coeffs.length; i++) sum += coeffs[i]! * digits[i]!
+  let n = sum % 11
+  if (n > 9) n %= 10
+  return n
+}
+
+/** ИНН юрлица (10) или физлица / ИП (12) с контрольными цифрами. */
+export function isInnValid(raw: string): boolean {
+  const digits = innDigits(raw).split('').map((ch) => Number(ch))
+  if (digits.length === 10) {
+    const n = innCheckDigit(digits, [2, 4, 10, 3, 5, 9, 4, 6, 8])
+    return n === digits[9]
+  }
+  if (digits.length === 12) {
+    const n10 = innCheckDigit(digits, [7, 2, 4, 10, 3, 5, 9, 4, 6, 8])
+    if (n10 !== digits[10]) return false
+    const n11 = innCheckDigit(digits, [3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8])
+    return n11 === digits[11]
+  }
+  return false
+}
+
+export function contactError(input: {
+  name: string
+  role: string
+  phone: string
+  email: string
+  consent: boolean
+  paymentMethod?: PaymentMethod
+  inn?: string
+}): string {
+  if (!input.name.trim()) return 'Напишите, как к вам обращаться.'
+  if (!input.role) return 'Выберите роль в сделке.'
+  if (phoneDigits(input.phone).length !== 10) return 'Укажите телефон полностью: 10 цифр после +7.'
+  const email = input.email.trim()
+  if (!email) return 'Укажите e-mail.'
+  if (!isEmail(email)) return 'Введите корректный e-mail.'
+  if (input.paymentMethod === 'invoice') {
+    const inn = innDigits(input.inn ?? '')
+    if (!inn) return 'Укажите ИНН для выставления счёта юрлицу или ИП.'
+    if (!isInnValid(inn)) return 'Проверьте ИНН: должно быть 10 или 12 цифр с верной контрольной суммой.'
+  }
+  if (!input.consent) return 'Нужно согласие с условиями и обработкой данных.'
+  return ''
+}
+
+export function letterHref(
+  rows: { label: string; value: string }[],
+  extra: { label: string; value: string }[],
+  subject = 'Запрос на чекап бизнеса',
+): string {
+  const body = [...rows, ...extra].map((row) => `${row.label}: ${row.value}`).join('\n')
+  return `mailto:${MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
