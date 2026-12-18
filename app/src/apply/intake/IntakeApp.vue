@@ -12,15 +12,16 @@ import { caretAfterDigits, groupDigits, rubleDigits } from '../../shared/rubles'
 import {
   BENEFIT,
   BREAKDOWN,
+  CARD_ARTIFACT_SECTIONS,
   CHANNELS,
   CHECKS,
   contactError,
   DEALS,
   dealName,
   formatPhone,
+  generateTicketMeta,
   hasParamsStep,
   innDigits,
-  PACK_SUBTITLE,
   PAYMENT_METHODS,
   paymentMethodLabel,
   PREMISES,
@@ -38,6 +39,10 @@ import {
 
 const route = useRoute()
 const router = useRouter()
+
+const ticket = generateTicketMeta()
+const ticketId = ticket.id
+const ticketTimestamp = ticket.timestamp
 
 onMounted(() => {
   captureRefFromSearch(route.fullPath.includes('?') ? `?${route.fullPath.split('?')[1]}` : '')
@@ -63,10 +68,6 @@ const niche = ref<TrackMarketId | ''>('')
 const premises = ref('')
 const checks = ref<string[]>([])
 const link = ref('')
-const taskNote = ref('')
-const goal = ref('')
-const limits = ref<string[]>([])
-const growthLink = ref('')
 
 const contact = reactive({
   name: '',
@@ -86,14 +87,14 @@ const isContactStep = computed(() => step.value === contactStepId.value)
 const STEPS = computed(() => {
   if (needsParams.value) {
     return [
-      { id: 1 as const, label: 1, name: 'Старт', hint: 'запрос, сумма и условия запуска' },
+      { id: 1 as const, label: 1, name: 'Старт', hint: 'запрос, сумма и маршрут' },
       { id: 2 as const, label: 2, name: 'Параметры', hint: 'параметры бизнеса и задачи' },
-      { id: 3 as const, label: 3, name: 'Контакты', hint: 'имя, оплата 10 000 ₽ и отправка' },
+      { id: 3 as const, label: 3, name: 'Контакты', hint: 'имя, способ оплаты и запись' },
     ]
   }
   return [
-    { id: 1 as const, label: 1, name: 'Старт', hint: 'запрос, формат и состав результата' },
-    { id: 2 as const, label: 2, name: 'Контакты', hint: 'имя, оплата 10 000 ₽ и отправка' },
+    { id: 1 as const, label: 1, name: 'Старт', hint: 'запрос, формат и маршрут' },
+    { id: 2 as const, label: 2, name: 'Контакты', hint: 'имя, способ оплаты и запись' },
   ]
 })
 
@@ -123,11 +124,9 @@ const facts = computed(() =>
     premises: premises.value,
     checks: checks.value,
     link: link.value,
-    goal: goal.value,
-    limits: limits.value,
-    growthLink: growthLink.value,
-    taskNote: taskNote.value,
-    paymentMethod: contact.paymentMethod,
+    goal: '',
+    limits: [],
+    growthLink: '',
   }),
 )
 const problem = computed(() => contactError({ ...contact }))
@@ -140,12 +139,8 @@ const sheetRows = computed(() => {
   const rows = facts.value.filter((row) => row.label !== 'Пакет')
   if (contact.role) rows.push({ label: 'Роль', value: contact.role })
   if (contact.name.trim()) rows.push({ label: 'Имя', value: contact.name.trim() })
-  if (contact.phone) rows.push({ label: 'Телефон', value: `${contact.phone} · ${contact.channel}` })
+  if (contact.phone) rows.push({ label: 'Телефон', value: `${contact.phone} (${contact.channel})` })
   return rows
-})
-const stickyLine = computed(() => {
-  const picked = dealName(intent.value)
-  return picked ? `${picked} • ${PACK_SUBTITLE}` : PACK_SUBTITLE
 })
 
 function queryValue(key: 'mode' | 'scenario' | 'intent' | 'amount'): string {
@@ -273,9 +268,7 @@ const stickyCta = computed(() => {
   if (needsParams.value && step.value === 2) {
     return 'Перейти к контактам'
   }
-  return contact.paymentMethod === 'invoice'
-    ? 'Запросить счёт на 10 000 ₽'
-    : 'Перейти к старту за 10 000 ₽'
+  return 'Записаться на телемост'
 })
 
 function stickyGo() {
@@ -308,10 +301,9 @@ async function send() {
   sending.value = true
   sendError.value = ''
   const payLabel = paymentMethodLabel(contact.paymentMethod)
-  const noteClean = taskNote.value.trim()
   const checksPayload = needsParams.value
     ? checks.value.join(', ')
-    : [noteClean, `Оплата 10 000 ₽: ${payLabel}`].filter(Boolean).join(' | ')
+    : `[${ticketId}] Оплата 10 000 ₽ (телемост): ${payLabel}`
   try {
     await postApplication({
       deal: dealName(intent.value),
@@ -320,9 +312,9 @@ async function send() {
       premises: premises.value,
       checks: checksPayload,
       link: link.value.trim(),
-      goal: goal.value || (intent.value === 'retro' ? noteClean : ''),
-      limits: limits.value.join(', '),
-      growthLink: growthLink.value.trim(),
+      goal: '',
+      limits: '',
+      growthLink: '',
       name: contact.name.trim(),
       role: contact.role,
       phone: contact.phone,
@@ -331,7 +323,7 @@ async function send() {
       inn: contact.paymentMethod === 'invoice' ? innDigits(contact.inn) : '',
       partnerRef: readPartnerRef(),
       paymentMethod: payLabel,
-      taskNote: noteClean,
+      taskNote: `Талон ${ticketId} (${ticketTimestamp})`,
     })
     sent.value = true
   } catch {
@@ -368,10 +360,18 @@ async function send() {
           </button>
         </li>
       </ol>
+      <span v-if="!sent" class="ticket-chip" :title="`Открыт талон ${ticketId}`">
+        <span class="ticket-dot" aria-hidden="true" />
+        {{ ticketId }}
+      </span>
     </header>
 
     <main class="stage">
       <section v-if="sent" class="done" aria-live="polite">
+        <div class="ticket-meta left">
+          <span class="meta-badge">Талон {{ ticketId }}</span>
+          <span class="meta-time">{{ ticketTimestamp }}</span>
+        </div>
         <h1>Запрос принят</h1>
         <ol class="after">
           <li>
@@ -379,19 +379,19 @@ async function send() {
               <b>В течение 2 часов в рабочее время</b>
               свяжемся в {{ contact.channel === 'Звонок' ? 'телефонном разговоре' : contact.channel }}
               и направим {{ contact.paymentMethod === 'invoice' ? 'счёт для юрлица / ИП' : 'ссылку на оплату' }}
-              на первый шаг — <b>10 000 ₽</b>
+              за телемост — <b>10 000 ₽</b>
             </span>
           </li>
           <li>
             <span>
-              <b>За 1–2 рабочих дня после оплаты</b>
-              соберём персональный PDF-план (формат PS): периметр проверки, список исходников и точные сроки
+              <b>На 30-минутном телемосте</b>
+              уточним запрос, оценим состав данных и сразу выдадим <b>Первичные данные: чек-лист</b>
             </span>
           </li>
           <li>
             <span>
-              <b>Затем — телемост на 30 минут (15 000 ₽)</b>
-              с ведущим экспертом, где согласуем маршрут. Все 25 000 ₽ полностью засчитываются в основной чекап (к доплате 325 000 ₽)
+              <b>После проверки вводных (15 000 ₽)</b>
+              выпустим готовую <b>Карту чекапа</b> (PDF) с твёрдой сметой и графиком. Все 25 000 ₽ идут в зачёт основного чекапа (от 350 000 ₽)
             </span>
           </li>
         </ol>
@@ -403,6 +403,10 @@ async function send() {
 
       <section v-else-if="step === 1" class="solo" aria-label="Старт">
         <div class="col">
+          <div class="ticket-meta">
+            <span class="meta-badge">Талон {{ ticketId }}</span>
+            <span class="meta-time">{{ ticketTimestamp }} · слот открыт</span>
+          </div>
           <h1 class="lead">Проверить цифры</h1>
           <div class="picks">
             <div class="deal">
@@ -466,10 +470,38 @@ async function send() {
               </li>
             </ol>
           </div>
+
+          <div class="artifact-card" aria-label="Карта чекапа — документ перед стартом">
+            <div class="ac-head">
+              <div>
+                <span class="ac-kicker">Маршрут подготовки к чекапу</span>
+                <strong class="ac-title">Карта чекапа</strong>
+              </div>
+              <span class="ac-badge">{{ ticketId }} · PDF</span>
+            </div>
+            <div class="ac-route">
+              <span class="ac-pill"><b>10 000 ₽</b> Телемост 30 мин. + чек-лист</span>
+              <span class="ac-arr" aria-hidden="true">→</span>
+              <span class="ac-pill"><b>15 000 ₽</b> Проверка вводных → Карта чекапа</span>
+            </div>
+            <div class="ac-grid">
+              <div v-for="sec in CARD_ARTIFACT_SECTIONS" :key="sec.code" class="ac-row">
+                <span class="ac-num">{{ sec.code }}</span>
+                <div>
+                  <div class="ac-rtitle">{{ sec.title }}</div>
+                  <div class="ac-rsub">{{ sec.text }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
       <section v-else-if="needsParams && step === 2" class="sheet" aria-label="Параметры">
+        <div class="ticket-meta left">
+          <span class="meta-badge">Талон {{ ticketId }}</span>
+          <span class="meta-time">{{ dealLabel }}</span>
+        </div>
         <h1>{{ stepTitle(intent) }}</h1>
         <div class="field">
           <p class="label" id="premises-label">Помещение и ключевые активы</p>
@@ -508,7 +540,11 @@ async function send() {
 
       <section v-else class="solo" aria-label="Контакты">
         <div class="col">
-          <h1>Контакты и старт</h1>
+          <div class="ticket-meta left">
+            <span class="meta-badge">Талон {{ ticketId }}</span>
+            <span class="meta-time">{{ dealLabel }}</span>
+          </div>
+          <h1>Контакты и запись</h1>
           <label class="field">
             <span class="label">Как к вам обращаться</span>
             <input v-model="contact.name" type="text" autocomplete="name" placeholder="Имя и Фамилия" />
@@ -560,11 +596,11 @@ async function send() {
               type="email"
               inputmode="email"
               autocomplete="email"
-              placeholder="Для счёта на 10 000 ₽ и персонального PDF-плана"
+              placeholder="Для ссылки на телемост и чек-листа"
             />
           </label>
           <div class="field">
-            <p class="label" id="pay-label">Как удобнее оплатить первый шаг (10 000 ₽)</p>
+            <p class="label" id="pay-label">Оплата телемоста (10 000 ₽)</p>
             <div class="chips" role="radiogroup" aria-labelledby="pay-label">
               <button
                 v-for="item in PAYMENT_METHODS"
@@ -590,17 +626,7 @@ async function send() {
               @input="onInn"
             />
           </label>
-          <template v-if="!needsParams">
-            <label class="field">
-              <span class="label">Что важно проверить (необязательно)</span>
-              <input v-model="taskNote" type="text" :placeholder="copy.taskPlaceholder" />
-            </label>
-            <label class="field">
-              <span class="label">Ссылка на сайт или материалы (необязательно)</span>
-              <input v-model="link" type="text" :placeholder="copy.linkPlaceholder" />
-            </label>
-          </template>
-          <ul class="reassure" aria-label="Условия старта">
+          <ul class="reassure" aria-label="Условия телемоста">
             <li v-for="item in REASSURANCE_ITEMS" :key="item">{{ item }}</li>
           </ul>
           <label class="agree">
@@ -623,16 +649,18 @@ async function send() {
     <div v-if="!sent" class="rail">
       <Transparent :offer-title="offerTitle" />
     </div>
-    <div v-if="!sent" class="sb" role="region" aria-label="Первый шаг запуска">
+    <div v-if="!sent" class="sb" role="region" aria-label="Сбор за телемост">
       <div class="sb-in">
         <p v-if="isContactStep && tried && problem" class="sb-warn" role="alert">{{ problem }}</p>
         <p v-else-if="sendError" class="sb-warn" role="alert">{{ sendError }}</p>
         <div class="sb-row">
           <div class="sb-left">
-            <button type="button" class="sb-price" @click="sheetOpen = true">10 000 ₽</button>
-            <button type="button" class="sb-cap" @click="sheetOpen = true">
-              <span class="sb-line">{{ stickyLine }}</span>
-              <span class="sb-change">как устроена оплата</span>
+            <div class="sb-top">
+              <button type="button" class="sb-price" @click="sheetOpen = true">10 000 ₽</button>
+              <span v-if="intent" class="sb-pill">{{ dealLabel }}</span>
+            </div>
+            <button type="button" class="sb-change" @click="sheetOpen = true">
+              Сбор за телемост · маршрут
             </button>
           </div>
           <button
@@ -640,13 +668,21 @@ async function send() {
             class="sb-btn"
             :class="{ off: forwardBlocked || sending }"
             :disabled="forwardBlocked || sending"
-            :aria-label="isContactStep ? 'Отправить запрос на первый шаг за 10 000 ₽' : undefined"
+            :aria-label="isContactStep ? 'Записаться на телемост' : undefined"
             @click="stickyGo"
           >{{ sending ? 'Отправляем…' : stickyCta }}</button>
         </div>
       </div>
     </div>
-    <IntakeSheet :open="sheetOpen" :rows="sheetRows" :breakdown="BREAKDOWN" :benefit="BENEFIT" @close="sheetOpen = false" />
+    <IntakeSheet
+      :open="sheetOpen"
+      :rows="sheetRows"
+      :breakdown="BREAKDOWN"
+      :benefit="BENEFIT"
+      :ticket-id="ticketId"
+      :ticket-timestamp="ticketTimestamp"
+      @close="sheetOpen = false"
+    />
     <Teleport to="body">
       <div v-if="priceOpen" class="veil" @click.self="priceOpen = false">
         <form class="price-box" @submit.prevent="savePrice">
@@ -681,7 +717,7 @@ async function send() {
   padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
 }
 .bar, .stage, .rail { width: min(640px, calc(100% - 40px)); margin: 0 auto; }
-.bar { position: relative; min-height: 58px; display: flex; align-items: center; }
+.bar { position: relative; min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .back, .text-btn, .mini {
   border: 0;
   background: none;
@@ -754,6 +790,53 @@ async function send() {
 }
 .step.on { background: var(--light-ink); color: var(--light-on-ink); border-color: var(--light-ink); }
 .step.past { color: var(--light-ink); border-color: var(--light-ink); background: var(--light-paper); }
+.ticket-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ticket-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #15803d;
+}
+.ticket-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.ticket-meta.left {
+  justify-content: flex-start;
+}
+.meta-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.meta-time {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--light-muted);
+  font-variant-numeric: tabular-nums;
+}
 .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: stretch; padding: 4px 0 12px; }
 .stage > section { width: 100%; }
 .solo, .sheet, .done { width: 100%; }
@@ -820,13 +903,74 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   cursor: pointer;
 }
 .deal-pop button:hover, .deal-pop button[aria-selected='true'] { background: var(--light-plate); }
-.price-line { margin: 0 0 28px; text-align: center; font-size: 16px; font-weight: 600; }
+.price-line { margin: 0 0 22px; text-align: center; font-size: 16px; font-weight: 600; }
 .offer {
   padding: 18px 18px 16px;
   border-radius: 18px;
   background: var(--light-paper);
 }
-.offer h2 { margin: 0; }
+.offer h2 { margin: 0 0 16px; font-size: 15px; line-height: 1.35; font-weight: 600; letter-spacing: 0; }
+
+.artifact-card {
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  display: grid;
+  gap: 12px;
+}
+.ac-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ac-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--light-quiet);
+}
+.ac-title { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.ac-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--light-plate);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.ac-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ac-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--light-plate);
+  font-size: 12.5px;
+  color: var(--light-ink);
+}
+.ac-arr { font-size: 13px; color: var(--light-quiet); }
+.ac-grid {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--light-line);
+}
+.ac-row { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; }
+.ac-num { font-size: 12px; font-weight: 700; color: var(--light-quiet); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.ac-rtitle { font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+.ac-rsub { font-size: 12.5px; color: var(--light-muted); line-height: 1.35; }
+
 .veil {
   position: fixed;
   inset: 0;
@@ -895,20 +1039,8 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
 }
 .market-list button[aria-selected='true'], .market-list button:hover { background: var(--light-plate); }
 .market-empty { margin: 0; padding: 8px 10px; color: var(--light-quiet); font-size: 13px; }
-.offer h2 { margin: 0 0 16px; font-size: 15px; line-height: 1.35; font-weight: 600; letter-spacing: 0; }
 .sheet > h1 { font-size: 28px; line-height: 1.15; }
-.badge {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--light-paper);
-}
-.badge p { margin: 0; flex: 1 1 240px; font-size: 15px; font-weight: 700; }
 .text-btn { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; color: var(--light-muted); }
-.edit { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sum {
   display: flex;
   align-items: center;
@@ -922,14 +1054,6 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   font-weight: 700;
 }
 .sum input { width: 120px; border: 0; background: transparent; color: inherit; font: inherit; padding: 0; }
-.mini {
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: var(--light-ink);
-  color: var(--light-on-ink);
-}
-.format-line { margin: 0; font-size: 15px; font-weight: 700; }
 .docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .docs li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 14px; line-height: 1.35; }
 .num {
@@ -958,21 +1082,6 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   cursor: pointer;
 }
 .chip.on { background: var(--light-ink); color: var(--light-on-ink); border-color: var(--light-ink); }
-.card {
-  background: var(--light-paper);
-  border: 1.5px solid var(--light-ink);
-  border-radius: 16px;
-  padding: 14px 14px 12px;
-}
-.tag {
-  margin: 0;
-  width: fit-content;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--light-plate);
-  font-size: 12px;
-  font-weight: 700;
-}
 .sb {
   position: fixed;
   left: 0;
@@ -988,44 +1097,38 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
 }
 .sb-in { width: min(640px, calc(100% - 40px)); margin: 0 auto; padding: 12px 0; display: grid; gap: 10px; }
 .sb-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.sb-left { flex: 1; max-width: none; display: grid; justify-items: start; gap: 3px; min-width: 0; }
+.sb-left { flex: 1; max-width: none; display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.sb-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sb-price {
   border: 0;
   background: none;
   padding: 0;
   color: var(--light-ink);
   font: inherit;
-  font-size: 26px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
   white-space: nowrap;
 }
-.sb-cap {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--light-muted);
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.25;
-  text-align: left;
-  cursor: pointer;
-  display: grid;
-  gap: 2px;
-}
-.sb-line {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.sb-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--light-plate);
+  color: var(--light-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 .sb-change {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--light-ink);
+  color: var(--light-muted);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -1033,22 +1136,23 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   text-underline-offset: 3px;
   cursor: pointer;
 }
+.sb-change:hover { color: var(--light-ink); }
 .sb-btn {
   flex: 0 0 auto;
   border: 0;
   border-radius: 12px;
-  padding: 14px;
+  padding: 14px 18px;
   background: var(--light-ink);
   color: var(--light-on-ink);
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
 .sb-warn { margin: 0; font-size: 13px; font-weight: 700; }
 .sb-btn:disabled, .sb-btn.off { background: var(--light-plate); color: var(--light-quiet); cursor: default; }
 @media (min-width: 761px) { .sb { border-radius: 0; } }
-@media (max-width: 420px) { .sb-price { font-size: 22px; } .sb-btn { padding: 13px 10px; font-size: 15px; } }
+@media (max-width: 420px) { .sb-price { font-size: 21px; } .sb-btn { padding: 13px 12px; font-size: 14px; } }
 .cta {
   width: 100%;
   border: 0;
@@ -1063,7 +1167,6 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   text-align: center;
   text-decoration: none;
 }
-.nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
 input[type="text"], input[type="tel"], input[type="email"] {
   width: 100%;
   border: 1.5px solid var(--light-tick);
@@ -1079,12 +1182,7 @@ input:focus { outline: 2px solid var(--light-ink); outline-offset: 1px; }
 .agree { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; font-size: 13px; line-height: 1.4; }
 .agree input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--light-ink); }
 .agree a, .text-link { color: var(--light-ink); }
-.sum-list { margin: 0; display: grid; gap: 8px; }
-.sum-list div { display: grid; gap: 2px; }
-.sum-list dt { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--light-quiet); }
-.sum-list dd { margin: 0; font-size: 14px; font-weight: 600; }
 .warn { margin: 0; color: var(--light-ink); font-size: 13px; font-weight: 700; }
-.back-under { justify-self: center; }
 .done { width: 100%; max-width: none; }
 .after { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; width: 100%; }
 .after li {
@@ -1114,9 +1212,8 @@ input:focus { outline: 2px solid var(--light-ink); outline-offset: 1px; }
 .page .rail :deep(.lx) { width: 100%; max-width: none; margin: 36px 0 0; padding-bottom: 72px; }
 @media (max-width: 860px) {
   .bar, .stage, .rail, .sb-in { width: calc(100% - 28px); }
-  .bar { display: grid; justify-items: center; min-height: 0; padding: 10px 0; }
-  .back { justify-self: start; }
-  .steps { position: static; transform: none; }
+  .bar { display: flex; flex-wrap: wrap; justify-content: space-between; min-height: 0; padding: 10px 0; }
+  .steps { position: static; transform: none; order: 3; width: 100%; justify-content: center; margin-top: 8px; }
   .grid { grid-template-columns: 1fr; gap: 16px; }
   h1 { font-size: 30px; }
   .page { height: auto; overflow: visible; }
