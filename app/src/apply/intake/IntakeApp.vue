@@ -17,21 +17,23 @@ import {
   contactError,
   DEALS,
   dealName,
-  DOCS,
   formatPhone,
+  hasParamsStep,
   innDigits,
-  GOALS,
-  LIMITS,
-  OFFER,
-  PACK_VAT,
+  PACK_SUBTITLE,
+  PAYMENT_METHODS,
+  paymentMethodLabel,
   PREMISES,
   priceFace,
   priceLabel,
   readRequest,
+  REASSURANCE_ITEMS,
   ROLES,
+  scenarioContent,
   stepTitle,
   summaryItems,
   type Channel,
+  type PaymentMethod,
 } from './model'
 
 const route = useRoute()
@@ -61,6 +63,7 @@ const niche = ref<TrackMarketId | ''>('')
 const premises = ref('')
 const checks = ref<string[]>([])
 const link = ref('')
+const taskNote = ref('')
 const goal = ref('')
 const limits = ref<string[]>([])
 const growthLink = ref('')
@@ -69,18 +72,41 @@ const contact = reactive({
   name: '',
   role: '',
   phone: '',
-  channel: 'MAX' as Channel,
+  channel: 'Telegram' as Channel,
   email: '',
+  paymentMethod: 'card' as PaymentMethod,
   inn: '',
   consent: false,
 })
 
+const needsParams = computed(() => hasParamsStep(intent.value))
+const contactStepId = computed<2 | 3>(() => (needsParams.value ? 3 : 2))
+const isContactStep = computed(() => step.value === contactStepId.value)
+
+const STEPS = computed(() => {
+  if (needsParams.value) {
+    return [
+      { id: 1 as const, label: 1, name: 'Старт', hint: 'запрос, сумма и условия запуска' },
+      { id: 2 as const, label: 2, name: 'Параметры', hint: 'параметры бизнеса и задачи' },
+      { id: 3 as const, label: 3, name: 'Контакты', hint: 'имя, оплата 10 000 ₽ и отправка' },
+    ]
+  }
+  return [
+    { id: 1 as const, label: 1, name: 'Старт', hint: 'запрос, формат и состав результата' },
+    { id: 2 as const, label: 2, name: 'Контакты', hint: 'имя, оплата 10 000 ₽ и отправка' },
+  ]
+})
+
+const copy = computed(() => scenarioContent(intent.value))
+const offerTitle = computed(() =>
+  intent.value === 'sell' ? 'Оферта предпродажного чекапа' : 'Оферта на проведение чекапа',
+)
+
 const editSumText = computed(() => groupDigits(editDigits.value))
 const dealLabel = computed(() => dealName(intent.value) || 'Какой запрос')
 const priceText = computed(() => priceFace(rubles.value))
-const priceCaption = computed(() => priceLabel())
+const priceCaption = computed(() => priceLabel(intent.value))
 const formatName = computed(() => trackMarketName(niche.value))
-const marketLabel = computed(() => (formatName.value ? `Рынок: ${formatName.value}` : 'Все рынки'))
 const marketShown = computed(() => {
   const query = marketQuery.value.trim().toLowerCase()
   const picked = TRACK_MARKETS.find((item) => item.id === niche.value)
@@ -89,21 +115,25 @@ const marketShown = computed(() => {
   if (!query) return pool
   return pool.filter((item) => item.name.toLowerCase().includes(query))
 })
-const facts = computed(() => summaryItems({
-  intent: intent.value,
-  rubles: rubles.value,
-  format: formatName.value,
-  premises: premises.value,
-  checks: checks.value,
-  link: link.value,
-  goal: goal.value,
-  limits: limits.value,
-  growthLink: growthLink.value,
-}))
+const facts = computed(() =>
+  summaryItems({
+    intent: intent.value,
+    rubles: rubles.value,
+    format: formatName.value,
+    premises: premises.value,
+    checks: checks.value,
+    link: link.value,
+    goal: goal.value,
+    limits: limits.value,
+    growthLink: growthLink.value,
+    taskNote: taskNote.value,
+    paymentMethod: contact.paymentMethod,
+  }),
+)
 const problem = computed(() => contactError({ ...contact }))
 const forwardBlocked = computed(() => {
   if (step.value === 1) return !intent.value
-  if (step.value === 3) return !!problem.value
+  if (isContactStep.value) return !!problem.value
   return false
 })
 const sheetRows = computed(() => {
@@ -113,28 +143,41 @@ const sheetRows = computed(() => {
   if (contact.phone) rows.push({ label: 'Телефон', value: `${contact.phone} · ${contact.channel}` })
   return rows
 })
-const stickyLine = computed(() => sheetRows.value.map((row) => row.value).join(', ') || `Шаг запуска, ${PACK_VAT}`)
+const stickyLine = computed(() => {
+  const picked = dealName(intent.value)
+  return picked ? `${picked} • ${PACK_SUBTITLE}` : PACK_SUBTITLE
+})
 
-const STEPS = [
-  { id: 1, name: 'Старт', hint: 'запрос, сумма и условия запуска' },
-  { id: 2, name: 'Параметры', hint: 'параметры бизнеса и задачи' },
-  { id: 3, name: 'Контакты', hint: 'имя, мессенджер и отправка' },
-] as const
-
-function queryValue(key: 'mode' | 'amount'): string {
+function queryValue(key: 'mode' | 'scenario' | 'intent' | 'amount'): string {
   const value = route.query[key]
   return typeof value === 'string' ? value : ''
 }
 
+function rawSearch(): string {
+  const qIndex = route.fullPath.indexOf('?')
+  if (qIndex < 0) return ''
+  const afterQ = route.fullPath.slice(qIndex)
+  const hIndex = afterQ.indexOf('#')
+  return hIndex >= 0 ? afterQ.slice(0, hIndex) : afterQ
+}
+
 function syncRequest() {
-  const next = readRequest(route.hash, queryValue('mode'), queryValue('amount'))
+  const modeArg = queryValue('scenario') || queryValue('intent') || queryValue('mode')
+  const next = readRequest(route.hash, modeArg, queryValue('amount'), rawSearch())
   intent.value = next.intent
   rubles.value = next.rubles
   niche.value = next.niche
 }
 
 syncRequest()
-watch(() => [route.hash, route.query.mode, route.query.amount], syncRequest)
+watch(
+  () => [route.hash, route.query.mode, route.query.scenario, route.query.intent, route.query.amount],
+  syncRequest,
+)
+
+watch(needsParams, (hasParams) => {
+  if (!hasParams && step.value === 3) step.value = 2
+})
 
 function toggle(list: string[], value: string) {
   const index = list.indexOf(value)
@@ -215,7 +258,7 @@ function onEditSum(event: Event) {
   })
 }
 
-function toFigures() {
+function toNextFromStart() {
   if (!intent.value) {
     dealOpen.value = true
     return
@@ -224,9 +267,15 @@ function toFigures() {
 }
 
 const stickyCta = computed(() => {
-  if (step.value === 1) return 'Дальше к параметрам'
-  if (step.value === 2) return 'Перейти к контактам'
-  return 'Отправить запрос'
+  if (step.value === 1) {
+    return needsParams.value ? 'Дальше к параметрам' : 'Перейти к контактам'
+  }
+  if (needsParams.value && step.value === 2) {
+    return 'Перейти к контактам'
+  }
+  return contact.paymentMethod === 'invoice'
+    ? 'Запросить счёт на 10 000 ₽'
+    : 'Перейти к старту за 10 000 ₽'
 })
 
 function stickyGo() {
@@ -235,8 +284,8 @@ function stickyGo() {
     if (step.value === 1) dealOpen.value = true
     return
   }
-  if (step.value === 1) toFigures()
-  else if (step.value === 2) step.value = 3
+  if (step.value === 1) toNextFromStart()
+  else if (needsParams.value && step.value === 2) step.value = 3
   else send()
 }
 
@@ -248,20 +297,30 @@ function onInn(event: Event) {
   contact.inn = innDigits((event.target as HTMLInputElement).value)
 }
 
+function setPaymentMethod(method: PaymentMethod) {
+  contact.paymentMethod = method
+  if (method === 'card') contact.inn = ''
+}
+
 async function send() {
   tried.value = true
   if (problem.value || sending.value) return
   sending.value = true
   sendError.value = ''
+  const payLabel = paymentMethodLabel(contact.paymentMethod)
+  const noteClean = taskNote.value.trim()
+  const checksPayload = needsParams.value
+    ? checks.value.join(', ')
+    : [noteClean, `Оплата 10 000 ₽: ${payLabel}`].filter(Boolean).join(' | ')
   try {
     await postApplication({
       deal: dealName(intent.value),
-      price: `${priceCaption.value}: ${priceText.value}`,
+      price: `${priceCaption.value}: ${priceText.value} (${payLabel})`,
       market: formatName.value || 'Все рынки',
       premises: premises.value,
-      checks: checks.value.join(', '),
+      checks: checksPayload,
       link: link.value.trim(),
-      goal: goal.value,
+      goal: goal.value || (intent.value === 'retro' ? noteClean : ''),
       limits: limits.value.join(', '),
       growthLink: growthLink.value.trim(),
       name: contact.name.trim(),
@@ -269,8 +328,10 @@ async function send() {
       phone: contact.phone,
       channel: contact.channel,
       email: contact.email.trim(),
-      inn: innDigits(contact.inn),
+      inn: contact.paymentMethod === 'invoice' ? innDigits(contact.inn) : '',
       partnerRef: readPartnerRef(),
+      paymentMethod: payLabel,
+      taskNote: noteClean,
     })
     sent.value = true
   } catch {
@@ -301,7 +362,7 @@ async function send() {
           >
             <span class="n" aria-hidden="true">
               <svg v-if="step > item.id" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-              <template v-else>{{ item.id }}</template>
+              <template v-else>{{ item.label }}</template>
             </span>
             <span>{{ item.name }}</span>
           </button>
@@ -317,24 +378,25 @@ async function send() {
             <span>
               <b>В течение 2 часов в рабочее время</b>
               свяжемся в {{ contact.channel === 'Звонок' ? 'телефонном разговоре' : contact.channel }}
-              и запросим реквизиты для счета на стартовый пакет 25 000 ₽ (10 000 ₽ обработка + 15 000 ₽ оргсессия)
+              и направим {{ contact.paymentMethod === 'invoice' ? 'счёт для юрлица / ИП' : 'ссылку на оплату' }}
+              на первый шаг — <b>10 000 ₽</b>
             </span>
           </li>
           <li>
             <span>
-              <b>После оплаты</b>
-              за 3 дня проведём первичный разбор запроса и подготовим персональный план чекапа под ваш объект
+              <b>За 1–2 рабочих дня после оплаты</b>
+              соберём персональный PDF-план (формат PS): периметр проверки, список исходников и точные сроки
             </span>
           </li>
           <li>
             <span>
-              <b>Затем</b>
-              проведём 60-минутную организационную сессию и согласуем старт чекапа
+              <b>Затем — телемост на 30 минут (15 000 ₽)</b>
+              с ведущим экспертом, где согласуем маршрут. Все 25 000 ₽ полностью засчитываются в основной чекап (к доплате 325 000 ₽)
             </span>
           </li>
         </ol>
         <div class="after-links">
-          <RouterLink class="cta ghost-link" to="/checkups/presale">Изучить состав 5 блоков диагностики</RouterLink>
+          <RouterLink class="cta ghost-link" to="/checkups/presale">Изучить состав чекапа</RouterLink>
           <RouterLink class="text-link" to="/legal/sla">Посмотреть регламент работы (SLA)</RouterLink>
         </div>
       </section>
@@ -396,9 +458,9 @@ async function send() {
             <button type="button" class="text-btn" @click="openPrice">изменить</button>
           </p>
           <div class="offer">
-            <h2>{{ OFFER }}</h2>
+            <h2>{{ copy.offer }}</h2>
             <ol class="docs">
-              <li v-for="(doc, index) in DOCS" :key="doc.title">
+              <li v-for="(doc, index) in copy.docs" :key="doc.title">
                 <span class="num" aria-hidden="true">{{ index + 1 }}</span>
                 <span><b>{{ doc.title }}</b> — {{ doc.text }}</span>
               </li>
@@ -407,89 +469,52 @@ async function send() {
         </div>
       </section>
 
-      <section v-else-if="step === 2" class="sheet" aria-label="Параметры">
+      <section v-else-if="needsParams && step === 2" class="sheet" aria-label="Параметры">
         <h1>{{ stepTitle(intent) }}</h1>
-        <template v-if="intent !== 'boost'">
-          <div class="field">
-            <p class="label" id="premises-label">Помещение и ключевые активы</p>
-            <div class="chips" role="radiogroup" aria-labelledby="premises-label">
-              <button
-                v-for="item in PREMISES"
-                :key="item"
-                type="button"
-                class="chip"
-                :class="{ on: premises === item }"
-                :aria-checked="premises === item"
-                role="radio"
-                @click="premises = item"
-              >{{ item }}</button>
-            </div>
+        <div class="field">
+          <p class="label" id="premises-label">Помещение и ключевые активы</p>
+          <div class="chips" role="radiogroup" aria-labelledby="premises-label">
+            <button
+              v-for="item in PREMISES"
+              :key="item"
+              type="button"
+              class="chip"
+              :class="{ on: premises === item }"
+              :aria-checked="premises === item"
+              role="radio"
+              @click="premises = item"
+            >{{ item }}</button>
           </div>
-          <div class="field">
-            <p class="label" id="checks-label">Что важно проверить в первую очередь?</p>
-            <div class="chips" role="group" aria-labelledby="checks-label">
-              <button
-                v-for="item in CHECKS"
-                :key="item"
-                type="button"
-                class="chip"
-                :class="{ on: checks.includes(item) }"
-                :aria-pressed="checks.includes(item)"
-                @click="toggle(checks, item)"
-              >{{ item }}</button>
-            </div>
+        </div>
+        <div class="field">
+          <p class="label" id="checks-label">Что важно проверить в первую очередь?</p>
+          <div class="chips" role="group" aria-labelledby="checks-label">
+            <button
+              v-for="item in CHECKS"
+              :key="item"
+              type="button"
+              class="chip"
+              :class="{ on: checks.includes(item) }"
+              :aria-pressed="checks.includes(item)"
+              @click="toggle(checks, item)"
+            >{{ item }}</button>
           </div>
-          <label class="field">
-            <span class="label">Ссылка на объект или материалы</span>
-            <input v-model="link" type="text" placeholder="Сайт, Яндекс.Карты, объявление или папка на Диске (если есть)" />
-          </label>
-        </template>
-        <template v-else>
-          <div class="field">
-            <p class="label" id="goal-label">Цель по росту прибыли на 12 месяцев</p>
-            <div class="chips" role="radiogroup" aria-labelledby="goal-label">
-              <button
-                v-for="item in GOALS"
-                :key="item"
-                type="button"
-                class="chip"
-                :class="{ on: goal === item }"
-                :aria-checked="goal === item"
-                role="radio"
-                @click="goal = item"
-              >{{ item }}</button>
-            </div>
-          </div>
-          <div class="field">
-            <p class="label" id="limits-label">Главные ограничители роста сейчас</p>
-            <div class="chips" role="group" aria-labelledby="limits-label">
-              <button
-                v-for="item in LIMITS"
-                :key="item"
-                type="button"
-                class="chip"
-                :class="{ on: limits.includes(item) }"
-                :aria-pressed="limits.includes(item)"
-                @click="toggle(limits, item)"
-              >{{ item }}</button>
-            </div>
-          </div>
-          <label class="field">
-            <span class="label">Ссылка на сайт или соцсети</span>
-            <input v-model="growthLink" type="text" placeholder="Сайт, Яндекс.Карты или соцсети проекта для экспресс-разбора" />
-          </label>
-        </template>
+        </div>
+        <label class="field">
+          <span class="label">Ссылка на объект или материалы (необязательно)</span>
+          <input v-model="link" type="text" :placeholder="copy.linkPlaceholder" />
+        </label>
       </section>
 
       <section v-else class="solo" aria-label="Контакты">
         <div class="col">
-          <h1>Контакты</h1>
+          <h1>Контакты и старт</h1>
           <label class="field">
             <span class="label">Как к вам обращаться</span>
             <input v-model="contact.name" type="text" autocomplete="name" placeholder="Имя и Фамилия" />
           </label>
           <div class="field">
-            <p class="label" id="role-label">Ваша роль в сделке / проекте</p>
+            <p class="label" id="role-label">Ваша роль в бизнесе / проекте</p>
             <div class="chips" role="radiogroup" aria-labelledby="role-label">
               <button
                 v-for="item in ROLES"
@@ -535,54 +560,89 @@ async function send() {
               type="email"
               inputmode="email"
               autocomplete="email"
-              placeholder="Для счёта на 25 000 ₽ и результата Заявки"
+              placeholder="Для счёта на 10 000 ₽ и персонального PDF-плана"
             />
           </label>
-          <label class="field">
-            <span class="label">ИНН (необязательно)</span>
+          <div class="field">
+            <p class="label" id="pay-label">Как удобнее оплатить первый шаг (10 000 ₽)</p>
+            <div class="chips" role="radiogroup" aria-labelledby="pay-label">
+              <button
+                v-for="item in PAYMENT_METHODS"
+                :key="item.id"
+                type="button"
+                class="chip"
+                :class="{ on: contact.paymentMethod === item.id }"
+                :aria-checked="contact.paymentMethod === item.id"
+                role="radio"
+                @click="setPaymentMethod(item.id)"
+              >{{ item.label }}</button>
+            </div>
+          </div>
+          <label v-if="contact.paymentMethod === 'invoice'" class="field">
+            <span class="label">ИНН организации или ИП</span>
             <input
               :value="contact.inn"
               type="text"
               inputmode="numeric"
               autocomplete="off"
               maxlength="12"
-              placeholder="10 цифр — юрлицо, 12 — физлицо или ИП"
+              placeholder="10 цифр — юрлицо, 12 — ИП"
               @input="onInn"
             />
           </label>
+          <template v-if="!needsParams">
+            <label class="field">
+              <span class="label">Что важно проверить (необязательно)</span>
+              <input v-model="taskNote" type="text" :placeholder="copy.taskPlaceholder" />
+            </label>
+            <label class="field">
+              <span class="label">Ссылка на сайт или материалы (необязательно)</span>
+              <input v-model="link" type="text" :placeholder="copy.linkPlaceholder" />
+            </label>
+          </template>
+          <ul class="reassure" aria-label="Условия старта">
+            <li v-for="item in REASSURANCE_ITEMS" :key="item">{{ item }}</li>
+          </ul>
           <label class="agree">
             <input v-model="contact.consent" type="checkbox" />
             <span>
               Принимаю
               <RouterLink to="/legal/terms" target="_blank">Условия использования</RouterLink>,
-              <RouterLink to="/legal/offer" target="_blank">Оферта предпродажного чекапа</RouterLink>
+              <RouterLink to="/legal/offer" target="_blank">{{ offerTitle }}</RouterLink>
               и
               <RouterLink to="/legal/policy" target="_blank">Политика обработки данных</RouterLink>
               и даю
               <RouterLink to="/legal/consent" target="_blank">Согласие на обработку данных</RouterLink>.
             </span>
           </label>
-          <p v-if="problem" class="warn" role="alert">{{ problem }}</p>
+          <p v-if="tried && problem" class="warn" role="alert">{{ problem }}</p>
         </div>
       </section>
     </main>
 
     <div v-if="!sent" class="rail">
-      <Transparent />
+      <Transparent :offer-title="offerTitle" />
     </div>
-    <div v-if="!sent" class="sb" role="region" aria-label="Обработка запроса">
+    <div v-if="!sent" class="sb" role="region" aria-label="Первый шаг запуска">
       <div class="sb-in">
-        <p v-if="step === 3 && problem" class="sb-warn" role="alert">{{ problem }}</p>
+        <p v-if="isContactStep && tried && problem" class="sb-warn" role="alert">{{ problem }}</p>
         <p v-else-if="sendError" class="sb-warn" role="alert">{{ sendError }}</p>
         <div class="sb-row">
           <div class="sb-left">
-            <button type="button" class="sb-price" @click="sheetOpen = true">25 000 ₽</button>
+            <button type="button" class="sb-price" @click="sheetOpen = true">10 000 ₽</button>
             <button type="button" class="sb-cap" @click="sheetOpen = true">
               <span class="sb-line">{{ stickyLine }}</span>
-              <span class="sb-change">что в цене</span>
+              <span class="sb-change">как устроена оплата</span>
             </button>
           </div>
-          <button type="button" class="sb-btn" :class="{ off: forwardBlocked || sending }" :disabled="forwardBlocked || sending" :aria-label="step === 3 ? 'Отправить запрос и получить черновик Заявки' : undefined" @click="stickyGo">{{ sending ? 'Отправляем…' : stickyCta }}</button>
+          <button
+            type="button"
+            class="sb-btn"
+            :class="{ off: forwardBlocked || sending }"
+            :disabled="forwardBlocked || sending"
+            :aria-label="isContactStep ? 'Отправить запрос на первый шаг за 10 000 ₽' : undefined"
+            @click="stickyGo"
+          >{{ sending ? 'Отправляем…' : stickyCta }}</button>
         </div>
       </div>
     </div>
@@ -1063,5 +1123,29 @@ input:focus { outline: 2px solid var(--light-ink); outline-offset: 1px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sb { transition: none; }
+}
+.reassure {
+  margin: 18px 0 4px;
+  padding: 12px 14px;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--light-plate);
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.38;
+  color: var(--light-muted);
+}
+.reassure li {
+  position: relative;
+  padding-left: 16px;
+}
+.reassure li::before {
+  content: '•';
+  position: absolute;
+  left: 2px;
+  top: 0;
+  color: var(--light-ink);
+  font-weight: 700;
 }
 </style>
