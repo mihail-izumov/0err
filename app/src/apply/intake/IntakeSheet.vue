@@ -1,355 +1,494 @@
 <script setup lang="ts">
-// @ts-nocheck — замок страницы живёт в js-копии, как у модалки `/join`.
 import { onBeforeUnmount, ref, watch } from 'vue'
-import { lockPage } from '../ultra/composables/pageLock.js'
-import { CARD_ARTIFACT_SECTIONS, type BreakdownRow } from './model'
+import { BENEFIT, BREAKDOWN, PACK_TITLE, PACK_VAT } from './model'
 
 const props = defineProps<{
   open: boolean
-  rows: { label: string; value: string }[]
-  breakdown: readonly BreakdownRow[]
-  benefit: string
+  items: { label: string; value: string }[]
   ticketId: string
-  ticketTimestamp: string
 }>()
-const emit = defineEmits<{ (e: 'close'): void }>()
 
-const dragY = ref(0)
-const dragging = ref(false)
-const showOpt = ref(false)
-let startY = 0
+const emit = defineEmits<{
+  close: []
+}>()
 
-function onStart(event: TouchEvent) {
-  startY = event.touches[0]?.clientY ?? 0
-  dragging.value = true
-  dragY.value = 0
+const compact = ref(false)
+const bodyRef = ref<HTMLElement | null>(null)
+const sheetRef = ref<HTMLElement | null>(null)
+let prevFocus: HTMLElement | null = null
+
+function onBodyScroll() {
+  const el = bodyRef.value
+  if (!el) return
+  compact.value = el.scrollTop > 32
 }
-function onMove(event: TouchEvent) {
-  if (!dragging.value) return
-  dragY.value = Math.max(0, (event.touches[0]?.clientY ?? startY) - startY)
-}
-function onEnd() {
-  dragging.value = false
-  if (dragY.value > 100) emit('close')
-  else dragY.value = 0
-}
+
 function onKey(event: KeyboardEvent) {
-  if (event.key === 'Escape') emit('close')
+  if (event.key === 'Escape' && props.open) {
+    event.preventDefault()
+    emit('close')
+  }
 }
 
-watch(() => props.open, (open) => {
-  lockPage(open)
-  dragY.value = 0
-  if (open) showOpt.value = false
-  if (typeof window === 'undefined') return
-  if (open) window.addEventListener('keydown', onKey)
-  else window.removeEventListener('keydown', onKey)
-}, { immediate: true })
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (isOpen) {
+      prevFocus = document.activeElement as HTMLElement | null
+      document.documentElement.classList.add('sheet-lock')
+      window.addEventListener('keydown', onKey)
+      requestAnimationFrame(() => sheetRef.value?.focus())
+    } else {
+      document.documentElement.classList.remove('sheet-lock')
+      window.removeEventListener('keydown', onKey)
+      compact.value = false
+      prevFocus?.focus()
+    }
+  },
+)
 
 onBeforeUnmount(() => {
-  if (props.open) lockPage(false)
-  if (typeof window !== 'undefined') window.removeEventListener('keydown', onKey)
+  document.documentElement.classList.remove('sheet-lock')
+  window.removeEventListener('keydown', onKey)
 })
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition name="ls">
-      <div v-if="open" class="ls" role="presentation" @click.self="emit('close')">
-        <section
-          class="ls-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Сбор за телемост"
-          :style="dragY || dragging ? { transform: `translateY(${dragY}px)`, transition: dragging ? 'none' : undefined } : undefined"
-        >
-          <header class="ls-head" @touchstart.passive="onStart" @touchmove.passive="onMove" @touchend.passive="onEnd" @touchcancel.passive="onEnd">
-            <div class="ls-grip" aria-hidden="true" />
-            <div class="ls-bar">
-              <div>
-                <h2>Сбор за телемост</h2>
-                <p class="ls-sub">Талон {{ ticketId }} · {{ ticketTimestamp }}</p>
-              </div>
-              <button type="button" class="ls-x" aria-label="Закрыть" @click="emit('close')">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
-              </button>
-            </div>
-          </header>
-
-          <div class="ls-body">
-            <div class="ls-hero">
-              <p class="ls-sum">10 000 ₽</p>
-              <div class="ls-badges">
-                <span class="ls-pill">Без НДС</span>
-                <span class="ls-pill">100% в зачёт чекапа</span>
-              </div>
-            </div>
-
-            <div class="ls-table" role="table" aria-label="Этапы и сборы">
-              <div
-                v-for="(row, idx) in breakdown"
-                :key="row.step"
-                class="ls-trow"
-                :class="{ current: idx === 0 }"
-                role="row"
-              >
-                <div class="ls-ttop">
-                  <span class="ls-tstep">{{ row.step }}</span>
-                  <div class="ls-tpills">
-                    <span class="ls-tterm">{{ row.term }}</span>
-                    <span class="ls-tfee">{{ row.sum }}</span>
-                  </div>
-                </div>
-                <p class="ls-ttext">{{ row.text }}</p>
-                <span v-if="row.tag" class="ls-ttag">{{ row.tag }}</span>
-              </div>
-            </div>
-
-            <div class="ls-art">
-              <div class="ls-art-head">
-                <div>
-                  <span class="ls-art-kicker">Итоговый документ этапа 2</span>
-                  <strong class="ls-art-title">Карта чекапа</strong>
-                </div>
-                <span class="ls-art-code">{{ ticketId }} · PDF</span>
-              </div>
-              <div class="ls-art-list">
-                <div v-for="sec in CARD_ARTIFACT_SECTIONS" :key="sec.code" class="ls-art-item">
-                  <span class="ls-art-num">{{ sec.code }}</span>
-                  <div>
-                    <div class="ls-art-ititle">{{ sec.title }}</div>
-                    <div class="ls-art-isub">{{ sec.text }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              class="ls-opt-btn"
-              :aria-expanded="showOpt"
-              @click="showOpt = !showOpt"
-            >
-              <span>Опция на основном чекапе: +70 000 ₽</span>
-              <span class="ls-opt-chev" :class="{ open: showOpt }">▾</span>
-            </button>
-            <p v-if="showOpt" class="ls-opt-body">{{ benefit }}</p>
-
-            <p class="ls-label">Выбрано</p>
-            <div v-if="rows.length" class="ls-chips">
-              <span v-for="row in rows" :key="row.label" class="ls-chip">
-                <span>{{ row.label }}:</span>
-                <b>{{ row.value }}</b>
-              </span>
-            </div>
-            <p v-else class="ls-empty">Пока ничего не выбрано.</p>
-          </div>
-        </section>
+  <div class="scrim" :class="{ open }" aria-hidden="true" @click="emit('close')" />
+  <aside
+    ref="sheetRef"
+    class="sheet"
+    :class="{ open, compact }"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sheetTitle"
+    tabindex="-1"
+  >
+    <div class="sheet-bar">
+      <div class="sheet-grab" aria-hidden="true" />
+      <div class="sheet-top">
+        <div class="sheet-meta-row">
+          <p class="sheet-kicker" id="sheetTitle">Сбор за обработку запроса</p>
+          <span class="sheet-ticket">{{ ticketId }}</span>
+        </div>
+        <button class="sheet-x" type="button" aria-label="Закрыть" @click="emit('close')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+          </svg>
+        </button>
       </div>
-    </Transition>
-  </Teleport>
+      <div class="sheet-head">
+        <div class="sheet-price-row">
+          <div class="sheet-price">{{ PACK_TITLE }}</div>
+          <div class="sheet-badges">
+            <span class="sheet-badge">{{ PACK_VAT }}</span>
+            <span class="sheet-badge is-accent">100% в зачёт чекапа</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div ref="bodyRef" class="sheet-body" @scroll.passive="onBodyScroll">
+      <div v-if="items.length" class="sheet-picked is-top">
+        <p class="sheet-sec-label">Выбрано по запросу</p>
+        <div class="sheet-chips">
+          <span v-for="item in items" :key="item.label" class="sheet-chip">
+            <span class="sheet-chip-k">{{ item.label }}</span>
+            <span class="sheet-chip-v">{{ item.value }}</span>
+          </span>
+        </div>
+      </div>
+
+      <p class="sheet-sec-label">Маршрут и порядок расчётов</p>
+      <div class="sheet-steps">
+        <div v-for="(row, idx) in BREAKDOWN" :key="row.step" class="sheet-step" :class="{ 'is-now': idx === 0 }">
+          <div class="sheet-step-top">
+            <span class="sheet-step-name">{{ row.step }}</span>
+            <span class="sheet-step-sum">{{ row.sum }}</span>
+          </div>
+          <p class="sheet-step-text">{{ row.text }}</p>
+          <div class="sheet-step-foot">
+            <span class="sheet-step-term">{{ row.term }}</span>
+            <span v-if="row.tag" class="sheet-step-tag" :class="{ 'is-now': idx === 0 }">{{ row.tag }}</span>
+          </div>
+        </div>
+      </div>
+
+      <details class="sheet-opt">
+        <summary>
+          <span>Модерация сессии (дополнительно)</span>
+          <span class="sheet-opt-price">+70 000 ₽</span>
+        </summary>
+        <p>{{ BENEFIT }}</p>
+      </details>
+
+      <button class="sheet-ok" type="button" @click="emit('close')">Понятно</button>
+    </div>
+  </aside>
 </template>
 
 <style scoped>
-.ls {
+.scrim {
   position: fixed;
   inset: 0;
-  z-index: 75;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: color-mix(in srgb, var(--light-ink) 45%, transparent);
+  background: rgba(17, 17, 15, 0.42);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+  z-index: 40;
+}
+
+.scrim.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 88dvh;
+  background: var(--light-paper);
   color: var(--light-ink);
-  font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -20px 60px rgba(17, 17, 15, 0.22);
+  transform: translateY(104%);
+  transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.2, 1);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  outline: none;
 }
-.ls-sheet {
-  width: 100%;
-  max-width: 500px;
-  max-height: 92dvh;
-  overflow: auto;
-  background: var(--light-field);
-  border-top: 1px solid var(--light-line);
-  border-top-left-radius: 18px;
-  border-top-right-radius: 18px;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  transition: transform 0.25s ease;
+
+.sheet.open {
+  transform: translateY(0);
 }
-.ls-head { position: sticky; top: 0; z-index: 2; background: var(--light-field); padding: 10px 20px 12px; }
-.ls-grip { width: 44px; height: 5px; border-radius: 3px; background: var(--light-quiet); margin: 2px auto 12px; }
-.ls-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.ls-bar h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
-.ls-sub { margin: 3px 0 0; font-size: 12.5px; font-weight: 600; color: var(--light-muted); font-variant-numeric: tabular-nums; }
-.ls-x {
+
+.sheet-bar {
+  padding: 10px 22px 16px;
+  border-bottom: 1px solid var(--light-line);
   flex: none;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--light-ink);
-  cursor: pointer;
 }
-.ls-x svg {
-  width: 32px;
-  height: 32px;
-  display: block;
-  margin: 0 auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
+
+.sheet-grab {
+  width: 36px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(17, 17, 15, 0.16);
+  margin: 0 auto 12px;
 }
-.ls-body { padding: 2px 20px 28px; display: grid; gap: 12px; }
-.ls-hero {
+
+.sheet-top {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+}
+
+.sheet-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
-.ls-sum { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.ls-badges { display: flex; flex-wrap: wrap; gap: 6px; }
-.ls-pill {
+
+.sheet-kicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--light-muted);
+}
+
+.sheet-ticket {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--light-plate);
+  border: 1px solid var(--light-line);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--light-ink);
+}
+
+.sheet-x {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--light-line);
+  background: var(--light-plate);
+  color: var(--light-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+  padding: 0;
+}
+
+.sheet-x svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sheet-head {
+  overflow: hidden;
+  max-height: 76px;
+  margin-top: 8px;
+  transition: max-height 0.24s ease, opacity 0.2s ease, margin-top 0.24s ease;
+}
+
+.sheet-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sheet.compact .sheet-head {
+  max-height: 0;
+  opacity: 0;
+  margin-top: 0;
+}
+
+.sheet-price {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sheet-badge {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--light-plate);
-  font-size: 12px;
-  font-weight: 700;
-}
-.ls-table { display: grid; gap: 8px; }
-.ls-trow {
-  background: var(--light-paper);
-  border: 1px solid var(--light-line);
-  border-radius: 14px;
-  padding: 11px 13px;
-  display: grid;
-  gap: 5px;
-}
-.ls-trow.current {
-  border-color: var(--light-ink);
-}
-.ls-ttop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.ls-tstep { font-size: 14px; font-weight: 700; }
-.ls-tpills { display: flex; align-items: center; gap: 6px; flex: none; }
-.ls-tterm {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--light-plate);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--light-muted);
+  background: var(--light-plate);
+  border: 1px solid var(--light-line);
 }
-.ls-tfee {
-  padding: 3px 9px;
+
+.sheet-badge.is-accent {
+  color: var(--light-ink);
+  font-weight: 600;
+  background: rgba(17, 17, 15, 0.05);
+}
+
+.sheet-body {
+  padding: 16px 22px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet-sec-label {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--light-quiet);
+}
+
+.sheet-picked.is-top {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--light-line);
+}
+
+.sheet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sheet-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 11px;
   border-radius: 999px;
   background: var(--light-plate);
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.ls-trow.current .ls-tfee {
-  background: var(--light-ink);
-  color: var(--light-on-ink);
-}
-.ls-ttext { margin: 0; font-size: 13.5px; line-height: 1.38; color: var(--light-ink); }
-.ls-ttag { font-size: 11.5px; font-weight: 600; color: var(--light-muted); }
-
-.ls-art {
-  background: var(--light-paper);
   border: 1px solid var(--light-line);
-  border-radius: 14px;
-  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.3;
+  max-width: 100%;
+}
+
+.sheet-chip-k {
+  color: var(--light-muted);
+  white-space: nowrap;
+}
+
+.sheet-chip-v {
+  color: var(--light-ink);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet-steps {
   display: grid;
   gap: 10px;
 }
-.ls-art-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--light-line);
-}
-.ls-art-kicker {
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--light-quiet);
-}
-.ls-art-title { display: block; font-size: 15px; font-weight: 700; }
-.ls-art-code {
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: var(--light-plate);
-  font-size: 11.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  flex: none;
-}
-.ls-art-list { display: grid; gap: 8px; }
-.ls-art-item { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; }
-.ls-art-num { font-size: 11.5px; font-weight: 700; color: var(--light-quiet); font-variant-numeric: tabular-nums; padding-top: 2px; }
-.ls-art-ititle { font-size: 13px; font-weight: 700; line-height: 1.3; }
-.ls-art-isub { font-size: 12px; color: var(--light-muted); line-height: 1.35; }
 
-.ls-opt-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 13px;
-  border-radius: 12px;
+.sheet-step {
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: var(--light-plate);
   border: 1px solid var(--light-line);
-  background: var(--light-paper);
-  color: var(--light-ink);
-  font: inherit;
-  font-size: 13px;
+}
+
+.sheet-step.is-now {
+  background: #ffffff;
+  border-color: rgba(17, 17, 15, 0.24);
+  box-shadow: 0 2px 10px rgba(17, 17, 15, 0.04);
+}
+
+.sheet-step-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheet-step-name {
+  font-size: 14px;
   font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.ls-opt-chev { transition: transform 0.16s ease; }
-.ls-opt-chev.open { transform: rotate(180deg); }
-.ls-opt-body {
-  margin: -6px 0 0;
-  padding: 10px 13px;
-  border-radius: 12px;
-  background: var(--light-plate);
-  font-size: 13px;
-  line-height: 1.4;
+  color: var(--light-ink);
 }
 
-.ls-label { margin: 4px 0 0; font-size: 11px; font-weight: 700; color: var(--light-quiet); text-transform: uppercase; letter-spacing: 0.08em; }
-.ls-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ls-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--light-paper);
-  border: 1px solid var(--light-line);
-  font-size: 12.5px;
+.sheet-step-sum {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sheet-step-text {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--light-muted);
 }
-.ls-chip b { color: var(--light-ink); font-weight: 700; }
-.ls-empty { margin: 0; font-size: 14px; color: var(--light-muted); }
-.ls-x:focus-visible { outline: 2px solid var(--light-ink); outline-offset: 2px; }
-.ls-enter-active, .ls-leave-active { transition: opacity 0.2s ease; }
-.ls-enter-active .ls-sheet, .ls-leave-active .ls-sheet { transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
-.ls-enter-from, .ls-leave-to { opacity: 0; }
-.ls-enter-from .ls-sheet, .ls-leave-to .ls-sheet { transform: translateY(100%); }
-@media (prefers-reduced-motion: reduce) {
-  .ls-enter-active, .ls-leave-active, .ls-enter-active .ls-sheet, .ls-leave-active .ls-sheet, .ls-sheet { transition: none; }
+
+.sheet-step-foot {
+  margin-top: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sheet-step-term {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--light-quiet);
+}
+
+.sheet-step-tag {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(17, 17, 15, 0.06);
+  color: var(--light-muted);
+}
+
+.sheet-step-tag.is-now {
+  background: var(--light-ink);
+  color: var(--light-paper);
+}
+
+.sheet-opt {
+  margin-top: 12px;
+  border-radius: 14px;
+  background: var(--light-plate);
+  border: 1px solid var(--light-line);
+  padding: 12px 14px;
+}
+
+.sheet-opt summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--light-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sheet-opt summary::-webkit-details-marker {
+  display: none;
+}
+
+.sheet-opt-price {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--light-line);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sheet-opt p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--light-muted);
+}
+
+.sheet-ok {
+  margin-top: 16px;
+  width: 100%;
+  min-height: 50px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--light-ink);
+  color: var(--light-paper);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (min-width: 720px) {
+  .sheet {
+    left: 50%;
+    right: auto;
+    bottom: 24px;
+    width: min(560px, calc(100vw - 48px));
+    max-height: 84dvh;
+    border-radius: 24px;
+    transform: translate(-50%, 24px);
+    opacity: 0;
+    visibility: hidden;
+    transition: transform 0.25s ease, opacity 0.2s ease, visibility 0.2s ease;
+  }
+
+  .sheet.open {
+    transform: translate(-50%, 0);
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .sheet-grab {
+    display: none;
+  }
 }
 </style>
