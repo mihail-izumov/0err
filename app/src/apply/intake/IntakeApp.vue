@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { buildApplyHash, type IntentId } from '../../shared/apply-request'
-import { findTrackMarket, TRACK_MARKETS, type TrackMarketId } from '../../shared/market-choice'
+import { TRACK_MARKETS, type TrackMarketId } from '../../shared/market-choice'
 import { formatSum } from '../../shared/rubles'
 import IntakeSheet from './IntakeSheet.vue'
 import {
@@ -91,7 +91,7 @@ const steps = computed(() => {
 
 const contactStepIndex = computed(() => (showParamsStep.value ? 2 : 1))
 
-const formatLabel = computed(() => findTrackMarket(niche.value)?.name ?? '')
+const formatLabel = computed(() => TRACK_MARKETS.find((item) => item.id === niche.value)?.name ?? '')
 const currentScenario = computed(() => scenarioContent(intent.value))
 
 const currentRole = computed(() => {
