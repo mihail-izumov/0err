@@ -35,6 +35,7 @@ watch(
   (isOpen) => {
     if (isOpen) {
       prevFocus = document.activeElement as HTMLElement | null
+      prevFocus?.blur()
       document.documentElement.classList.add('sheet-lock')
       window.addEventListener('keydown', onKey)
       requestAnimationFrame(() => sheetRef.value?.focus())
@@ -42,7 +43,7 @@ watch(
       document.documentElement.classList.remove('sheet-lock')
       window.removeEventListener('keydown', onKey)
       compact.value = false
-      prevFocus?.focus()
+      prevFocus?.focus({ preventScroll: true })
     }
   },
 )
@@ -116,8 +117,16 @@ onBeforeUnmount(() => {
 
       <details class="sheet-opt">
         <summary>
-          <span>Модерация сессии (дополнительно)</span>
-          <span class="sheet-opt-price">+70 000 ₽</span>
+          <span class="sheet-opt-main">
+            <span class="sheet-opt-title">Буткемп с ведущим экспертом</span>
+            <span class="sheet-opt-hint">Дополнительная опция · по желанию</span>
+          </span>
+          <span class="sheet-opt-right">
+            <span class="sheet-opt-price">+70 000 ₽</span>
+            <svg class="sheet-opt-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </span>
         </summary>
         <p>{{ BENEFIT }}</p>
       </details>
@@ -422,23 +431,46 @@ onBeforeUnmount(() => {
 .sheet-opt summary {
   list-style: none;
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
   color: var(--light-ink);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 .sheet-opt summary::-webkit-details-marker {
   display: none;
 }
 
+.sheet-opt-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sheet-opt-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--light-ink);
+}
+
+.sheet-opt-hint {
+  font-size: 11px;
+  color: var(--light-quiet);
+}
+
+.sheet-opt-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
 .sheet-opt-price {
   font-size: 12px;
   font-weight: 600;
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: #ffffff;
   border: 1px solid var(--light-line);
@@ -446,8 +478,21 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
+.sheet-opt-chev {
+  width: 15px;
+  height: 15px;
+  color: var(--light-muted);
+  transition: transform 0.2s ease;
+}
+
+.sheet-opt[open] .sheet-opt-chev {
+  transform: rotate(180deg);
+}
+
 .sheet-opt p {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--light-line);
   font-size: 13px;
   line-height: 1.45;
   color: var(--light-muted);
