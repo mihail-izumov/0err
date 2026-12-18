@@ -102,6 +102,15 @@ const STEPS = computed(() => {
 })
 
 const copy = computed(() => scenarioContent(intent.value))
+const moduleRows = computed(() => {
+  const count = Math.max(copy.value.take.length, copy.value.deliver.length)
+  return Array.from({ length: count }, (_, idx) => ({
+    index: idx + 1,
+    take: copy.value.take[idx] ?? null,
+    deliver: copy.value.deliver[idx] ?? null,
+  }))
+})
+
 const offerTitle = computed(() =>
   intent.value === 'sell' ? 'Оферта предпродажного чекапа' : 'Оферта на проведение чекапа',
 )
@@ -123,7 +132,7 @@ const facts = computed(() =>
   summaryItems({
     intent: intent.value,
     rubles: rubles.value,
-    format: formatName.value,
+    format: formatName.value || 'Все рынки',
     premises: premises.value,
     checks: checks.value,
     link: link.value,
@@ -469,37 +478,49 @@ async function send() {
             <button type="button" class="text-btn" @click="openPrice">изменить</button>
           </p>
 
-          <div class="scope-grid">
-            <div class="scope-col">
-              <div class="scope-head">
+          <div class="modules-wrap">
+            <div class="modules-legends">
+              <div class="legend-col">
                 <h2>Что забираем</h2>
                 <p>{{ copy.takeLead }}</p>
               </div>
-              <div class="scope-cards">
-                <article v-for="card in copy.take" :key="card.id" class="scope-card">
-                  <div>
-                    <span class="scope-badge">{{ card.badge }}</span>
-                    <h3>{{ card.title }}</h3>
-                    <p>{{ card.summary }}</p>
-                  </div>
-                  <button type="button" class="scope-btn" @click="activeCard = card">Открыть</button>
-                </article>
-              </div>
-            </div>
-
-            <div class="scope-col">
-              <div class="scope-head">
+              <div class="legend-col">
                 <h2>Что доставляем</h2>
                 <p>{{ copy.deliverLead }}</p>
               </div>
-              <div class="scope-cards">
-                <article v-for="card in copy.deliver" :key="card.id" class="scope-card">
+            </div>
+
+            <div class="module-rows">
+              <div v-for="row in moduleRows" :key="row.index" class="module-row">
+                <article v-if="row.take" class="scope-card is-take">
                   <div>
-                    <span class="scope-badge">{{ card.badge }}</span>
-                    <h3>{{ card.title }}</h3>
-                    <p>{{ card.summary }}</p>
+                    <div class="scope-meta">
+                      <span class="scope-badge">{{ row.take.badge }}</span>
+                      <span class="scope-dir">Забираем</span>
+                    </div>
+                    <h3>{{ row.take.title }}</h3>
+                    <p>{{ row.take.summary }}</p>
                   </div>
-                  <button type="button" class="scope-btn" @click="activeCard = card">Открыть</button>
+                  <button type="button" class="scope-btn" @click="activeCard = row.take">Открыть</button>
+                </article>
+
+                <div class="module-bridge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </div>
+
+                <article v-if="row.deliver" class="scope-card is-deliver">
+                  <div>
+                    <div class="scope-meta">
+                      <span class="scope-badge is-accent">{{ row.deliver.badge }}</span>
+                      <span class="scope-dir">Доставляем</span>
+                    </div>
+                    <h3>{{ row.deliver.title }}</h3>
+                    <p>{{ row.deliver.summary }}</p>
+                  </div>
+                  <button type="button" class="scope-btn" @click="activeCard = row.deliver">Открыть</button>
                 </article>
               </div>
             </div>
@@ -508,31 +529,41 @@ async function send() {
           <div class="artifact-card" aria-label="Карта чекапа">
             <div class="ac-head">
               <strong class="ac-title">Карта чекапа</strong>
+              <span class="ac-sub">Маршрут от заявки до результата</span>
             </div>
-            <div class="ac-route">
-              <span class="ac-pill"><b>10 000 ₽</b> Обработка запроса + Спецификация данных</span>
-              <svg
-                xmlns="http://w3.org"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="lucide lucide-arrow-right preview-icon"
-                aria-hidden="true"
+
+            <div class="ac-timeline">
+              <div
+                v-for="(sec, idx) in CARD_ARTIFACT_SECTIONS"
+                :key="sec.code"
+                class="ac-stage"
+                :class="`is-${sec.status}`"
               >
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-              <span class="ac-pill"><b>15 000 ₽</b> Проверка полноты данных (3 раб. дня)</span>
-            </div>
-            <div class="ac-grid">
-              <div v-for="sec in CARD_ARTIFACT_SECTIONS" :key="sec.code" class="ac-row">
-                <span class="ac-num">{{ sec.code }}</span>
-                <div>
+                <div class="ac-rail" aria-hidden="true">
+                  <span class="ac-node">{{ sec.code }}</span>
+                  <svg
+                    v-if="idx < CARD_ARTIFACT_SECTIONS.length - 1"
+                    class="ac-down"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 5v14" />
+                    <path d="m19 12-7 7-7-7" />
+                  </svg>
+                </div>
+
+                <div class="ac-stage-body">
+                  <div class="ac-pill-row">
+                    <span class="ac-pill" :class="`is-${sec.status}`">
+                      <b>{{ sec.sum }}</b>
+                      <span>{{ sec.pill }}</span>
+                    </span>
+                    <span class="ac-term">{{ sec.term }}</span>
+                  </div>
                   <div class="ac-rtitle">{{ sec.title }}</div>
                   <div class="ac-rsub">{{ sec.text }}</div>
                 </div>
@@ -643,7 +674,7 @@ async function send() {
               type="email"
               inputmode="email"
               autocomplete="email"
-              placeholder="Для ссылки на телемост и Спецификации данных"
+              placeholder="Для ссылки на телемост и Спецификации"
             />
           </label>
           <div class="field">
@@ -677,12 +708,11 @@ async function send() {
             <input v-model="contact.consent" type="checkbox" />
             <span>
               Принимаю
-              <RouterLink to="/legal/terms" target="_blank">Условия использования</RouterLink>,
-              <RouterLink to="/legal/offer" target="_blank">{{ offerTitle }}</RouterLink>
-              и
-              <RouterLink to="/legal/policy" target="_blank">Политика обработки данных</RouterLink>
+              «<RouterLink to="/legal/terms" target="_blank">Условия использования</RouterLink>»,
+              «<RouterLink to="/legal/offer" target="_blank">{{ offerTitle }}</RouterLink>»,
+              «<RouterLink to="/legal/policy" target="_blank">Политику обработки данных</RouterLink>»
               и даю
-              <RouterLink to="/legal/consent" target="_blank">Согласие на обработку данных</RouterLink>.
+              «<RouterLink to="/legal/consent" target="_blank">Согласие на обработку данных</RouterLink>».
             </span>
           </label>
           <p v-if="tried && problem" class="warn" role="alert">{{ problem }}</p>
@@ -762,7 +792,7 @@ async function send() {
             <li v-for="point in activeCard.details" :key="point">{{ point }}</li>
           </ul>
           <div v-if="activeCard.output" class="scope-box-out">
-            <span>Результат контура</span>
+            <span>Результат модуля</span>
             <strong>{{ activeCard.output }}</strong>
           </div>
           <button type="button" class="sb-btn" @click="activeCard = null">Понятно</button>
@@ -782,7 +812,7 @@ async function send() {
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
   padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
 }
-.bar, .stage, .rail { width: min(640px, calc(100% - 40px)); margin: 0 auto; }
+.bar, .stage, .rail { width: min(680px, calc(100% - 40px)); margin: 0 auto; }
 .bar { position: relative; min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .back, .text-btn, .mini {
   border: 0;
@@ -898,8 +928,7 @@ async function send() {
 .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: stretch; padding: 4px 0 12px; }
 .stage > section { width: 100%; }
 .solo, .sheet, .done { width: 100%; }
-.grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 32px; align-items: start; }
-.col, .sheet, .card, .done { display: grid; gap: 12px; align-content: start; }
+.col, .sheet, .card, .done { display: grid; gap: 14px; align-content: start; }
 h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; }
 .lead {
   text-align: center;
@@ -961,46 +990,84 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   cursor: pointer;
 }
 .deal-pop button:hover, .deal-pop button[aria-selected='true'] { background: var(--light-plate); }
-.price-line { margin: 0 0 14px; text-align: center; font-size: 16px; font-weight: 600; }
+.price-line { margin: 0 0 10px; text-align: center; font-size: 16px; font-weight: 600; }
 
-.scope-grid {
+.modules-wrap {
   display: grid;
   gap: 12px;
-  margin-bottom: 4px;
 }
-@media (min-width: 620px) {
-  .scope-grid {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
+.modules-legends {
+  display: grid;
+  gap: 10px;
+}
+@media (min-width: 640px) {
+  .modules-legends {
+    grid-template-columns: 1fr 24px 1fr;
+    gap: 10px;
+  }
+  .modules-legends .legend-col:last-child {
+    grid-column: 3;
   }
 }
-.scope-col {
-  padding: 16px;
-  border-radius: 18px;
+.legend-col {
+  padding: 14px 16px;
+  border-radius: 16px;
   background: var(--light-paper);
   border: 1px solid var(--light-line);
-  display: grid;
-  gap: 12px;
 }
-.scope-head h2 {
+.legend-col h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
-.scope-head p {
+.legend-col p {
   margin: 4px 0 0;
   font-size: 13px;
   line-height: 1.4;
   color: var(--light-muted);
 }
-.scope-cards {
+
+.module-rows {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
+.module-row {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+}
+@media (min-width: 640px) {
+  .module-row {
+    grid-template-columns: 1fr 24px 1fr;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+}
+.module-bridge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--light-quiet);
+}
+.module-bridge svg {
+  width: 16px;
+  height: 16px;
+  transform: rotate(90deg);
+}
+@media (min-width: 640px) {
+  .module-bridge svg {
+    transform: none;
+  }
+}
+
 .scope-card {
-  padding: 13px 14px;
+  padding: 14px 15px;
   border-radius: 14px;
   background: var(--light-plate);
   border: 1px solid var(--light-line);
@@ -1009,6 +1076,17 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+}
+.scope-card.is-deliver {
+  background: #ffffff;
+  border-color: rgba(17, 17, 15, 0.16);
+}
+.scope-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
 }
 .scope-badge {
   display: inline-block;
@@ -1019,7 +1097,16 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   font-size: 11px;
   font-weight: 700;
   color: var(--light-muted);
-  margin-bottom: 6px;
+}
+.scope-badge.is-accent {
+  background: var(--light-ink);
+  border-color: var(--light-ink);
+  color: var(--light-on-ink);
+}
+.scope-dir {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--light-quiet);
 }
 .scope-card h3 {
   margin: 0;
@@ -1046,52 +1133,127 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
 }
 
 .artifact-card {
-  padding: 16px 18px;
-  border-radius: 18px;
+  padding: 18px;
+  border-radius: 20px;
   background: var(--light-paper);
   border: 1px solid var(--light-line);
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 .ac-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
-.ac-title { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
-.ac-route {
+.ac-title { display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+.ac-sub { font-size: 12.5px; font-weight: 500; color: var(--light-muted); }
+
+.ac-timeline {
+  display: grid;
+  gap: 0;
+}
+.ac-stage {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+.ac-rail {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
+}
+.ac-node {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+  background: var(--light-plate);
+  border: 1.5px solid var(--light-line);
+  color: var(--light-muted);
+}
+.ac-stage.is-active .ac-node {
+  background: var(--light-ink);
+  border-color: var(--light-ink);
+  color: var(--light-on-ink);
+}
+.ac-stage.is-upcoming .ac-node {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--light-tick);
+  color: var(--light-quiet);
+}
+.ac-down {
+  width: 15px;
+  height: 15px;
+  margin: 6px 0;
+  color: var(--light-quiet);
+  flex: none;
+}
+.ac-stage-body {
+  padding-bottom: 14px;
+  display: grid;
+  gap: 4px;
+}
+.ac-stage:last-child .ac-stage-body {
+  padding-bottom: 0;
+}
+.ac-pill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .ac-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 11px;
   border-radius: 999px;
   background: var(--light-plate);
+  border: 1px solid var(--light-line);
   font-size: 12.5px;
   color: var(--light-ink);
 }
-.preview-icon {
-  width: 15px;
-  height: 15px;
+.ac-pill.is-active {
+  background: var(--light-ink);
+  border-color: var(--light-ink);
+  color: var(--light-on-ink);
+}
+.ac-pill.is-upcoming {
+  background: transparent;
+  border: 1.5px dashed var(--light-tick);
+  color: var(--light-muted);
+}
+.ac-term {
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--light-quiet);
-  flex: none;
 }
-.ac-grid {
-  display: grid;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--light-line);
+.ac-rtitle {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--light-ink);
 }
-.ac-row { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; }
-.ac-num { font-size: 12px; font-weight: 700; color: var(--light-quiet); font-variant-numeric: tabular-nums; padding-top: 2px; }
-.ac-rtitle { font-size: 13.5px; font-weight: 700; line-height: 1.3; }
-.ac-rsub { font-size: 12.5px; color: var(--light-muted); line-height: 1.35; }
+.ac-stage.is-upcoming .ac-rtitle {
+  color: var(--light-muted);
+}
+.ac-rsub {
+  font-size: 12.5px;
+  color: var(--light-muted);
+  line-height: 1.4;
+}
 
 .veil {
   position: fixed;
@@ -1266,7 +1428,7 @@ h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 700; letter-spa
   box-shadow: 0 -8px 24px var(--light-shadow);
   padding: 0 0 env(safe-area-inset-bottom, 0px);
 }
-.sb-in { width: min(640px, calc(100% - 40px)); margin: 0 auto; padding: 12px 0; display: grid; gap: 10px; }
+.sb-in { width: min(680px, calc(100% - 40px)); margin: 0 auto; padding: 12px 0; display: grid; gap: 10px; }
 .sb-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .sb-left { flex: 1; max-width: none; display: grid; justify-items: start; gap: 4px; min-width: 0; }
 .sb-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
