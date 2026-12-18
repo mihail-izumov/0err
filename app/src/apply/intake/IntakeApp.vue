@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { buildApplyHash, type IntentId } from '../../shared/apply-request'
+import type { IntentId } from '../../shared/apply-request'
 import type { TrackMarketId } from '../../shared/market-choice'
 import { formatSum } from '../../shared/rubles'
 import IntakeSheet from './IntakeSheet.vue'
@@ -162,6 +162,15 @@ const confirmRows = computed(() => [
   { label: 'Канал связи', value: form.channel },
 ])
 
+function formatApplyHash(data: { intent: IntentId | ''; rubles: number | null; niche: TrackMarketId | '' }): string {
+  const params = new URLSearchParams()
+  if (data.intent) params.set('intent', data.intent)
+  if (data.rubles) params.set('rubles', String(data.rubles))
+  if (data.niche) params.set('niche', data.niche)
+  const str = params.toString()
+  return str ? `#${str}` : ''
+}
+
 function applyHash() {
   const parsed = readRequest(window.location.hash, props.mode, props.amount, INITIAL_QUERY)
   intent.value = parsed.intent
@@ -171,8 +180,8 @@ function applyHash() {
 
 function syncHash() {
   if (typeof window === 'undefined') return
-  const next = buildApplyHash({ intent: intent.value, rubles: rubles.value, niche: niche.value })
-  if (window.location.hash !== next) history.replaceState(null, '', next)
+  const next = formatApplyHash({ intent: intent.value, rubles: rubles.value, niche: niche.value })
+  if (window.location.hash !== next) history.replaceState(null, '', next || window.location.pathname + window.location.search)
 }
 
 function toggleList(list: string[], value: string) {
