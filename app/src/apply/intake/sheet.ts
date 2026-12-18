@@ -18,6 +18,8 @@ export interface ApplicationBody {
   email: string
   inn: string
   partnerRef: string
+  paymentMethod?: string
+  taskNote?: string
 }
 
 export async function postApplication(body: ApplicationBody): Promise<void> {
