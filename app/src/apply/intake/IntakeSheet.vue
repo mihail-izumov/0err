@@ -55,22 +55,22 @@ onBeforeUnmount(() => {
           class="ls-sheet"
           role="dialog"
           aria-modal="true"
-          aria-label="Обработка запроса"
+          aria-label="Как устроена оплата"
           :style="dragY || dragging ? { transform: `translateY(${dragY}px)`, transition: dragging ? 'none' : undefined } : undefined"
         >
           <header class="ls-head" @touchstart.passive="onStart" @touchmove.passive="onMove" @touchend.passive="onEnd" @touchcancel.passive="onEnd">
             <div class="ls-grip" aria-hidden="true" />
             <div class="ls-bar">
-              <h2>Обработка запроса</h2>
+              <h2>Как устроена оплата</h2>
               <button type="button" class="ls-x" aria-label="Закрыть" @click="emit('close')">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
               </button>
             </div>
           </header>
           <div class="ls-body">
-            <p class="ls-sum">25 000 ₽</p>
-            <p class="ls-note">Без НДС</p>
-            <p class="ls-label">Что в цене</p>
+            <p class="ls-sum">Старт: 10 000 ₽</p>
+            <p class="ls-note">Первый шаг • Без НДС • 100% засчитывается в чекап</p>
+            <p class="ls-label">Поэтапный маршрут</p>
             <div class="ls-card">
               <p v-for="row in breakdown" :key="row.sum"><b>{{ row.sum }}</b> — {{ row.text }}</p>
             </div>
@@ -140,11 +140,11 @@ onBeforeUnmount(() => {
 }
 .ls-body { padding: 4px 20px 28px; }
 .ls-label { margin: 18px 0 10px; font-size: 11px; font-weight: 700; color: var(--light-quiet); text-transform: uppercase; letter-spacing: 0.08em; }
-.ls-sum { margin: 0; font-size: 36px; font-weight: 700; line-height: 1; }
+.ls-sum { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.1; }
 .ls-note { margin: 6px 0 0; font-size: 13px; color: var(--light-muted); }
 .ls-card p, .ls-gain { margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
 .ls-gain {
-  margin-top: 4px;
+  margin-top: 8px;
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--light-plate);
