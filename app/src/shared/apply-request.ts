@@ -6,12 +6,14 @@ export const INTENTS = [
   { id: 'sell', name: 'Продать' },
   { id: 'buy', name: 'Купить' },
   { id: 'boost', name: 'Усилить' },
+  { id: 'retro', name: 'Ретро-чекап 2026/2027' },
 ] as const
 
 const SCENARIO: Record<(typeof INTENTS)[number]['id'], string> = {
-  sell: 'Оценка выхода (продажа)',
-  buy: 'Оценка входа (покупка)',
-  boost: 'Оценка потенциала',
+  sell: 'Подготовка к продаже бизнеса',
+  buy: 'Проверка бизнеса перед покупкой',
+  boost: 'Усиление бизнеса и поиск точек роста',
+  retro: 'Ретро-чекап 2026/2027',
 }
 
 export const APPLY_MARKETS = [
@@ -32,16 +34,35 @@ export interface ApplyRequest {
   niche: TrackMarketId | ''
 }
 
+function normalizeIntent(raw: string | null): IntentId | '' {
+  if (!raw) return ''
+  const clean = raw.trim().toLowerCase()
+  if (INTENT_IDS.has(clean)) return clean as IntentId
+  if (clean === 'retro-checkup' || clean === 'retro2026' || clean === 'retro2027') return 'retro'
+  return ''
+}
+
 export function hashMentionsMarket(hash: string): boolean {
   return hash.replace(/^#/, '').split('/').some((part) => MARKET_IDS.has(part.trim().toLowerCase()))
 }
 
-export function parseApplyHash(hash: string): ApplyRequest {
+export function parseApplyHash(hash: string, search = ''): ApplyRequest {
   const request: ApplyRequest = { intent: '', market: 'any', rubles: null, niche: '' }
+
+  if (search) {
+    const params = new URLSearchParams(search.replace(/^\?/, ''))
+    const fromQuery =
+      normalizeIntent(params.get('scenario')) ||
+      normalizeIntent(params.get('intent')) ||
+      normalizeIntent(params.get('mode'))
+    if (fromQuery) request.intent = fromQuery
+  }
+
   const raw = hash.replace(/^#/, '').trim().toLowerCase()
   if (!raw) return request
   for (const part of raw.split('/')) {
-    if (INTENT_IDS.has(part)) request.intent = part as IntentId
+    const asIntent = normalizeIntent(part)
+    if (asIntent) request.intent = asIntent
     else if (MARKET_IDS.has(part)) {
       request.market = part as ApplyMarketId
       if (isTrackMarket(part)) request.niche = part
