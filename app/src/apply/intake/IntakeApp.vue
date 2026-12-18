@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { buildApplyHash, type IntentId } from '../../shared/apply-request'
-import { TRACK_MARKETS, type TrackMarketId } from '../../shared/market-choice'
+import type { TrackMarketId } from '../../shared/market-choice'
 import { formatSum } from '../../shared/rubles'
 import IntakeSheet from './IntakeSheet.vue'
 import {
@@ -35,6 +35,16 @@ import {
   type ScopeCard,
 } from './model'
 import { sendApplication } from './sheet'
+
+const MARKET_OPTIONS = [
+  { id: 'retail', name: 'Розница и маркетплейсы' },
+  { id: 'horeca', name: 'Общепит и гостеприимство' },
+  { id: 'services', name: 'Услуги и медицина' },
+  { id: 'b2b', name: 'B2B-услуги и подрядчики' },
+  { id: 'production', name: 'Производство и дистрибуция' },
+  { id: 'it', name: 'IT, SaaS и цифровые продукты' },
+  { id: 'realestate', name: 'Коммерческая недвижимость и девелопмент' },
+] as const
 
 const props = defineProps<{
   mode?: string | null
@@ -91,7 +101,7 @@ const steps = computed(() => {
 
 const contactStepIndex = computed(() => (showParamsStep.value ? 2 : 1))
 
-const formatLabel = computed(() => TRACK_MARKETS.find((item) => item.id === niche.value)?.name ?? '')
+const formatLabel = computed(() => MARKET_OPTIONS.find((item) => item.id === niche.value)?.name ?? '')
 const currentScenario = computed(() => scenarioContent(intent.value))
 
 const currentRole = computed(() => {
@@ -400,7 +410,7 @@ onBeforeUnmount(() => {
           <label class="lbl" for="nicheSel">Рынок</label>
           <select id="nicheSel" v-model="niche" class="select">
             <option value="">Выбрать рынок — необязательно</option>
-            <option v-for="item in TRACK_MARKETS" :key="item.id" :value="item.id">{{ item.name }}</option>
+            <option v-for="item in MARKET_OPTIONS" :key="item.id" :value="item.id">{{ item.name }}</option>
           </select>
         </div>
 
