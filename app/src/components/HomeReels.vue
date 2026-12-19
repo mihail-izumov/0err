@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Play, X } from 'lucide-vue-next'
-import { nextTick, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { reels, type Reel } from 'virtual:reels'
 
 const current = ref<Reel | null>(null)
@@ -9,14 +9,71 @@ const dialog = ref<HTMLDialogElement | null>(null)
 const player = ref<HTMLVideoElement | null>(null)
 const trackEl = ref<HTMLElement | null>(null)
 
+const hasOverflow = ref(false)
+const thumbWidth = ref(36)
+const thumbOffset = ref(0)
+
+let targetScrollLeft = 0
+let animFrameId: number | null = null
+
+function updateProgress() {
+  const el = trackEl.value
+  if (!el) return
+  const maxScroll = el.scrollWidth - el.clientWidth
+  if (maxScroll <= 2) {
+    hasOverflow.value = false
+    thumbWidth.value = 100
+    thumbOffset.value = 0
+    return
+  }
+  hasOverflow.value = true
+  const ratio = el.clientWidth / el.scrollWidth
+  const widthPct = Math.min(72, Math.max(24, ratio * 100))
+  const progress = Math.min(1, Math.max(0, el.scrollLeft / maxScroll))
+  thumbWidth.value = widthPct
+  thumbOffset.value = progress * (100 - widthPct)
+}
+
+function stepSmoothScroll() {
+  const el = trackEl.value
+  if (!el) {
+    animFrameId = null
+    return
+  }
+  const diff = targetScrollLeft - el.scrollLeft
+  if (Math.abs(diff) < 0.6) {
+    el.scrollLeft = targetScrollLeft
+    animFrameId = null
+    updateProgress()
+    return
+  }
+  el.scrollLeft += diff * 0.16
+  updateProgress()
+  animFrameId = requestAnimationFrame(stepSmoothScroll)
+}
+
 function onTrackWheel(e: WheelEvent) {
   const el = trackEl.value
   if (!el) return
-  if (el.scrollWidth <= el.clientWidth) return
+  const maxScroll = el.scrollWidth - el.clientWidth
+  if (maxScroll <= 2) return
   if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.deltaY !== 0) {
     e.preventDefault()
-    el.scrollLeft += e.deltaY
+    if (animFrameId === null) {
+      targetScrollLeft = el.scrollLeft
+    }
+    targetScrollLeft = Math.min(maxScroll, Math.max(0, targetScrollLeft + e.deltaY * 1.15))
+    if (animFrameId === null) {
+      animFrameId = requestAnimationFrame(stepSmoothScroll)
+    }
   }
+}
+
+function onTrackScroll() {
+  if (animFrameId === null && trackEl.value) {
+    targetScrollLeft = trackEl.value.scrollLeft
+  }
+  updateProgress()
 }
 
 function open(reel: Reel) {
@@ -34,6 +91,24 @@ function close() {
   if (dialog.value?.open) dialog.value.close()
   current.value = null
 }
+
+onMounted(() => {
+  nextTick(() => {
+    if (trackEl.value) {
+      targetScrollLeft = trackEl.value.scrollLeft
+    }
+    updateProgress()
+  })
+  window.addEventListener('resize', updateProgress)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateProgress)
+  if (animFrameId !== null) {
+    cancelAnimationFrame(animFrameId)
+    animFrameId = null
+  }
+})
 </script>
 
 <template>
@@ -70,7 +145,12 @@ function close() {
         </g>
       </svg>
     </a>
-    <div ref="trackEl" class="track" @wheel="onTrackWheel">
+    <div
+      ref="trackEl"
+      class="track"
+      @wheel="onTrackWheel"
+      @scroll.passive="onTrackScroll"
+    >
       <div v-for="reel in reels" :key="reel.src" class="slot">
         <button
           type="button"
@@ -95,6 +175,18 @@ function close() {
             <span class="caption-text">{{ reel.title }}</span>
           </span>
         </button>
+      </div>
+    </div>
+
+    <div v-if="hasOverflow" class="progress-wrap" aria-hidden="true">
+      <div class="progress-track">
+        <div
+          class="progress-thumb"
+          :style="{
+            width: `${thumbWidth}%`,
+            transform: `translateX(${(thumbOffset / thumbWidth) * 100}%)`,
+          }"
+        />
       </div>
     </div>
 
@@ -181,35 +273,28 @@ function close() {
   display: flex;
   justify-content: safe center;
   gap: 20px;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
   overflow-x: auto;
   overflow-y: visible;
   scrollbar-width: none;
-  padding: 20px 28px 36px;
-  margin: 0 -16px;
-  scroll-snap-type: x mandatory;
+  padding: 20px 28px 28px;
+  box-sizing: border-box;
   -webkit-overflow-scrolling: touch;
 }
 .track::-webkit-scrollbar {
   display: none;
 }
+@media (max-width: 739px) {
+  .track {
+    scroll-snap-type: x mandatory;
+  }
+}
 @media (min-width: 740px) {
   .track {
-    margin: 0 -24px;
-    padding-inline: 28px;
-    mask-image: linear-gradient(
-      90deg,
-      transparent 0,
-      #000 24px,
-      #000 calc(100% - 24px),
-      transparent 100%
-    );
-    -webkit-mask-image: linear-gradient(
-      90deg,
-      transparent 0,
-      #000 24px,
-      #000 calc(100% - 24px),
-      transparent 100%
-    );
+    justify-content: flex-start;
+    padding-left: max(24px, calc(50vw - 364px));
+    padding-right: max(40px, calc(50vw - 364px));
   }
 }
 .slot {
@@ -297,6 +382,25 @@ function close() {
   letter-spacing: -0.02em;
   text-align: left;
   color: var(--light-on-ink);
+}
+.progress-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 2px;
+}
+.progress-track {
+  width: 112px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--light-plate);
+  overflow: hidden;
+}
+.progress-thumb {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--light-ink);
+  transition: width 0.2s ease;
+  will-change: transform;
 }
 .player {
   padding: 24px;
