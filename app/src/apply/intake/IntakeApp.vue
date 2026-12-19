@@ -8,18 +8,20 @@ import {
   DEALS,
   formatDeliveryDate,
   formatPhone,
+  formatTermRange,
   generateTicketMeta,
   hasParamsStep,
   hasRoleField,
   innDigits,
   isInnValid,
+  LAUNCH_CHECKLIST,
   letterHref,
   METHOD_PROTOCOLS,
   PACK_SUBTITLE,
   PACK_TITLE,
   PAYMENT_METHODS,
+  paymentMethodLabel,
   PREMISES,
-  REASSURANCE_ITEMS,
   RETRO_FRAMEWORK,
   ROLES,
   scenarioContent,
@@ -62,6 +64,7 @@ const marketOpen = ref(false)
 const dealBoxRef = ref<HTMLElement | null>(null)
 const marketBoxRef = ref<HTMLElement | null>(null)
 const sheetOpen = ref(false)
+const checklistModalOpen = ref(false)
 const activeScopeCard = ref<ScopeCard | null>(null)
 const activeMethodId = ref<MethodId | null>(null)
 const showCardDeliveryDate = reactive<Record<string, boolean>>({})
@@ -89,6 +92,13 @@ const mailFallback = ref(false)
 function openScopeModal(card: ScopeCard) {
   activeMethodId.value = null
   activeScopeCard.value = card
+}
+
+function openDeliverModule(index: number) {
+  const card = content.value.deliver[index]
+  if (card) {
+    openScopeModal(card)
+  }
 }
 
 function closeScopeModal() {
@@ -188,16 +198,18 @@ function syncFromRoute() {
   if (parsed.hasExplicitMarket) {
     marketNiche.value = parsed.niche
     writeMarketChoice(parsed.niche)
-  } else {
+  } else if (!marketNiche.value) {
     const stored = readMarketChoice()
-    marketNiche.value = stored || ''
+    if (stored) {
+      marketNiche.value = stored
+    }
   }
 }
 
 function syncUrl() {
   const hash = formatApplyHash(
     intent.value,
-    marketNiche.value ? 'logistics' : 'any',
+    'any',
     rubles.value,
     marketNiche.value || null,
   )
@@ -222,6 +234,10 @@ watch(() => route.hash, syncFromRoute)
 
 function onWindowKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
+    if (checklistModalOpen.value) {
+      checklistModalOpen.value = false
+      return
+    }
     if (activeScopeCard.value) {
       closeScopeModal()
       return
@@ -253,6 +269,35 @@ const currentMarketLabel = computed(() => {
 })
 
 const showMarketPicker = computed(() => intent.value !== 'masterplan')
+
+const heroLead = computed(() => {
+  if (intent.value === 'sell') {
+    return {
+      mod1: 'проверенную оценку',
+      mod2: 'аргументы цены',
+      mod3: 'защиту от дисконта',
+    }
+  }
+  if (intent.value === 'buy') {
+    return {
+      mod1: 'независимый аудит факта',
+      mod2: 'карту рисков',
+      mod3: 'честную цену сделки',
+    }
+  }
+  if (intent.value === 'boost') {
+    return {
+      mod1: 'расчёт точек роста',
+      mod2: 'карту потерь',
+      mod3: 'план увеличения прибыли',
+    }
+  }
+  return {
+    mod1: 'очищенный факт 2026',
+    mod2: 'Живой Мастерплан 2027',
+    mod3: 'пакет для буткемпа на 120 минут',
+  }
+})
 
 const content = computed(() => scenarioContent(intent.value))
 
@@ -415,8 +460,8 @@ async function submit() {
       label: 'Оплата',
       value:
         paymentMethod.value === 'invoice'
-          ? `Счёт для юрлица или ИП (ИНН ${innClean.value})`
-          : 'Онлайн',
+          ? `От компании или ИП (ИНН ${innClean.value})`
+          : paymentMethodLabel('card'),
     },
   ]
   if (partnerRef) {
@@ -517,7 +562,11 @@ function resetSent() {
           <div class="sent-row">
             <span class="sent-k">Оплата</span>
             <span class="sent-v">
-              {{ paymentMethod === 'invoice' ? `Счёт для юрлица или ИП (ИНН ${innClean})` : 'Онлайн' }}
+              {{
+                paymentMethod === 'invoice'
+                  ? `От компании или ИП (ИНН ${innClean})`
+                  : paymentMethodLabel('card')
+              }}
             </span>
           </div>
         </div>
@@ -539,11 +588,17 @@ function resetSent() {
                 <span class="ticket-pill">Слот открыт</span>
               </div>
               <p class="hero-sub">
-                {{
-                  showMarketPicker
-                    ? 'Выберите сценарий и рынок — сразу покажем, какие данные заберём на входе и какие модули доставим в результате.'
-                    : 'Выберите сценарий — сразу покажем, какие данные заберём на входе и какие модули доставим в результате.'
-                }}
+                Настройте сценарий. Заберём нужные данные. Доставим
+                <button class="hero-mod-link" type="button" @click="openDeliverModule(0)">
+                  {{ heroLead.mod1 }}
+                </button>,
+                <button class="hero-mod-link" type="button" @click="openDeliverModule(1)">
+                  {{ heroLead.mod2 }}
+                </button>
+                и
+                <button class="hero-mod-link" type="button" @click="openDeliverModule(2)">
+                  {{ heroLead.mod3 }}
+                </button>.
               </p>
             </div>
 
@@ -633,18 +688,39 @@ function resetSent() {
             </div>
 
             <button class="price-pill" type="button" @click="sheetOpen = true">
-              <span class="price-pill-main">{{ PACK_TITLE }}</span>
+              <span class="price-pill-top">
+                <span class="price-pill-main">{{ PACK_TITLE }}</span>
+                <svg class="price-pill-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6" />
+                  <path d="M8 7.2v3.6M8 5.2h.01" />
+                </svg>
+              </span>
               <span class="price-pill-sub">{{ PACK_SUBTITLE }}</span>
-              <svg class="price-pill-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="8" cy="8" r="6" />
-                <path d="M8 7.2v3.6M8 5.2h.01" />
-              </svg>
             </button>
           </div>
         </section>
 
-        <!-- ШАГ 1: Сквозные ряды модулей + Карта чекапа -->
+        <!-- ШАГ 1: Триггер спокойного запуска + Модули + Карта чекапа -->
         <section v-if="step === 1" class="stage">
+          <button
+            class="ready-banner"
+            type="button"
+            @click="checklistModalOpen = true"
+          >
+            <span class="ready-banner-icon" aria-hidden="true">
+              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </span>
+            <span class="ready-banner-body">
+              <span class="ready-banner-title">Всё готово.</span>
+              <span class="ready-banner-text">
+                К проверке Честной цифрой: старт без подготовки, команду не дёргаем, договор и NDA уже здесь →
+              </span>
+            </span>
+          </button>
+
           <div class="scope-board">
             <div class="scope-legend" aria-hidden="true">
               <div class="scope-col-head">
@@ -671,8 +747,8 @@ function resetSent() {
                   <h3>{{ row.take.title }}</h3>
                   <p>{{ row.take.summary }}</p>
                   <button class="scope-more" type="button" @click="openScopeModal(row.take)">
-                    <span>Открыть</span>
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <span>Больше</span>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M6 3.5L10.5 8 6 12.5" />
                     </svg>
                   </button>
@@ -701,8 +777,8 @@ function resetSent() {
                   <h3>{{ row.deliver.title }}</h3>
                   <p>{{ row.deliver.summary }}</p>
                   <button class="scope-more" type="button" @click="openScopeModal(row.deliver)">
-                    <span>Открыть</span>
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <span>Больше</span>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M6 3.5L10.5 8 6 12.5" />
                     </svg>
                   </button>
@@ -757,10 +833,9 @@ function resetSent() {
                       :aria-label="showCardDeliveryDate[item.code] ? 'Показать срок в рабочих днях' : 'Рассчитать дату отгрузки'"
                       @click="toggleCardTerm(item.code)"
                     >
-                      <span>{{ showCardDeliveryDate[item.code] ? formatDeliveryDate(item.businessDays) : item.term }}</span>
                       <svg
-                        v-if="showCardDeliveryDate[item.code]"
                         class="roadmap-term-icon"
+                        :class="{ 'is-flipped': showCardDeliveryDate[item.code] }"
                         xmlns="http://w3.org"
                         width="13"
                         height="13"
@@ -775,23 +850,13 @@ function resetSent() {
                         <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
                         <path d="M21 3v5h-5" />
                       </svg>
-                      <svg
-                        v-else
-                        class="roadmap-term-icon"
-                        xmlns="http://w3.org"
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                        <path d="M3 3v5h5" />
-                      </svg>
+                      <span>
+                        {{
+                          showCardDeliveryDate[item.code]
+                            ? formatDeliveryDate(item.businessDays)
+                            : formatTermRange(item.businessDays, item.minBusinessDays)
+                        }}
+                      </span>
                     </button>
                     <span v-else class="roadmap-term">{{ item.term }}</span>
                   </div>
@@ -801,15 +866,6 @@ function resetSent() {
               </div>
             </div>
           </section>
-
-          <div class="stage-foot">
-            <button class="btn-primary is-wide" type="button" @click="goNext">
-              <span>Дальше контакты</span>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5" />
-              </svg>
-            </button>
-          </div>
         </section>
 
         <!-- ШАГ 2 (только для продажи): Параметры актива -->
@@ -858,16 +914,6 @@ function resetSent() {
                 type="text"
                 :placeholder="content.linkPlaceholder"
               />
-            </div>
-
-            <div class="stage-foot is-split">
-              <button class="btn-ghost" type="button" @click="goBack">Назад</button>
-              <button class="btn-primary" type="button" @click="goNext">
-                <span>Дальше контакты</span>
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5" />
-                </svg>
-              </button>
             </div>
           </div>
         </section>
@@ -956,8 +1002,8 @@ function resetSent() {
                 />
               </div>
 
-              <div class="field-block">
-                <label class="field-label">Способ оплаты сбора ({{ PACK_TITLE }}) *</label>
+              <div class="field-block is-full">
+                <label class="field-label">Выбор плательщика ({{ PACK_TITLE }}) *</label>
                 <div class="seg-row">
                   <button
                     v-for="pm in PAYMENT_METHODS"
@@ -991,30 +1037,29 @@ function resetSent() {
             </div>
 
             <ul class="reassure">
-              <li v-for="item in REASSURANCE_ITEMS" :key="item">
+              <li>
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M3.5 8.5l3 3 6-6.5" />
                 </svg>
-                <span>{{ item }}</span>
+                <span>10 000 ₽ — сбор за обработку заявки и подготовку спецификации</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3.5 8.5l3 3 6-6.5" />
+                </svg>
+                <span>Оплата по этапам — каждый оплаченный шаг входит в полную стоимость чекапа</span>
               </li>
             </ul>
 
             <label class="consent">
               <input v-model="consent" type="checkbox" />
               <span>
-                Принимаю «<RouterLink class="consent-link" to="/legal" target="_blank" @click.stop>Условия использования</RouterLink>», «<RouterLink class="consent-link" to="/legal#offer" target="_blank" @click.stop>{{ offerAccusative }}</RouterLink>», «<RouterLink class="consent-link" to="/legal#privacy" target="_blank" @click.stop>Политику обработки данных</RouterLink>» и соглашаюсь на обработку персональных данных.
+                Принимаю «<a class="consent-link" href="https://0err.ru" target="_blank" rel="noopener noreferrer" @click.stop>Условия использования</a>», «<a class="consent-link" href="https://0err.ru" target="_blank" rel="noopener noreferrer" @click.stop>{{ offerAccusative }}</a>», «<a class="consent-link" href="https://0err.ru" target="_blank" rel="noopener noreferrer" @click.stop>Политику обработки данных</a>» и соглашаюсь на <a class="consent-link" href="https://0err.ru" target="_blank" rel="noopener noreferrer" @click.stop>обработку персональных данных</a>.
               </span>
             </label>
 
             <p v-if="tried && error" class="form-err" role="alert">{{ error }}</p>
             <p v-if="sendErr" class="form-err" role="alert">{{ sendErr }}</p>
-
-            <div class="stage-foot is-split">
-              <button class="btn-ghost" type="button" @click="goBack">Назад</button>
-              <button class="btn-primary" type="submit" :disabled="sending">
-                <span>{{ sending ? 'Отправляем...' : 'Отправить заявку' }}</span>
-              </button>
-            </div>
           </form>
         </section>
       </template>
@@ -1033,16 +1078,31 @@ function resetSent() {
           </span>
           <span class="sb-sub">
             <span class="sb-note">{{ PACK_SUBTITLE }}</span>
-            <span class="sb-more">Подробнее</span>
+            <span class="sb-more">Больше о цене</span>
           </span>
         </button>
 
-        <button class="sb-cta" type="button" :disabled="sending" @click="onStickyAction">
-          <span>{{ stickyCtaLabel }}</span>
-          <svg v-if="!isContactStep" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5" />
-          </svg>
-        </button>
+        <div class="sb-actions">
+          <button
+            v-if="step > 1"
+            class="sb-back"
+            type="button"
+            aria-label="Назад к предыдущему шагу"
+            @click="goBack"
+          >
+            <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo-2" aria-hidden="true">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
+          </button>
+
+          <button class="sb-cta" type="button" :disabled="sending" @click="onStickyAction">
+            <span>{{ stickyCtaLabel }}</span>
+            <svg v-if="!isContactStep" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -1054,6 +1114,39 @@ function resetSent() {
     />
 
     <Teleport to="body">
+      <div v-if="checklistModalOpen" class="modal-scrim" @click.self="checklistModalOpen = false">
+        <div
+          class="modal-box"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="checklistModalTitle"
+        >
+          <div class="modal-top">
+            <div class="modal-badges">
+              <span class="scope-badge is-dark">Старт без подготовки</span>
+            </div>
+            <button class="modal-x" type="button" aria-label="Закрыть" @click="checklistModalOpen = false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <path d="M5.25 5.25l13.5 13.5M18.75 5.25l-13.5 13.5" />
+              </svg>
+            </button>
+          </div>
+
+          <h3 id="checklistModalTitle">Чеклист спокойного запуска</h3>
+          <p class="modal-lead">5 правил, по которым мы начинаем работу без стресса для вас и команды.</p>
+
+          <ol class="retro-steps is-checklist">
+            <li v-for="item in LAUNCH_CHECKLIST" :key="item.code" class="retro-step">
+              <span class="retro-step-num">{{ item.code }}</span>
+              <div class="retro-step-body">
+                <div class="retro-step-title">{{ item.title }}</div>
+                <div class="retro-step-text">{{ item.text }}</div>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+
       <div v-if="activeScopeCard" class="modal-scrim" @click.self="closeScopeModal">
         <div
           class="modal-box"
@@ -1077,6 +1170,19 @@ function resetSent() {
 
           <h3 :id="`scopeModalTitle-${activeScopeCard.id}`">{{ activeScopeCard.title }}</h3>
           <p class="modal-lead">{{ activeScopeCard.summary }}</p>
+
+          <div v-if="activeScopeCard.results?.length" class="modal-out is-inverted">
+            <span class="modal-out-k">Результат модуля</span>
+            <ul class="modal-out-list">
+              <li v-for="res in activeScopeCard.results" :key="res" class="modal-out-item">
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="preview-icon" aria-hidden="true">
+                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span>{{ res }}</span>
+              </li>
+            </ul>
+          </div>
 
           <ul class="modal-list">
             <li v-for="line in activeScopeCard.details" :key="line">{{ line }}</li>
@@ -1125,19 +1231,6 @@ function resetSent() {
               </div>
             </div>
           </div>
-
-          <div v-if="activeScopeCard.results?.length" class="modal-out">
-            <span class="modal-out-k">Результат модуля</span>
-            <ul class="modal-out-list">
-              <li v-for="res in activeScopeCard.results" :key="res" class="modal-out-item">
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="preview-icon" aria-hidden="true">
-                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-                  <path d="m9 12 2 2 4-4" />
-                </svg>
-                <span>{{ res }}</span>
-              </li>
-            </ul>
-          </div>
         </div>
       </div>
     </Teleport>
@@ -1148,11 +1241,11 @@ function resetSent() {
   min-height: 100dvh;
   background: var(--light-field);
   color: var(--light-ink);
-  padding: 20px 16px calc(116px + env(safe-area-inset-bottom));
+  padding: 20px 16px 124px;
 }
 
 .shell {
-  max-width: 1120px;
+  max-width: 1040px;
   margin: 0 auto;
 }
 
@@ -1160,8 +1253,8 @@ function resetSent() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 16px;
+  padding-bottom: 18px;
 }
 
 .brand {
@@ -1170,44 +1263,49 @@ function resetSent() {
   gap: 10px;
   text-decoration: none;
   color: var(--light-ink);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .brand-mark {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   flex: none;
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .back-home {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  min-height: 36px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: var(--light-paper);
+  background: var(--light-plate);
   color: var(--light-ink);
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
-  box-shadow: 0 1px 2px rgba(17, 17, 15, 0.04);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition: background 0.16s ease;
 }
 
 .back-home:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(17, 17, 15, 0.06);
+  background: rgba(17, 17, 15, 0.08);
 }
 
 .back-home svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 .hero {
-  margin-bottom: 24px;
+  background: var(--light-paper);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 2px 16px rgba(17, 17, 15, 0.04);
 }
 
 .hero-top {
@@ -1215,21 +1313,24 @@ function resetSent() {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 18px;
+}
+
+.hero-copy {
+  min-width: 0;
 }
 
 .hero-title {
   margin: 0;
-  font-size: clamp(28px, 4.2vw, 42px);
-  font-weight: 700;
-  line-height: 1.08;
+  font-size: clamp(28px, 4.4vw, 40px);
+  font-weight: 600;
   letter-spacing: -0.03em;
+  line-height: 1.08;
 }
 
 .ticket-strip {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin-top: 10px;
 }
@@ -1238,19 +1339,16 @@ function resetSent() {
   display: inline-flex;
   align-items: center;
   min-height: 26px;
-  padding: 4px 11px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: var(--light-paper);
-  border: 1px solid var(--light-line);
+  background: var(--light-plate);
+  color: var(--light-muted);
   font-size: 12px;
   font-weight: 500;
-  color: var(--light-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .ticket-pill.is-dark {
   background: var(--light-ink);
-  border-color: var(--light-ink);
   color: var(--light-on-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 600;
@@ -1258,45 +1356,57 @@ function resetSent() {
 }
 
 .hero-sub {
-  margin: 10px 0 0;
-  max-width: 680px;
+  margin: 12px 0 0;
   font-size: 15px;
-  line-height: 1.48;
+  line-height: 1.5;
   color: var(--light-muted);
+  max-width: 68ch;
+}
+
+.hero-mod-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--light-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(17, 17, 15, 0.36);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+  cursor: pointer;
+  transition: text-decoration-color 0.16s ease, opacity 0.16s ease;
+}
+
+.hero-mod-link:hover {
+  text-decoration-color: var(--light-ink);
 }
 
 .step-pill {
   flex: none;
-  padding: 8px 14px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: var(--light-paper);
-  font-size: 13px;
+  background: var(--light-plate);
+  font-size: 12px;
   font-weight: 600;
   color: var(--light-ink);
   white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(17, 17, 15, 0.04);
 }
 
 .controls-bar {
-  position: relative;
-  z-index: 20;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--light-line);
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   gap: 10px;
 }
 
 .picker {
   position: relative;
-}
-
-.picker.is-deal {
-  width: 232px;
-  max-width: 100%;
-}
-
-.picker.is-market {
-  min-width: 210px;
+  display: flex;
 }
 
 .picker-btn {
@@ -1304,41 +1414,35 @@ function resetSent() {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  width: 100%;
-  min-height: 46px;
+  min-height: 52px;
   padding: 10px 16px;
-  border-radius: 999px;
-  border: 1.5px solid var(--light-line);
-  background: var(--light-paper);
+  border-radius: 14px;
+  border: 1px solid var(--light-line);
+  background: var(--light-field);
   color: var(--light-ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.picker-val {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
 
 .picker-btn:hover {
-  border-color: rgba(17, 17, 15, 0.28);
+  border-color: rgba(17, 17, 15, 0.24);
 }
 
-.picker.open .picker-btn {
-  border-color: #1652f0;
-  box-shadow: 0 0 0 3px rgba(22, 82, 240, 0.12);
+.picker-btn.is-primary-pick {
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  border-color: var(--light-ink);
 }
 
 .picker-chev {
   width: 15px;
   height: 15px;
-  color: var(--light-muted);
-  flex: none;
+  opacity: 0.72;
   transition: transform 0.18s ease;
+  flex: none;
 }
 
 .picker.open .picker-chev {
@@ -1347,103 +1451,177 @@ function resetSent() {
 
 .picker-menu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   left: 0;
-  min-width: 260px;
-  padding: 8px;
-  border-radius: 20px;
+  min-width: 240px;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 6px;
+  border-radius: 16px;
   background: var(--light-paper);
   border: 1px solid var(--light-line);
-  box-shadow: 0 18px 42px rgba(17, 17, 15, 0.14);
-  z-index: 35;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  box-shadow: 0 14px 36px rgba(17, 17, 15, 0.14);
+  z-index: 30;
+  display: grid;
+  gap: 2px;
 }
 
 .picker-menu.is-scroll {
-  max-height: 320px;
+  max-height: 290px;
   overflow-y: auto;
 }
 
 .picker-opt {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 42px;
-  padding: 10px 14px;
+  gap: 10px;
+  padding: 9px 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
   color: var(--light-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background 0.14s ease;
 }
 
 .picker-opt:hover {
-  background: rgba(17, 17, 15, 0.045);
+  background: var(--light-plate);
 }
 
 .picker-opt.selected {
-  background: var(--light-plate);
   font-weight: 600;
+  background: var(--light-plate);
 }
 
 .picker-check {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   flex: none;
 }
 
 .price-pill {
   margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--light-line);
+  background: var(--light-plate);
+  color: var(--light-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.price-pill:hover {
+  background: rgba(17, 17, 15, 0.08);
+  border-color: rgba(17, 17, 15, 0.18);
+}
+
+.price-pill-top {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 10px 16px;
-  border-radius: 999px;
+  gap: 6px;
+}
+
+.price-pill-main {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-pill-ico {
+  width: 15px;
+  height: 15px;
+  color: var(--light-muted);
+  flex: none;
+}
+
+.price-pill-sub {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--light-muted);
+}
+
+.stage {
+  margin-top: 18px;
+}
+
+.ready-banner {
+  width: 100%;
+  margin-bottom: 18px;
+  padding: 20px 24px;
+  border-radius: 22px;
   border: 0;
   background: var(--light-ink);
   color: var(--light-on-ink);
   font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
   cursor: pointer;
-  transition: transform 0.16s ease, opacity 0.16s ease;
+  box-shadow: 0 10px 28px rgba(17, 17, 15, 0.14);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
 }
 
-.price-pill:hover {
+.ready-banner:hover {
   transform: translateY(-1px);
-  opacity: 0.94;
+  box-shadow: 0 14px 34px rgba(17, 17, 15, 0.2);
 }
 
-.price-pill-main {
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.ready-banner:active {
+  transform: translateY(0);
 }
 
-.price-pill-sub {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.price-pill-ico {
-  width: 16px;
-  height: 16px;
-  color: rgba(255, 255, 255, 0.85);
+.ready-banner-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--light-on-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
 }
 
-.stage {
-  display: grid;
-  gap: 20px;
+.ready-banner-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ready-banner-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 660px;
+}
+
+.ready-banner-title {
+  font-size: clamp(22px, 3vw, 26px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--light-on-ink);
+}
+
+.ready-banner-text {
+  font-size: clamp(14.5px, 2vw, 16px);
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .scope-board {
@@ -1452,35 +1630,20 @@ function resetSent() {
 }
 
 .scope-legend {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
-  gap: 12px;
-  align-items: end;
-}
-
-.scope-col-head {
-  padding-bottom: 4px;
+  display: none;
 }
 
 .scope-col-head h2 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--light-ink);
 }
 
 .scope-col-head p {
-  margin: 6px 0 0;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--light-ink);
-  opacity: 0.84;
-}
-
-.scope-mobile-head {
-  display: none;
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--light-muted);
 }
 
 .module-rows {
@@ -1490,60 +1653,61 @@ function resetSent() {
 
 .module-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
-  gap: 12px;
-  align-items: stretch;
+  gap: 10px;
+  background: var(--light-paper);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: 0 2px 14px rgba(17, 17, 15, 0.035);
 }
 
-.module-arrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.scope-mobile-head {
+  display: block;
+}
+
+.scope-mobile-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   color: var(--light-quiet);
 }
 
-.module-arrow svg {
-  width: 22px;
-  height: 22px;
-}
-
-.arrow-mobile {
-  display: none;
+.scope-mobile-sub {
+  margin: 3px 0 2px;
+  font-size: 13px;
+  color: var(--light-muted);
 }
 
 .scope-card {
+  background: var(--light-field);
+  border-radius: 16px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  padding: 18px 20px;
-  border-radius: 20px;
-  background: var(--light-paper);
-  border: 1px solid var(--light-line);
-  box-shadow: 0 2px 10px rgba(17, 17, 15, 0.03);
+  align-items: flex-start;
 }
 
 .scope-card.is-deliver {
-  background: #ffffff;
-  border-color: rgba(17, 17, 15, 0.14);
+  background: var(--light-plate);
 }
 
 .scope-card-top {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 10px;
 }
 
 .scope-badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: var(--light-plate);
+  background: rgba(17, 17, 15, 0.06);
+  color: var(--light-muted);
   font-size: 11px;
   font-weight: 600;
-  color: var(--light-muted);
 }
 
 .scope-badge.is-dark {
@@ -1554,76 +1718,110 @@ function resetSent() {
 .scope-guarantee {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(20, 118, 68, 0.11);
-  color: #0e6036;
+  background: #ffffff;
+  color: var(--light-ink);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .scope-card h3 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.28;
+  margin: 10px 0 0;
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 
 .scope-card p {
-  margin: 8px 0 0;
-  font-size: 14px;
-  line-height: 1.46;
+  margin: 6px 0 14px;
+  font-size: 13.5px;
+  line-height: 1.48;
   color: var(--light-muted);
 }
 
 .scope-more {
   margin-top: auto;
-  padding-top: 14px;
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 32px;
+  padding: 6px 13px;
   border: 0;
-  background: transparent;
-  color: var(--light-ink);
+  border-radius: 999px;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
 .scope-more:hover {
-  opacity: 0.72;
+  opacity: 0.9;
 }
 
 .scope-more svg {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
+  transition: transform 0.16s ease;
+}
+
+.scope-more:hover svg {
+  transform: translateX(2px);
+}
+
+.module-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--light-quiet);
+  padding: 2px 0;
+}
+
+.module-arrow svg {
+  width: 20px;
+  height: 20px;
+}
+
+.arrow-desktop {
+  display: none;
+}
+
+.arrow-mobile {
+  display: block;
 }
 
 .roadmap-box {
-  padding: 22px 24px;
-  border-radius: 24px;
+  margin-top: 22px;
   background: var(--light-paper);
-  border: 1px solid var(--light-line);
+  border-radius: 24px;
+  padding: 22px;
+  box-shadow: 0 2px 16px rgba(17, 17, 15, 0.04);
 }
 
 .roadmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
   margin-bottom: 18px;
 }
 
 .roadmap-head h2 {
   margin: 0;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .roadmap-sub {
-  margin: 4px 0 0;
-  font-size: 14px;
+  margin: 0;
+  font-size: 13px;
   color: var(--light-muted);
 }
 
@@ -1633,7 +1831,7 @@ function resetSent() {
 
 .roadmap-item {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-columns: 38px minmax(0, 1fr);
   gap: 14px;
 }
 
@@ -1647,52 +1845,41 @@ function resetSent() {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: var(--light-plate);
+  color: var(--light-ink);
   font-size: 12px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: var(--light-plate);
-  color: var(--light-muted);
-  border: 1px solid var(--light-line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
 }
 
 .roadmap-item.is-active .roadmap-num {
   background: var(--light-ink);
-  border-color: var(--light-ink);
   color: var(--light-on-ink);
 }
 
-.roadmap-item.is-next .roadmap-num {
-  background: #ffffff;
-  border-color: var(--light-ink);
-  color: var(--light-ink);
-}
-
 .roadmap-connector {
-  width: 16px;
   flex: 1;
+  width: 16px;
   min-height: 28px;
-  margin: 4px 0;
-  color: var(--light-muted);
+  color: rgba(17, 17, 15, 0.28);
   display: flex;
-  align-items: stretch;
   justify-content: center;
+  padding: 4px 0;
 }
 
 .roadmap-connector svg {
   width: 16px;
   height: 100%;
-  display: block;
 }
 
 .roadmap-card {
-  padding: 15px 18px;
-  margin-bottom: 12px;
+  background: var(--light-field);
   border-radius: 18px;
-  background: var(--light-plate);
+  padding: 15px 17px;
+  margin-bottom: 12px;
 }
 
 .roadmap-item:last-child .roadmap-card {
@@ -1702,33 +1889,25 @@ function resetSent() {
 .roadmap-item.is-active .roadmap-card {
   background: #ffffff;
   border: 1px solid rgba(17, 17, 15, 0.14);
-  box-shadow: 0 4px 16px rgba(17, 17, 15, 0.05);
 }
 
 .roadmap-card-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 8px;
 }
 
 .roadmap-pills {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
 .roadmap-sum {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: var(--light-ink);
-  color: var(--light-on-ink);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1736,38 +1915,32 @@ function resetSent() {
 .roadmap-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 11px;
+  gap: 5px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(17, 17, 15, 0.06);
-  font-size: 12px;
+  background: var(--light-plate);
+  font-size: 11px;
   font-weight: 600;
   color: var(--light-ink);
 }
 
-.roadmap-item.is-active .roadmap-pill {
-  background: var(--light-plate);
-}
-
 .roadmap-pill-arrow {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   color: var(--light-muted);
-  flex: none;
 }
 
 .roadmap-term {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 11px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(17, 17, 15, 0.06);
+  background: rgba(17, 17, 15, 0.05);
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--light-ink);
-  white-space: nowrap;
 }
 
 .roadmap-term.is-toggle {
@@ -1777,73 +1950,70 @@ function resetSent() {
 }
 
 .roadmap-term.is-toggle:hover {
-  background: rgba(17, 17, 15, 0.11);
+  background: rgba(17, 17, 15, 0.1);
 }
 
 .roadmap-term-icon {
   color: var(--light-muted);
   flex: none;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.roadmap-term-icon.is-flipped {
+  transform: rotate(180deg);
 }
 
 .roadmap-card h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
+  margin: 9px 0 0;
+  font-size: 15.5px;
+  font-weight: 600;
 }
 
 .roadmap-card p {
   margin: 5px 0 0;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--light-muted);
 }
 
 .form-card {
-  padding: 24px;
-  border-radius: 24px;
   background: var(--light-paper);
-  border: 1px solid var(--light-line);
-}
-
-.form-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 2px 16px rgba(17, 17, 15, 0.04);
 }
 
 .form-title {
   margin: 0;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .form-sub {
   margin: 6px 0 0;
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--light-muted);
 }
 
 .fields-grid {
+  margin-top: 20px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
 .field-block {
-  display: grid;
-  gap: 8px;
-  align-content: start;
+  margin-top: 16px;
 }
 
-.field-block.is-full {
-  grid-column: 1 / -1;
+.fields-grid .field-block {
+  margin-top: 0;
 }
 
 .field-label {
+  display: block;
+  margin-bottom: 8px;
   font-size: 13px;
   font-weight: 600;
   color: var(--light-ink);
@@ -1851,57 +2021,81 @@ function resetSent() {
 
 .text-input {
   width: 100%;
-  min-height: 46px;
+  min-height: 48px;
   padding: 11px 14px;
   border-radius: 14px;
-  border: 1.5px solid var(--light-line);
-  background: #ffffff;
+  border: 1px solid var(--light-line);
+  background: var(--light-field);
   color: var(--light-ink);
   font: inherit;
   font-size: 15px;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
 
 .text-input:focus {
   outline: none;
   border-color: var(--light-ink);
-  box-shadow: 0 0 0 3px rgba(17, 17, 15, 0.08);
+  background: #ffffff;
 }
 
 .field-hint {
-  margin: 0;
+  margin: 6px 0 0;
   font-size: 12px;
   color: var(--light-muted);
 }
 
 .field-hint.is-ok {
-  color: #0e6036;
+  color: #166534;
   font-weight: 600;
 }
 
-.chip-grid,
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice-chip {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--light-line);
+  background: var(--light-field);
+  color: var(--light-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.choice-chip.active {
+  background: var(--light-ink);
+  border-color: var(--light-ink);
+  color: var(--light-on-ink);
+}
+
 .seg-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.choice-chip,
 .seg-btn {
-  min-height: 40px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1.5px solid var(--light-line);
-  background: #ffffff;
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--light-line);
+  background: var(--light-field);
   color: var(--light-ink);
   font: inherit;
   font-size: 13.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  text-align: center;
 }
 
-.choice-chip.active,
 .seg-btn.active {
   background: var(--light-ink);
   border-color: var(--light-ink);
@@ -1921,25 +2115,23 @@ function resetSent() {
 
 .reassure li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 9px;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--light-ink);
 }
 
 .reassure svg {
-  width: 16px;
-  height: 16px;
-  color: #0e6036;
+  width: 15px;
+  height: 15px;
   flex: none;
-  margin-top: 2px;
 }
 
 .consent {
   margin-top: 16px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   font-size: 13px;
   line-height: 1.45;
@@ -1948,126 +2140,114 @@ function resetSent() {
 }
 
 .consent input {
-  width: 17px;
-  height: 17px;
-  margin-top: 2px;
-  accent-color: var(--light-ink);
+  width: 18px;
+  height: 18px;
+  margin: 0;
   flex: none;
+  accent-color: var(--light-ink);
+  cursor: pointer;
 }
 
 .consent-link {
   color: var(--light-ink);
+  font-weight: 500;
   text-decoration: underline;
+  text-decoration-color: rgba(17, 17, 15, 0.42);
   text-underline-offset: 2px;
 }
 
 .consent-link:hover {
-  opacity: 0.72;
+  text-decoration-color: var(--light-ink);
 }
 
 .form-err {
-  margin: 14px 0 0;
-  padding: 11px 14px;
+  margin: 12px 0 0;
+  padding: 10px 14px;
   border-radius: 12px;
-  background: rgba(198, 40, 40, 0.09);
-  color: #a61d1d;
-  font-size: 13.5px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
   font-weight: 500;
 }
 
-.stage-foot {
-  margin-top: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-.stage-foot.is-split {
-  justify-content: space-between;
-}
-
-.btn-primary,
-.btn-ghost {
+.btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 50px;
-  padding: 12px 24px;
+  min-height: 48px;
+  padding: 11px 22px;
   border-radius: 999px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.16s ease, opacity 0.16s ease;
-}
-
-.btn-primary {
   border: 0;
   background: var(--light-ink);
   color: var(--light-on-ink);
-}
-
-.btn-primary.is-wide {
-  min-width: 240px;
-}
-
-.btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  opacity: 0.94;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .btn-primary:disabled {
-  opacity: 0.55;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
-.btn-primary svg {
-  width: 16px;
-  height: 16px;
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--light-line);
+  background: transparent;
+  color: var(--light-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
 }
 
-.btn-ghost {
-  border: 1.5px solid var(--light-line);
-  background: var(--light-paper);
-  color: var(--light-ink);
+.rail {
+  margin-top: 18px;
 }
 
 .sent-card {
-  padding: 28px 24px;
-  border-radius: 24px;
   background: var(--light-paper);
-  border: 1px solid var(--light-line);
+  border-radius: 24px;
+  padding: 28px 24px;
+  box-shadow: 0 2px 16px rgba(17, 17, 15, 0.04);
 }
 
 .sent-head {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 14px;
 }
 
 .sent-card h1 {
   margin: 0;
-  font-size: clamp(24px, 3.6vw, 34px);
-  font-weight: 700;
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
 
 .sent-lead {
   margin: 10px 0 0;
-  max-width: 640px;
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--light-muted);
+  max-width: 60ch;
 }
 
 .sent-summary {
   margin-top: 20px;
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--light-plate);
-  padding: 14px 16px;
+  padding: 14px 18px;
   display: grid;
   gap: 10px;
 }
@@ -2076,7 +2256,7 @@ function resetSent() {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .sent-k {
@@ -2095,26 +2275,25 @@ function resetSent() {
   gap: 10px;
 }
 
-.rail {
-  margin-top: 24px;
-}
-
+/* Нижняя sticky-панель */
 .sb {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 30;
-  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
-  background: rgba(245, 245, 242, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  z-index: 35;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: var(--light-paper);
   border-top: 1px solid var(--light-line);
 }
 
 .sb-in {
-  max-width: 1120px;
+  max-width: 1040px;
   margin: 0 auto;
+  padding: 10px 12px 10px 16px;
+  border-radius: 20px;
+  background: var(--light-field);
+  border: 1px solid var(--light-line);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2122,18 +2301,17 @@ function resetSent() {
 }
 
 .sb-info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  min-width: 0;
-  padding: 4px 6px;
   border: 0;
   background: transparent;
   color: var(--light-ink);
   font: inherit;
   text-align: left;
+  padding: 4px;
   cursor: pointer;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .sb-top {
@@ -2143,39 +2321,31 @@ function resetSent() {
 }
 
 .sb-sum {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .sb-tag {
-  display: inline-flex;
-  align-items: center;
   padding: 2px 9px;
   border-radius: 999px;
-  background: var(--light-paper);
-  border: 1px solid var(--light-line);
-  font-size: 11.5px;
+  background: var(--light-plate);
+  font-size: 11px;
   font-weight: 600;
   color: var(--light-ink);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sb-sub {
   display: flex;
   align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  font-size: 12.5px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 12px;
   color: var(--light-muted);
-}
-
-.sb-note {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .sb-more {
@@ -2186,33 +2356,61 @@ function resetSent() {
   white-space: nowrap;
 }
 
+.sb-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.sb-back {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--light-line);
+  background: var(--light-paper);
+  color: var(--light-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.sb-back:hover {
+  background: var(--light-plate);
+  color: var(--light-ink);
+  border-color: rgba(17, 17, 15, 0.22);
+}
+
+.sb-back svg {
+  width: 18px;
+  height: 18px;
+}
+
 .sb-cta {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 46px;
-  padding: 11px 22px;
+  padding: 10px 20px;
   border-radius: 999px;
   border: 0;
   background: var(--light-ink);
   color: var(--light-on-ink);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
-  white-space: nowrap;
   cursor: pointer;
-  flex: none;
-  transition: transform 0.16s ease, opacity 0.16s ease;
-}
-
-.sb-cta:hover:not(:disabled) {
-  transform: translateY(-1px);
-  opacity: 0.94;
+  white-space: nowrap;
 }
 
 .sb-cta:disabled {
-  opacity: 0.55;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -2221,25 +2419,26 @@ function resetSent() {
   height: 15px;
 }
 
+/* Модалка деталей модуля и чеклиста */
 .modal-scrim {
   position: fixed;
   inset: 0;
-  background: rgba(17, 17, 15, 0.48);
+  background: rgba(17, 17, 15, 0.46);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   padding: 16px;
   z-index: 60;
 }
 
 .modal-box {
-  width: min(620px, 100%);
-  max-height: 88dvh;
+  width: min(600px, 100%);
+  max-height: 86dvh;
   overflow-y: auto;
-  padding: 24px;
   border-radius: 24px;
   background: var(--light-paper);
   color: var(--light-ink);
+  padding: 22px;
   box-shadow: 0 24px 64px rgba(17, 17, 15, 0.24);
 }
 
@@ -2248,19 +2447,17 @@ function resetSent() {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
 }
 
 .modal-badges {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .modal-x {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border: 0;
   background: transparent;
   color: var(--light-ink);
@@ -2269,215 +2466,52 @@ function resetSent() {
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  margin-right: -6px;
-  opacity: 0.82;
-  transition: opacity 0.16s ease;
-}
-
-.modal-x:hover {
-  opacity: 1;
 }
 
 .modal-x svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 
 .modal-box h3 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.2;
+  margin: 12px 0 0;
+  font-size: 21px;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .modal-lead {
-  margin: 10px 0 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.42;
-  color: var(--light-ink);
-}
-
-.modal-list {
-  margin: 16px 0 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 9px;
-  font-size: 14.5px;
+  margin: 8px 0 0;
+  font-size: 14px;
   line-height: 1.5;
-  color: var(--light-ink);
-}
-
-.retro-block {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--light-line);
-}
-
-.retro-heading {
-  margin: 0 0 12px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--light-ink);
-}
-
-.retro-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-.retro-step {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-  padding: 11px 13px;
-  border-radius: 14px;
-  background: var(--light-plate);
-}
-
-.retro-step-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  background: var(--light-ink);
-  color: var(--light-on-ink);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  margin-top: 1px;
-}
-
-.retro-step-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--light-ink);
-  line-height: 1.3;
-}
-
-.retro-step-text {
-  margin-top: 3px;
-  font-size: 13.5px;
-  line-height: 1.42;
   color: var(--light-muted);
-}
-
-.methods-wrap {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--light-line);
-}
-
-.methods-caption {
-  margin: 0 0 10px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--light-ink);
-}
-
-.methods-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.method-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
-  border-radius: 999px;
-  border: 1.5px solid var(--light-line);
-  background: var(--light-plate);
-  color: var(--light-ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
-}
-
-.method-pill span {
-  text-decoration: none;
-}
-
-.method-pill svg {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.18s ease;
-}
-
-.method-pill.active {
-  background: var(--light-ink);
-  border-color: var(--light-ink);
-  color: var(--light-on-ink);
-}
-
-.method-pill.active svg {
-  transform: rotate(180deg);
-}
-
-.method-panel {
-  margin-top: 12px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: var(--light-plate);
-}
-
-.method-panel-title {
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--light-ink);
-}
-
-.method-panel-sub {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--light-muted);
-}
-
-.method-panel-steps {
-  margin: 10px 0 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 6px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: var(--light-ink);
-}
-
-.method-panel-out {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--light-line);
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--light-ink);
 }
 
 .modal-out {
-  margin-top: 18px;
+  margin-top: 16px;
   padding: 14px 16px;
   border-radius: 16px;
   background: var(--light-plate);
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+}
+
+.modal-out.is-inverted {
+  background: var(--light-ink);
+  color: var(--light-on-ink);
 }
 
 .modal-out-k {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--light-quiet);
+}
+
+.modal-out.is-inverted .modal-out-k {
+  color: rgba(255, 255, 255, 0.64);
 }
 
 .modal-out-list {
@@ -2492,10 +2526,14 @@ function resetSent() {
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.38;
+  line-height: 1.4;
   color: var(--light-ink);
+}
+
+.modal-out.is-inverted .modal-out-item {
+  color: var(--light-on-ink);
 }
 
 .preview-icon {
@@ -2506,152 +2544,240 @@ function resetSent() {
   margin-top: 1px;
 }
 
-@media (max-width: 760px) {
-  .hero-top {
-    flex-direction: column;
-    align-items: flex-start;
+.modal-out.is-inverted .preview-icon {
+  color: var(--light-on-ink);
+}
+
+.modal-list {
+  margin: 16px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--light-ink);
+}
+
+.retro-block {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--light-line);
+}
+
+.retro-heading {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--light-muted);
+}
+
+.retro-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.retro-steps.is-checklist {
+  margin-top: 16px;
+}
+
+.retro-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--light-field);
+}
+
+.retro-step-num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.retro-step-body {
+  min-width: 0;
+}
+
+.retro-step-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--light-ink);
+}
+
+.retro-step-text {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: var(--light-muted);
+}
+
+.methods-wrap {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--light-line);
+}
+
+.methods-caption {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--light-muted);
+}
+
+.methods-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.method-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--light-line);
+  background: var(--light-field);
+  color: var(--light-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.method-pill.active {
+  background: var(--light-ink);
+  border-color: var(--light-ink);
+  color: var(--light-on-ink);
+}
+
+.method-pill svg {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.16s ease;
+}
+
+.method-pill.active svg {
+  transform: rotate(180deg);
+}
+
+.method-panel {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--light-field);
+}
+
+.method-panel-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.method-panel-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--light-muted);
+}
+
+.method-panel-steps {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.method-panel-out {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--light-line);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (min-width: 760px) {
+  .apply-page {
+    padding: 28px 24px 132px;
   }
 
-  .controls-bar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .picker.is-deal,
-  .picker.is-market {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .picker-btn {
-    border-radius: 10px;
-  }
-
-  .picker-menu {
-    width: 100%;
-    min-width: 0;
-    border-radius: 10px;
-  }
-
-  .picker-opt {
-    border-radius: 8px;
-  }
-
-  .price-pill {
-    order: -1;
-    margin-left: 0;
-    justify-content: space-between;
-    border-radius: 10px;
-  }
-
-  .ticket-pill,
-  .step-pill,
-  .scope-badge,
-  .scope-guarantee,
-  .roadmap-sum,
-  .roadmap-pill,
-  .roadmap-term,
-  .choice-chip,
-  .seg-btn,
-  .btn-primary,
-  .btn-ghost,
-  .sb-tag,
-  .sb-cta,
-  .method-pill {
-    border-radius: 8px;
+  .hero {
+    padding: 30px 32px;
   }
 
   .scope-legend {
-    display: none;
-  }
-
-  .module-rows {
-    gap: 22px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+    gap: 16px;
+    align-items: end;
+    padding: 4px 18px 0;
   }
 
   .module-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+    padding: 18px;
   }
 
   .scope-mobile-head {
-    display: block;
-    margin-top: 2px;
-  }
-
-  .scope-mobile-tag {
-    font-size: 19px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--light-ink);
-  }
-
-  .scope-mobile-sub {
-    margin: 4px 0 6px;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--light-ink);
-    opacity: 0.84;
-  }
-
-  .scope-card,
-  .roadmap-box,
-  .roadmap-card,
-  .form-card,
-  .text-input,
-  .reassure,
-  .sent-card,
-  .sent-summary,
-  .modal-box,
-  .retro-step,
-  .method-panel,
-  .modal-out {
-    border-radius: 10px;
-  }
-
-  .module-arrow {
-    padding: 2px 0;
+    display: none;
   }
 
   .arrow-desktop {
-    display: none;
-  }
-
-  .arrow-mobile {
     display: block;
   }
 
-  .roadmap-box,
-  .form-card {
-    padding: 18px 16px;
-  }
-
-  .fields-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .stage-foot {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-
-  .btn-primary,
-  .btn-ghost {
-    width: 100%;
-  }
-
-  .sb-sub {
+  .arrow-mobile {
     display: none;
   }
 
-  .sb-sum {
-    font-size: 16px;
+  .fields-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .field-block.is-full {
+    grid-column: 1 / -1;
+  }
+
+  .modal-scrim {
+    align-items: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .sb-note {
+    display: none;
   }
 
   .sb-cta {
     padding: 10px 16px;
-    font-size: 14px;
+    font-size: 13.5px;
+  }
+
+  .price-pill {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .ready-banner {
+    padding: 18px;
+    align-items: flex-start;
   }
 }
 </style>
