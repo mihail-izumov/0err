@@ -34,7 +34,11 @@ function toggleTerm(step: string) {
 function onBodyScroll() {
   const el = bodyRef.value
   if (!el) return
-  compact.value = el.scrollTop > 32
+  if (!compact.value && el.scrollTop > 64) {
+    compact.value = true
+  } else if (compact.value && el.scrollTop < 12) {
+    compact.value = false
+  }
 }
 
 function onKey(event: KeyboardEvent) {
@@ -44,17 +48,30 @@ function onKey(event: KeyboardEvent) {
   }
 }
 
+function lockBackgroundScroll(lock: boolean) {
+  if (typeof document === 'undefined') return
+  if (lock) {
+    document.documentElement.classList.add('sheet-lock')
+    document.documentElement.style.overflow = 'hidden'
+    document.body.style.overflow = 'hidden'
+  } else {
+    document.documentElement.classList.remove('sheet-lock')
+    document.documentElement.style.overflow = ''
+    document.body.style.overflow = ''
+  }
+}
+
 watch(
   () => props.open,
   (isOpen) => {
     if (isOpen) {
       prevFocus = document.activeElement as HTMLElement | null
       prevFocus?.blur()
-      document.documentElement.classList.add('sheet-lock')
+      lockBackgroundScroll(true)
       window.addEventListener('keydown', onKey)
       requestAnimationFrame(() => sheetRef.value?.focus())
     } else {
-      document.documentElement.classList.remove('sheet-lock')
+      lockBackgroundScroll(false)
       window.removeEventListener('keydown', onKey)
       compact.value = false
       prevFocus?.focus({ preventScroll: true })
@@ -63,7 +80,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  document.documentElement.classList.remove('sheet-lock')
+  lockBackgroundScroll(false)
   window.removeEventListener('keydown', onKey)
 })
 </script>
@@ -212,6 +229,7 @@ onBeforeUnmount(() => {
   z-index: 50;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   outline: none;
 }
 
@@ -220,8 +238,10 @@ onBeforeUnmount(() => {
 }
 
 .sheet-bar {
-  padding: 10px 22px 16px;
-  border-bottom: 1px solid var(--light-line);
+  position: relative;
+  z-index: 2;
+  background: var(--light-paper);
+  padding: 10px 22px 14px;
   flex: none;
 }
 
@@ -340,7 +360,7 @@ onBeforeUnmount(() => {
 }
 
 .sheet-body {
-  padding: 16px 22px calc(24px + env(safe-area-inset-bottom));
+  padding: 8px 22px calc(24px + env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -357,7 +377,6 @@ onBeforeUnmount(() => {
 .sheet-picked.is-top {
   padding-bottom: 16px;
   margin-bottom: 16px;
-  border-bottom: 1px solid var(--light-line);
 }
 
 .sheet-chips {
@@ -396,14 +415,14 @@ onBeforeUnmount(() => {
 }
 
 .sheet-step {
-  padding: 13px 15px;
+  padding: 14px 16px;
   border-radius: 16px;
   background: var(--light-plate);
 }
 
 .sheet-step.is-now {
   background: #ffffff;
-  box-shadow: 0 2px 12px rgba(17, 17, 15, 0.06);
+  box-shadow: none;
 }
 
 .sheet-step-top {
@@ -447,7 +466,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(17, 17, 15, 0.05);
+  background: rgba(17, 17, 15, 0.06);
   font: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -479,7 +498,7 @@ onBeforeUnmount(() => {
   font-weight: 500;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(17, 17, 15, 0.05);
+  background: rgba(17, 17, 15, 0.06);
   color: var(--light-muted);
 }
 
@@ -492,7 +511,7 @@ onBeforeUnmount(() => {
   margin-top: 12px;
   border-radius: 16px;
   background: var(--light-plate);
-  padding: 13px 15px;
+  padding: 14px 16px;
 }
 
 .sheet-opt summary {
@@ -558,7 +577,6 @@ onBeforeUnmount(() => {
 .sheet-opt p {
   margin: 10px 0 0;
   padding-top: 10px;
-  border-top: 1px solid var(--light-line);
   font-size: 13px;
   line-height: 1.45;
   color: var(--light-muted);
