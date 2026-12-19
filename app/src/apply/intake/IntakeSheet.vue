@@ -82,7 +82,7 @@ onBeforeUnmount(() => {
     <div class="sheet-bar">
       <div class="sheet-grab" aria-hidden="true" />
       <div class="sheet-top">
-        <span class="sheet-ticket">{{ ticketId }}</span>
+        <span class="sheet-ticket">Талон {{ ticketId }}</span>
         <button class="sheet-x" type="button" aria-label="Закрыть" @click="emit('close')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
             <path d="M5.25 5.25l13.5 13.5M18.75 5.25l-13.5 13.5" />
