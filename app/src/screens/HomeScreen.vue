@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 import CheckAndBuy from '../components/CheckAndBuy.vue'
 import CheckupsNonstop from '../components/CheckupsNonstop.vue'
@@ -14,16 +14,105 @@ import type { InvitePartner } from '../invite/content'
 
 const invitePartner = shallowRef<InvitePartner | null>(null)
 
-onMounted(() => {
-  invitePartner.value = readPartner()
-})
-
 const heroEl = ref<HTMLElement | null>(null)
 const scrollTarget = ref<HTMLElement | null>(null)
 const transparentRef = ref<ComponentPublicInstance | null>(null)
 const transparentEl = computed(() => {
   const el = transparentRef.value?.$el
   return el instanceof HTMLElement ? el : null
+})
+
+const tipOpen = ref(false)
+const tipWrapEl = ref<HTMLElement | null>(null)
+
+const MONTHS_SHORT = [
+  'янв.',
+  'февр.',
+  'мар.',
+  'апр.',
+  'мая',
+  'июн.',
+  'июл.',
+  'авг.',
+  'сент.',
+  'окт.',
+  'нояб.',
+  'дек.',
+]
+const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
+
+function isRuHoliday(d: Date): boolean {
+  const y = d.getFullYear()
+  const m = d.getMonth() + 1
+  const day = d.getDate()
+  if (y === 2026 && m === 12 && day === 31) return true
+  if (y === 2027 && m === 1 && day >= 1 && day <= 10) return true
+  if (m === 2 && day === 23) return true
+  if (m === 3 && day === 8) return true
+  if (m === 5 && (day === 1 || day === 9)) return true
+  if (m === 6 && day === 12) return true
+  if (m === 11 && day === 4) return true
+  return false
+}
+
+function isBusinessDay(d: Date): boolean {
+  const dow = d.getDay()
+  if (dow === 0 || dow === 6) return false
+  return !isRuHoliday(d)
+}
+
+function addBusinessDays(start: Date, days: number): Date {
+  const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate())
+  let left = days
+  while (left > 0) {
+    cur.setDate(cur.getDate() + 1)
+    if (isBusinessDay(cur)) left -= 1
+  }
+  return cur
+}
+
+function formatShortDate(d: Date): string {
+  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}, ${WEEKDAYS_SHORT[d.getDay()]}`
+}
+
+const slaEstimate = computed(() => {
+  const now = new Date()
+  const ready = addBusinessDays(now, 3)
+  return {
+    todayLabel: formatShortDate(now),
+    readyLabel: formatShortDate(ready),
+  }
+})
+
+function toggleTip(e: MouseEvent) {
+  e.preventDefault()
+  e.stopPropagation()
+  tipOpen.value = !tipOpen.value
+}
+
+function onDocClick(e: MouseEvent) {
+  if (!tipOpen.value) return
+  const target = e.target
+  if (target instanceof Node && tipWrapEl.value && !tipWrapEl.value.contains(target)) {
+    tipOpen.value = false
+  }
+}
+
+function onDocKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && tipOpen.value) {
+    tipOpen.value = false
+  }
+}
+
+onMounted(() => {
+  invitePartner.value = readPartner()
+  document.addEventListener('click', onDocClick)
+  document.addEventListener('keydown', onDocKeydown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocClick)
+  document.removeEventListener('keydown', onDocKeydown)
 })
 </script>
 
@@ -44,7 +133,6 @@ const transparentEl = computed(() => {
           <div class="mp-notice">
             <a href="/apply#masterplan" class="mp-pill">
               <span class="mp-title">Мастерплан 2027</span>
-              <span class="mp-dot" aria-hidden="true">·</span>
               <span class="mp-btn">
                 <span>Чекап</span>
                 <svg
@@ -65,8 +153,7 @@ const transparentEl = computed(() => {
                 </svg>
               </span>
             </a>
-            <div class="mp-meta">
-              <span class="mp-term">Срок обработки: 3 дня</span>
+            <div ref="tipWrapEl" class="mp-meta">
               <span class="mp-peak">
                 <svg
                   xmlns="http://w3.org"
@@ -87,6 +174,32 @@ const transparentEl = computed(() => {
                 </svg>
                 <span>Пик заявок</span>
               </span>
+              <span class="mp-term">
+                <span>Срок обработки:</span>
+                <button
+                  type="button"
+                  class="mp-days-btn"
+                  :aria-expanded="tipOpen"
+                  aria-controls="mp-sla-tooltip"
+                  @click="toggleTip"
+                >
+                  3 дня
+                </button>
+              </span>
+              <div
+                v-if="tipOpen"
+                id="mp-sla-tooltip"
+                role="tooltip"
+                class="mp-tooltip"
+              >
+                <div class="mp-tip-fact">
+                  Если отправить заявку сегодня ({{ slaEstimate.todayLabel }}), разбор и первый ответ будут готовы
+                  <strong>до {{ slaEstimate.readyLabel }}</strong>.
+                </div>
+                <div class="mp-tip-note">
+                  Обычно отвечаем за 2 рабочих дня — сейчас из-за планирования 2027 года закладываем +1 день на проверку расчётов.
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -184,30 +297,31 @@ const transparentEl = computed(() => {
   display: none;
 }
 
-/* Плашка Мастерплан 2027 · Чекап и телеметрия срока */
+/* Инвертированный системный анонс Мастерплан 2027 · Чекап и телеметрия срока */
 .mp-notice {
   display: inline-flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
   margin-top: 18px;
   max-width: 100%;
 }
 .mp-pill {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 5px 5px 14px;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 5px 5px 5px 15px;
   border-radius: 999px;
-  background: var(--light-paper);
-  color: var(--light-ink);
+  background: var(--light-ink);
+  color: var(--light-on-ink);
   text-decoration: none;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 .mp-pill:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
 }
 .mp-pill:active {
   transform: translateY(0);
@@ -217,13 +331,8 @@ const transparentEl = computed(() => {
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.2;
-  color: var(--light-ink);
+  color: var(--light-on-ink);
   white-space: nowrap;
-}
-.mp-dot {
-  font-size: 13px;
-  line-height: 1;
-  color: var(--light-muted);
 }
 .mp-btn {
   display: inline-flex;
@@ -231,8 +340,8 @@ const transparentEl = computed(() => {
   gap: 5px;
   padding: 6px 11px;
   border-radius: 999px;
-  background: var(--light-ink);
-  color: var(--light-on-ink);
+  background: #ffffff;
+  color: var(--light-ink);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -243,35 +352,89 @@ const transparentEl = computed(() => {
   flex: none;
 }
 .mp-meta {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 12px;
   line-height: 1.2;
   color: var(--light-muted);
-}
-.mp-term {
-  letter-spacing: -0.01em;
 }
 .mp-peak {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
-  border-radius: 999px;
+  padding: 3px 7px;
+  border-radius: 6px;
   background: var(--light-plate);
   color: var(--light-ink);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1;
   white-space: nowrap;
 }
 .mp-peak svg {
   flex: none;
+  color: #c96a1b;
+}
+.mp-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.mp-days-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0 0 1px;
+  margin: 0;
+  font: inherit;
+  font-weight: 600;
   color: var(--light-ink);
+  border-bottom: 1px dashed var(--light-ink);
+  cursor: pointer;
+  line-height: 1.1;
+  transition: opacity 0.15s ease;
+}
+.mp-days-btn:hover {
+  opacity: 0.72;
+}
+.mp-tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: min(300px, calc(100vw - 32px));
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+}
+.mp-tip-fact {
+  color: var(--light-on-ink);
+}
+.mp-tip-fact strong {
+  font-weight: 600;
+  color: #ffffff;
+}
+.mp-tip-note {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.74);
 }
 
 @media (max-width: 999px) {
@@ -370,12 +533,15 @@ const transparentEl = computed(() => {
   }
   .mp-notice {
     order: -1;
-    align-items: flex-start;
     margin-top: 0;
     margin-bottom: 22px;
   }
   .mp-meta {
     justify-content: flex-start;
+  }
+  .mp-tooltip {
+    left: 0;
+    transform: none;
   }
   .lead h1 {
     margin: 0;
