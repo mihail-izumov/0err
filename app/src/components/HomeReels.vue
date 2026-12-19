@@ -34,6 +34,16 @@ function updateProgress() {
   thumbOffset.value = progress * (100 - widthPct)
 }
 
+function stopSmoothScroll() {
+  if (animFrameId !== null) {
+    cancelAnimationFrame(animFrameId)
+    animFrameId = null
+  }
+  if (trackEl.value) {
+    targetScrollLeft = trackEl.value.scrollLeft
+  }
+}
+
 function stepSmoothScroll() {
   const el = trackEl.value
   if (!el) {
@@ -77,6 +87,7 @@ function onTrackScroll() {
 }
 
 function open(reel: Reel) {
+  stopSmoothScroll()
   started.value = false
   current.value = reel
   nextTick(() => {
@@ -104,10 +115,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateProgress)
-  if (animFrameId !== null) {
-    cancelAnimationFrame(animFrameId)
-    animFrameId = null
-  }
+  stopSmoothScroll()
 })
 </script>
 
@@ -148,6 +156,7 @@ onBeforeUnmount(() => {
     <div
       ref="trackEl"
       class="track"
+      @pointerdown="stopSmoothScroll"
       @wheel="onTrackWheel"
       @scroll.passive="onTrackScroll"
     >
@@ -166,7 +175,9 @@ onBeforeUnmount(() => {
             muted
             playsinline
             preload="metadata"
+            disablePictureInPicture
             tabindex="-1"
+            @contextmenu.prevent
           />
           <span class="play" aria-hidden="true">
             <Play :size="22" :stroke-width="2.2" />
@@ -201,9 +212,12 @@ onBeforeUnmount(() => {
           :src="current.src"
           :poster="current.poster"
           controls
+          controlsList="nodownload noremoteplayback"
+          disablePictureInPicture
           playsinline
           autoplay
           preload="metadata"
+          @contextmenu.prevent
           @playing="started = true"
         />
         <img
@@ -275,20 +289,16 @@ onBeforeUnmount(() => {
   gap: 20px;
   width: 100vw;
   margin-left: calc(50% - 50vw);
+  margin-bottom: -14px;
   overflow-x: auto;
   overflow-y: visible;
   scrollbar-width: none;
-  padding: 20px 28px 28px;
+  padding: 20px 28px 46px;
   box-sizing: border-box;
   -webkit-overflow-scrolling: touch;
 }
 .track::-webkit-scrollbar {
   display: none;
-}
-@media (max-width: 739px) {
-  .track {
-    scroll-snap-type: x mandatory;
-  }
 }
 @media (min-width: 740px) {
   .track {
@@ -303,7 +313,6 @@ onBeforeUnmount(() => {
   box-shadow:
     0 14px 32px -6px rgba(46, 54, 39, 0.11),
     0 2px 6px rgba(46, 54, 39, 0.04);
-  scroll-snap-align: center;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .slot:hover {
