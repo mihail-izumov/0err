@@ -7,6 +7,17 @@ const current = ref<Reel | null>(null)
 const started = ref(false)
 const dialog = ref<HTMLDialogElement | null>(null)
 const player = ref<HTMLVideoElement | null>(null)
+const trackEl = ref<HTMLElement | null>(null)
+
+function onTrackWheel(e: WheelEvent) {
+  const el = trackEl.value
+  if (!el) return
+  if (el.scrollWidth <= el.clientWidth) return
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.deltaY !== 0) {
+    e.preventDefault()
+    el.scrollLeft += e.deltaY
+  }
+}
 
 function open(reel: Reel) {
   started.value = false
@@ -59,7 +70,7 @@ function close() {
         </g>
       </svg>
     </a>
-    <div class="track">
+    <div ref="trackEl" class="track" @wheel="onTrackWheel">
       <div v-for="reel in reels" :key="reel.src" class="slot">
         <button
           type="button"
@@ -80,7 +91,9 @@ function close() {
           <span class="play" aria-hidden="true">
             <Play :size="22" :stroke-width="2.2" />
           </span>
-          <span class="caption">{{ reel.title }}</span>
+          <span class="caption">
+            <span class="caption-text">{{ reel.title }}</span>
+          </span>
         </button>
       </div>
     </div>
@@ -181,25 +194,38 @@ function close() {
 }
 @media (min-width: 740px) {
   .track {
-    overflow: visible;
-    margin: 0;
-    padding-inline: 0;
+    margin: 0 -24px;
+    padding-inline: 28px;
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 24px,
+      #000 calc(100% - 24px),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 24px,
+      #000 calc(100% - 24px),
+      transparent 100%
+    );
   }
 }
 .slot {
   flex: none;
   border-radius: 16px;
   box-shadow:
-    0 14px 32px -6px rgba(26, 28, 24, 0.1),
-    0 2px 6px rgba(26, 28, 24, 0.04);
+    0 14px 32px -6px rgba(46, 54, 39, 0.11),
+    0 2px 6px rgba(46, 54, 39, 0.04);
   scroll-snap-align: center;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .slot:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 18px 38px -6px rgba(26, 28, 24, 0.14),
-    0 4px 10px rgba(26, 28, 24, 0.05);
+    0 18px 38px -6px rgba(46, 54, 39, 0.15),
+    0 4px 10px rgba(46, 54, 39, 0.05);
 }
 .card {
   position: relative;
@@ -248,14 +274,29 @@ function close() {
   right: 0;
   bottom: 0;
   left: 0;
-  padding: 28px 10px 10px;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--light-ink) 78%, transparent));
+  height: 82%;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px 12px 12px;
+  background: linear-gradient(
+    to top,
+    rgba(46, 54, 39, 0.84) 0%,
+    rgba(46, 54, 39, 0.56) 24%,
+    rgba(46, 54, 39, 0.24) 52%,
+    rgba(46, 54, 39, 0.06) 78%,
+    rgba(46, 54, 39, 0) 100%
+  );
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.caption-text {
   font-family: 'CHC-Inter-Tight', 'Helvetica Neue', sans-serif;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.02em;
   text-align: left;
+  color: var(--light-on-ink);
 }
 .player {
   padding: 24px;
