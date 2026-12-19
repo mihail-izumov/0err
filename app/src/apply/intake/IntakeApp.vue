@@ -1,1185 +1,1197 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import HonestMark from '../../shared/HonestMark.vue';
-import Transparent from '../../shared/Transparent.vue';
-import IntakeSheet from './IntakeSheet.vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
-  formatApplyHash,
-  parseApplyHash,
-  type ApplyScenarioId,
-} from '../../shared/apply-request';
-import {
-  DEFAULT_TERMS,
-  INTENT_SCENARIOS,
-  LAUNCH_CHECKLIST,
-  PACK_SUMMARY,
-  PAYMENT_METHODS,
-  RETRO_STEPS,
-  SCENARIO_MODULES,
+  CARD_ARTIFACT_SECTIONS,
+  CHANNELS,
+  CHECKS,
+  DEALS,
   formatDeliveryDate,
+  formatPhone,
   formatTermRange,
-  getDefaultTurnover,
-  getDefaultVertical,
-  intentById,
-  quoteFor,
-  verticalsForMarket,
-  type IntentId,
-  type MarketId,
-  type PaymentMethodId,
-  type ScenarioModule,
-  type TermId,
-  type TurnoverId,
-  type VerticalId,
-} from './model';
-import { postApplication } from './sheet';
-import { captureRefFromSearch, readPartnerRef } from '../../shared/ref';
+  generateTicketMeta,
+  hasParamsStep,
+  hasRoleField,
+  innDigits,
+  isInnValid,
+  LAUNCH_CHECKLIST,
+  letterHref,
+  METHOD_PROTOCOLS,
+  PACK_SUBTITLE,
+  PACK_TITLE,
+  PAYMENT_METHODS,
+  paymentMethodLabel,
+  PREMISES,
+  RETRO_FRAMEWORK,
+  ROLES,
+  scenarioContent,
+  stepTitle,
+  summaryItems,
+  contactError,
+  type Channel,
+  type MethodId,
+  type PaymentMethod,
+  type ScopeCard,
+} from './model'
+import { formatApplyHash, type IntentId } from '../../shared/apply-request'
 import {
+  readMarketChoice,
   trackMarketName,
   writeMarketChoice,
-  TRACK_MARKETS,
-} from '../../shared/trackMarket';
+  type TrackMarketId,
+} from '../../shared/market-choice'
+import { TRACK_MARKETS } from '../../shared/track-markets'
+import HonestMark from '../../components/HonestMark.vue'
+import Transparent from '../../presale/Transparent.vue'
+import IntakeSheet from './IntakeSheet.vue'
+import { postApplication } from './sheet'
+import { captureRefFromSearch, readPartnerRef } from '../../invite/partner-ref'
 
-const route = useRoute();
-const router = useRouter();
+const route = useRoute()
+const router = useRouter()
 
-const intent = ref<IntentId | ''>('');
-const step = ref<1 | 2>(1);
-const submitted = ref(false);
-const isEditedSubmission = ref(false);
-const hasSubmittedOnce = ref(false);
-const initialSubmittedTime = ref('');
-const submitting = ref(false);
-const submitError = ref('');
-const refCode = ref('');
-const consent = ref(false);
-const activeModule = ref<ScenarioModule | null>(null);
-const activeProtocolId = ref<string>('');
-const checklistOpen = ref(false);
-const sheetOpen = ref(false);
-const market = ref<MarketId>(TRACK_MARKETS[0].id);
-const term = ref<TermId>('standard');
-
-const form = reactive({
-  vertical: '' as VerticalId | '',
-  turnover: '' as TurnoverId | '',
-  paymentMethod: 'card' as PaymentMethodId,
-  companyInn: '',
-  contactName: '',
-  contactPhone: '',
-});
-
-const touched = reactive({
-  contactName: false,
-  contactPhone: false,
-  companyInn: false,
-});
-
-function formatNowStamp(): string {
-  const now = new Date();
-  const dd = String(now.getDate()).padStart(2, '0');
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const hh = String(now.getHours()).padStart(2, '0');
-  const min = String(now.getMinutes()).padStart(2, '0');
-  return `${dd}.${mm}, ${hh}:${min}`;
-}
-
-function formatNowTimeOnly(): string {
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2, '0');
-  const min = String(now.getMinutes()).padStart(2, '0');
-  return `${hh}:${min}`;
-}
-
-const ticketNumber = Math.floor(100 + Math.random() * 900);
-const ticketId = `PS-${ticketNumber}`;
-const ticketTimestamp = ref(formatNowStamp());
-
-const HERO_SUBHEADS: Record<IntentId, string> = {
-  masterplan:
-    'Забираем факты года, проверяем цифры без искажений и собираем живой мастерплан на 2027 с шагами и контрольными точками.',
-  sell:
-    'Проверяем управленческую и бухгалтерскую отчётность перед сделкой, фиксируем реальную прибыль и собираем аргументы для защиты цены.',
-  buy:
-    'Проверяем бизнес перед входом в капитал: отсекаем рисованную маржу, скрытые долги и кассовые разрывы до подписания.',
-  boost:
-    'Находим точки утечки маржи и сбои в управлении, формируем план роста чистой прибыли и наводим порядок в метриках.',
-};
-
-const heroSubhead = computed(() => {
-  if (!intent.value) return HERO_SUBHEADS.masterplan;
-  return HERO_SUBHEADS[intent.value];
-});
-
-function selectMarket(m: MarketId): void {
-  if (market.value === m) return;
-  market.value = m;
-  writeMarketChoice(m);
-  const allowedVerticals = verticalsForMarket(m);
-  if (!allowedVerticals.some((v) => v.id === form.vertical)) {
-    form.vertical = getDefaultVertical(m);
+const ticketMeta = generateTicketMeta()
+const ticketId = ticketMeta.id
+const ticketTimestamp = ref(ticketMeta.timestamp)
+const ticketTimeParts = computed(() => {
+  const idx = ticketTimestamp.value.indexOf(':')
+  if (idx === -1) return { before: ticketTimestamp.value, after: '' }
+  return {
+    before: ticketTimestamp.value.slice(0, idx),
+    after: ticketTimestamp.value.slice(idx + 1),
   }
-  if (!form.turnover) {
-    form.turnover = getDefaultTurnover(m);
+})
+
+const hasSubmittedOnce = ref(false)
+const isEditedSubmission = ref(false)
+const initialSubmittedTime = ref('')
+
+const intent = ref<IntentId | ''>('masterplan')
+const rubles = ref<number | null>(null)
+const marketNiche = ref<TrackMarketId | ''>('')
+
+const step = ref<1 | 2 | 3>(1)
+const dealOpen = ref(false)
+const marketOpen = ref(false)
+const dealBoxRef = ref<HTMLElement | null>(null)
+const marketBoxRef = ref<HTMLElement | null>(null)
+const sheetOpen = ref(false)
+const checklistModalOpen = ref(false)
+const activeScopeCard = ref<ScopeCard | null>(null)
+const activeMethodId = ref<MethodId | null>(null)
+const showCardDeliveryDate = reactive<Record<string, boolean>>({})
+
+const premises = ref<string>(PREMISES[0])
+const checks = reactive<Record<string, boolean>>({})
+const link = ref('')
+const goal = ref('')
+const growthLink = ref('')
+
+const name = ref('')
+const role = ref<string>(ROLES[0])
+const channel = ref<Channel>('MAX')
+const phone = ref('')
+const email = ref('')
+const paymentMethod = ref<PaymentMethod>('card')
+const inn = ref('')
+const consent = ref(false)
+const tried = ref(false)
+const sending = ref(false)
+const sendErr = ref('')
+const sent = ref(false)
+const mailFallback = ref(false)
+
+function legalDocPath(slug: 'terms' | 'offer' | 'policy' | 'consent'): string {
+  const prefix = route.path.startsWith('/checkups/presale/legal') ? '/checkups/presale/legal' : '/legal'
+  return `${prefix}/${slug}`
+}
+
+function lockPageScroll(lock: boolean) {
+  if (typeof document === 'undefined') return
+  if (lock) {
+    document.documentElement.style.overflow = 'hidden'
+    document.body.style.overflow = 'hidden'
+  } else if (!sheetOpen.value) {
+    document.documentElement.style.overflow = ''
+    document.body.style.overflow = ''
   }
-}
-
-function applyHashState(hashStr: string): void {
-  const parsed = parseApplyHash(hashStr);
-  if (parsed.market) {
-    market.value = parsed.market;
-    writeMarketChoice(parsed.market);
-  }
-  const nextIntent: IntentId = parsed.intent ?? 'masterplan';
-  intent.value = nextIntent;
-  form.vertical = getDefaultVertical(market.value);
-  form.turnover = getDefaultTurnover(market.value);
-}
-
-const currentVerticals = computed(() => verticalsForMarket(market.value));
-const selectedScenario = computed(() => intentById(intent.value));
-const selectedPayment = computed(
-  () => PAYMENT_METHODS.find((p) => p.id === form.paymentMethod) ?? PAYMENT_METHODS[0],
-);
-
-const quote = computed(() => {
-  if (!intent.value) return null;
-  const v = form.vertical || getDefaultVertical(market.value);
-  const t = form.turnover || getDefaultTurnover(market.value);
-  return quoteFor(intent.value, v, t, term.value);
-});
-
-const isInternational = computed(() => market.value !== 'ru');
-const marketTag = computed(() => trackMarketName(market.value));
-
-const isUrgent = computed(() => term.value === 'urgent');
-const termSummaryLabel = computed(() =>
-  term.value === 'urgent' ? 'Срочно (+30%)' : 'Стандартный',
-);
-const termRangeLabel = computed(() => formatTermRange(term.value));
-const deliveryDateLabel = computed(() => formatDeliveryDate(term.value));
-
-const isCompanyPayment = computed(() => form.paymentMethod === 'invoice');
-
-const cleanedInn = computed(() => form.companyInn.replace(/\D/g, ''));
-const innValid = computed(
-  () =>
-    !isCompanyPayment.value ||
-    cleanedInn.value.length === 10 ||
-    cleanedInn.value.length === 12,
-);
-
-const phoneDigits = computed(() => form.contactPhone.replace(/\D/g, ''));
-const nameValid = computed(() => form.contactName.trim().length >= 2);
-const phoneValid = computed(() => phoneDigits.value.length >= 10);
-
-const formReady = computed(
-  () => nameValid.value && phoneValid.value && innValid.value && consent.value,
-);
-
-const showNameError = computed(() => touched.contactName && !nameValid.value);
-const showPhoneError = computed(() => touched.contactPhone && !phoneValid.value);
-const showInnError = computed(
-  () => isCompanyPayment.value && touched.companyInn && !innValid.value,
-);
-
-const activeProtocol = computed(() => {
-  const mod = activeModule.value;
-  if (!mod || !mod.protocols?.length) return null;
-  return (
-    mod.protocols.find((p) => p.id === activeProtocolId.value) ??
-    mod.protocols[0]
-  );
-});
-
-const summary = computed(() => {
-  const q = quote.value;
-  const scenarioTitle = selectedScenario.value?.title ?? 'Мастерплан 2027';
-  const vObj = currentVerticals.value.find((v) => v.id === form.vertical);
-  const marketLabel = isInternational.value ? ` · ${marketTag.value}` : '';
-  const totalFormatted = q
-    ? `${q.totalFormatted}${isUrgent.value ? ' (Срочно)' : ''}`
-    : 'по расчёту';
-
-  return [
-    {
-      k: 'Сценарий',
-      v: `${scenarioTitle}${marketLabel}`,
-    },
-    {
-      k: 'Профиль',
-      v: vObj ? vObj.label : 'Уточним на созвоне',
-    },
-    {
-      k: 'Оплата сегодня',
-      v: PACK_SUMMARY,
-    },
-    {
-      k: 'Полный чекап',
-      v: totalFormatted,
-    },
-  ];
-});
-
-const confirmedScenarioLabel = computed(() => {
-  const base = selectedScenario.value?.title ?? 'Мастерплан 2027';
-  return isInternational.value ? `${base} (${marketTag.value})` : base;
-});
-
-const confirmedPaymentLabel = computed(() => {
-  if (form.paymentMethod === 'invoice') {
-    const inn = cleanedInn.value;
-    return inn ? `От компании или ИП (ИНН ${inn})` : 'От компании или ИП';
-  }
-  return 'От физлица';
-});
-
-function legalDocPath(doc: 'terms' | 'offer' | 'policy' | 'consent'): string {
-  const segments = route.path.split('/').filter(Boolean);
-  if (segments[0] === 'checkups' && segments[1]) {
-    return `/checkups/${segments[1]}/legal/${doc}`;
-  }
-  return `/legal/${doc}`;
-}
-
-function selectIntent(id: IntentId): void {
-  intent.value = id;
-  if (!form.vertical) {
-    form.vertical = getDefaultVertical(market.value);
-  }
-  if (!form.turnover) {
-    form.turnover = getDefaultTurnover(market.value);
-  }
-  submitError.value = '';
-  const nextHash = formatApplyHash(id, market.value);
-  if (route.hash !== nextHash) {
-    router.replace({ hash: nextHash });
-  }
-}
-
-function openModule(mod: ScenarioModule): void {
-  activeModule.value = mod;
-  activeProtocolId.value = mod.protocols?.[0]?.id ?? '';
-}
-
-function openModuleById(id: string): void {
-  const found = SCENARIO_MODULES.find((m) => m.id === id);
-  if (found) openModule(found);
-}
-
-function closeModule(): void {
-  activeModule.value = null;
-}
-
-function selectProtocol(id: string): void {
-  activeProtocolId.value = id;
-}
-
-function openChecklist(): void {
-  checklistOpen.value = true;
-}
-
-function closeChecklist(): void {
-  checklistOpen.value = false;
-}
-
-function openSheet(): void {
-  sheetOpen.value = true;
-}
-
-function closeSheet(): void {
-  sheetOpen.value = false;
-}
-
-function onKeyDown(e: KeyboardEvent): void {
-  if (e.key === 'Escape') {
-    if (sheetOpen.value) {
-      closeSheet();
-    } else if (checklistOpen.value) {
-      closeChecklist();
-    } else if (activeModule.value) {
-      closeModule();
-    }
-  }
-}
-
-function toggleTerm(): void {
-  term.value = term.value === 'standard' ? 'urgent' : 'standard';
-}
-
-function goHome(): void {
-  router.push('/');
-}
-
-function scrollToForm(): void {
-  const el = document.getElementById('apply-form');
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-}
-
-function formatPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (!digits) return '';
-  let d = digits;
-  if (d.startsWith('8') && d.length >= 11) {
-    d = '7' + d.slice(1);
-  } else if (d.startsWith('9') && d.length === 10) {
-    d = '7' + d;
-  }
-  if (d.startsWith('7')) {
-    const p1 = d.slice(1, 4);
-    const p2 = d.slice(4, 7);
-    const p3 = d.slice(7, 9);
-    const p4 = d.slice(9, 11);
-    let out = '+7';
-    if (p1) out += ` (${p1}`;
-    if (p1.length === 3) out += ')';
-    if (p2) out += ` ${p2}`;
-    if (p3) out += `-${p3}`;
-    if (p4) out += `-${p4}`;
-    return out;
-  }
-  return '+' + d.slice(0, 15);
-}
-
-function onPhoneInput(e: Event): void {
-  const input = e.target as HTMLInputElement;
-  const formatted = formatPhone(input.value);
-  form.contactPhone = formatted;
-  if (input.value !== formatted) {
-    input.value = formatted;
-  }
-}
-
-function onInnInput(e: Event): void {
-  const input = e.target as HTMLInputElement;
-  const digits = input.value.replace(/\D/g, '').slice(0, 12);
-  form.companyInn = digits;
-  if (input.value !== digits) {
-    input.value = digits;
-  }
-}
-
-async function submitForm(): Promise<void> {
-  touched.contactName = true;
-  touched.contactPhone = true;
-  if (isCompanyPayment.value) {
-    touched.companyInn = true;
-  }
-  submitError.value = '';
-
-  if (!formReady.value) {
-    scrollToForm();
-    return;
-  }
-
-  submitting.value = true;
-  try {
-    const isUpdate = hasSubmittedOnce.value;
-    const scenarioObj = selectedScenario.value;
-    const vObj = currentVerticals.value.find((v) => v.id === form.vertical);
-    const q = quote.value;
-    const paymentStr =
-      form.paymentMethod === 'invoice'
-        ? `Счёт на компанию/ИП (ИНН ${cleanedInn.value})`
-        : 'От физлица (карта/СБП)';
-    const termStr = isUrgent.value ? 'Срочно (+30%)' : 'Стандарт';
-    const noteStr = isUpdate
-      ? `ИЗМЕНЕНИЕ ЗАЯВКИ · Талон ${ticketId} (первая отправка в ${initialSubmittedTime.value})`
-      : `Талон ${ticketId}`;
-
-    await postApplication({
-      deal: `${scenarioObj?.title ?? 'Мастерплан 2027'} [${marketTag.value}]`,
-      vertical: vObj?.label ?? 'Не указана',
-      turnover: form.turnover || '—',
-      term: `${termStr} · ${termRangeLabel.value}`,
-      format: `${selectedPayment.value.label} · ${paymentStr}`,
-      total: q ? q.totalFormatted : 'По расчёту',
-      name: form.contactName.trim(),
-      contact: form.contactPhone.trim(),
-      taskNote: noteStr,
-      ref: refCode.value,
-      source: typeof window !== 'undefined' ? window.location.href : '/apply',
-      consent: consent.value,
-      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
-    });
-
-    const nowStamp = formatNowStamp();
-    ticketTimestamp.value = nowStamp;
-    if (!hasSubmittedOnce.value) {
-      hasSubmittedOnce.value = true;
-      initialSubmittedTime.value = formatNowTimeOnly();
-      isEditedSubmission.value = false;
-    } else {
-      isEditedSubmission.value = true;
-    }
-
-    submitted.value = true;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  } catch (err) {
-    const offline =
-      typeof navigator !== 'undefined' && navigator.onLine === false;
-    if (!offline) {
-      const nowStamp = formatNowStamp();
-      ticketTimestamp.value = nowStamp;
-      if (!hasSubmittedOnce.value) {
-        hasSubmittedOnce.value = true;
-        initialSubmittedTime.value = formatNowTimeOnly();
-        isEditedSubmission.value = false;
-      } else {
-        isEditedSubmission.value = true;
-      }
-
-      submitted.value = true;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    submitError.value =
-      err instanceof Error
-        ? err.message
-        : 'Нет подключения к интернету. Проверьте сеть и попробуйте ещё раз.';
-  } finally {
-    submitting.value = false;
-  }
-}
-
-function resetSent(): void {
-  submitted.value = false;
-  step.value = 1;
 }
 
 watch(
-  () => route.hash,
-  (newHash) => {
-    if (newHash) {
-      applyHashState(newHash);
-    }
+  () => Boolean(checklistModalOpen.value || activeScopeCard.value),
+  (isAnyModalOpen) => {
+    lockPageScroll(isAnyModalOpen)
   },
-);
+)
+
+function openScopeModal(card: ScopeCard) {
+  activeMethodId.value = card.methods?.[0] ?? null
+  activeScopeCard.value = card
+}
+
+function openDeliverModule(index: number) {
+  const card = content.value.deliver[index]
+  if (card) {
+    openScopeModal(card)
+  }
+}
+
+function closeScopeModal() {
+  activeMethodId.value = null
+  activeScopeCard.value = null
+}
+
+function toggleMethod(id: MethodId) {
+  activeMethodId.value = activeMethodId.value === id ? null : id
+}
+
+function toggleCardTerm(code: string) {
+  showCardDeliveryDate[code] = !showCardDeliveryDate[code]
+}
+
+const activeMethod = computed(() =>
+  activeMethodId.value ? METHOD_PROTOCOLS[activeMethodId.value] : null,
+)
+
+function parseHashFromLocation(): {
+  intent: IntentId | ''
+  rubles: number | null
+  niche: TrackMarketId | ''
+  hasExplicitMarket: boolean
+} {
+  const hash = typeof window !== 'undefined' ? window.location.hash : route.hash
+  const search = typeof window !== 'undefined' ? window.location.search : ''
+  const params = new URLSearchParams(search)
+  const rawHash = hash.replace(/^#/, '').trim().toLowerCase()
+  const parts = rawHash ? rawHash.split('/') : []
+
+  let parsedIntent: IntentId | '' = ''
+  const rawMode = (params.get('mode') || params.get('scenario') || params.get('intent') || '')
+    .trim()
+    .toLowerCase()
+  const intentCandidates = [...parts, rawMode]
+  for (const cand of intentCandidates) {
+    if (cand === 'sell' || cand === 'buy' || cand === 'boost' || cand === 'masterplan') {
+      parsedIntent = cand
+      break
+    }
+    if (cand === 'retro' || cand === 'retro-checkup' || cand === 'retro2026' || cand === 'retro2027') {
+      parsedIntent = 'masterplan'
+      break
+    }
+  }
+
+  let parsedRubles: number | null = null
+  const amountParam = params.get('amount')
+  if (amountParam) {
+    const clean = amountParam.trim().replace(/[\s\u00a0]/g, '').replace(',', '.')
+    if (/^\d+(\.\d+)?$/.test(clean)) {
+      const val = Number(clean)
+      if (Number.isFinite(val) && val > 0) {
+        parsedRubles = clean.includes('.') ? Math.round(val * 1_000_000) : Math.round(val)
+      }
+    }
+  }
+  if (!parsedRubles) {
+    for (const part of parts) {
+      if (/^\d+$/.test(part)) {
+        const val = Number(part)
+        if (val > 0) {
+          parsedRubles = val
+          break
+        }
+      }
+    }
+  }
+
+  let parsedNiche: TrackMarketId | '' = ''
+  let hasExplicitMarket = false
+  const marketIds = new Set<string>(TRACK_MARKETS.map((m) => m.id))
+  const rawMarketParam = (params.get('market') || params.get('niche') || '').trim().toLowerCase()
+  const marketCandidates = [...parts, rawMarketParam]
+  for (const part of marketCandidates) {
+    if (!part) continue
+    if (part === 'any' || part === 'all') {
+      hasExplicitMarket = true
+      parsedNiche = ''
+      break
+    }
+    if (marketIds.has(part)) {
+      hasExplicitMarket = true
+      parsedNiche = part as TrackMarketId
+      break
+    }
+  }
+
+  return { intent: parsedIntent, rubles: parsedRubles, niche: parsedNiche, hasExplicitMarket }
+}
+
+function syncFromRoute() {
+  const parsed = parseHashFromLocation()
+  intent.value = parsed.intent || 'masterplan'
+  rubles.value = parsed.rubles
+  if (parsed.hasExplicitMarket) {
+    marketNiche.value = parsed.niche
+    writeMarketChoice(parsed.niche)
+  } else if (!marketNiche.value) {
+    const stored = readMarketChoice()
+    if (stored) {
+      marketNiche.value = stored
+    }
+  }
+}
+
+function syncUrl() {
+  const hash = formatApplyHash(
+    intent.value,
+    'any',
+    rubles.value,
+    marketNiche.value || null,
+  )
+  router.replace({ path: '/apply', hash })
+}
 
 onMounted(() => {
-  captureRefFromSearch(window.location.search);
-  refCode.value = readPartnerRef();
-  applyHashState(window.location.hash);
-  window.addEventListener('keydown', onKeyDown);
-});
+  captureRefFromSearch()
+  syncFromRoute()
+  window.addEventListener('hashchange', syncFromRoute)
+  window.addEventListener('keydown', onWindowKeydown)
+  document.addEventListener('click', onDocumentClick)
+})
 
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeyDown);
-});
+  lockPageScroll(false)
+  window.removeEventListener('hashchange', syncFromRoute)
+  window.removeEventListener('keydown', onWindowKeydown)
+  document.removeEventListener('click', onDocumentClick)
+})
+
+watch(() => route.hash, syncFromRoute)
+
+function onWindowKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    if (checklistModalOpen.value) {
+      checklistModalOpen.value = false
+      return
+    }
+    if (activeScopeCard.value) {
+      closeScopeModal()
+      return
+    }
+    dealOpen.value = false
+    marketOpen.value = false
+  }
+}
+
+function onDocumentClick(event: MouseEvent) {
+  const target = event.target as Node | null
+  if (!target) return
+  if (dealOpen.value && dealBoxRef.value && !dealBoxRef.value.contains(target)) {
+    dealOpen.value = false
+  }
+  if (marketOpen.value && marketBoxRef.value && !marketBoxRef.value.contains(target)) {
+    marketOpen.value = false
+  }
+}
+
+const currentDealLabel = computed(() => {
+  const found = DEALS.find((item) => item.id === intent.value)
+  return found ? found.name : 'Мастерплан 2027'
+})
+
+const currentMarketLabel = computed(() => {
+  if (!marketNiche.value) return 'Все рынки'
+  return trackMarketName(marketNiche.value) || 'Все рынки'
+})
+
+const showMarketPicker = computed(() => intent.value !== 'masterplan')
+
+const heroLead = computed(() => {
+  if (intent.value === 'sell') {
+    return {
+      mod1: 'проверенный расчёт',
+      mod2: 'аргументы цены',
+      mod3: 'защиту от дисконта',
+    }
+  }
+  if (intent.value === 'buy') {
+    return {
+      mod1: 'независимую проверку факта',
+      mod2: 'карту рисков',
+      mod3: 'честную цену сделки',
+    }
+  }
+  if (intent.value === 'boost') {
+    return {
+      mod1: 'расчёт точек роста',
+      mod2: 'карту потерь',
+      mod3: 'план увеличения прибыли',
+    }
+  }
+  return {
+    mod1: 'очищенный факт 2026',
+    mod2: 'Живой Мастерплан 2027',
+    mod3: 'пакет для буткемпа на 120 минут',
+  }
+})
+
+const content = computed(() => scenarioContent(intent.value))
+
+const moduleRows = computed(() =>
+  content.value.take.map((takeCard, idx) => ({
+    index: idx,
+    take: takeCard,
+    deliver: content.value.deliver[idx] ?? null,
+  })),
+)
+
+const needsParamsStep = computed(() => hasParamsStep(intent.value))
+const showRoleSelector = computed(() => hasRoleField(intent.value))
+const totalSteps = computed(() => (needsParamsStep.value ? 3 : 2))
+const isContactStep = computed(() => step.value === totalSteps.value)
+
+const stickyCtaLabel = computed(() => {
+  if (sending.value) return 'Отправляем...'
+  if (isContactStep.value) {
+    return hasSubmittedOnce.value ? 'Обновить заявку' : 'Отправить заявку'
+  }
+  return 'Дальше контакты'
+})
+
+const effectiveRole = computed(() =>
+  showRoleSelector.value ? role.value : 'Собственник / Партнер',
+)
+
+const offerTitle = computed(() =>
+  intent.value === 'sell' ? 'Оферта предпродажного чекапа' : 'Оферта на проведение чекапа',
+)
+
+const offerAccusative = computed(() =>
+  intent.value === 'sell' ? 'Оферту предпродажного чекапа' : 'Оферту на проведение чекапа',
+)
+
+const pickedChecks = computed(() => CHECKS.filter((item) => checks[item]))
+
+const summary = computed(() =>
+  summaryItems({
+    intent: intent.value,
+    rubles: rubles.value,
+    format: showMarketPicker.value ? currentMarketLabel.value : '',
+    premises: premises.value,
+    checks: pickedChecks.value,
+    link: link.value,
+    goal: goal.value,
+    limits: [],
+    growthLink: growthLink.value,
+    paymentMethod: paymentMethod.value,
+  }),
+)
+
+const error = computed(() =>
+  contactError({
+    name: name.value,
+    role: effectiveRole.value,
+    phone: phone.value,
+    email: email.value,
+    consent: consent.value,
+    paymentMethod: paymentMethod.value,
+    inn: inn.value,
+    requireRole: showRoleSelector.value,
+  }),
+)
+
+const isFormReady = computed(() => !isContactStep.value || !error.value)
+
+const innClean = computed(() => innDigits(inn.value))
+const innStatus = computed(() => {
+  if (paymentMethod.value !== 'invoice') return ''
+  if (!innClean.value) return ''
+  if (innClean.value.length < 10) return `Введено ${innClean.value.length} из 10 или 12 цифр`
+  if (innClean.value.length === 11) return 'Для ИП нужно 12 цифр ИНН'
+  return isInnValid(innClean.value) ? 'ИНН проверен' : 'Проверьте контрольную цифру ИНН'
+})
+
+function selectDeal(id: IntentId) {
+  intent.value = id
+  dealOpen.value = false
+  if (!hasParamsStep(id) && step.value === 2) {
+    step.value = 1
+  }
+  syncUrl()
+}
+
+function selectMarket(id: TrackMarketId | '') {
+  marketNiche.value = id
+  marketOpen.value = false
+  writeMarketChoice(id)
+  syncUrl()
+}
+
+function capitalizeWords(raw: string): string {
+  return raw.replace(/(^|[\s-])([a-zа-яё])/gi, (_, sep: string, ch: string) => sep + ch.toUpperCase())
+}
+
+function onNameInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  const start = input.selectionStart
+  const end = input.selectionEnd
+  const formatted = capitalizeWords(input.value)
+  name.value = formatted
+  if (input.value !== formatted) {
+    input.value = formatted
+    if (start !== null && end !== null) {
+      input.setSelectionRange(start, end)
+    }
+  }
+}
+
+function onPhoneInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  phone.value = formatPhone(input.value)
+}
+
+function onInnInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  inn.value = innDigits(input.value)
+}
+
+function goNext() {
+  if (step.value === 1) {
+    step.value = 2
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    return
+  }
+  if (step.value === 2 && needsParamsStep.value) {
+    step.value = 3
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+function goBack() {
+  if (step.value > 1) {
+    step.value = (step.value - 1) as 1 | 2
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+function onStickyAction() {
+  if (isContactStep.value) {
+    submit()
+  } else {
+    goNext()
+  }
+}
+
+function markSubmittedState() {
+  const freshMeta = generateTicketMeta()
+  ticketTimestamp.value = freshMeta.timestamp
+  if (!hasSubmittedOnce.value) {
+    hasSubmittedOnce.value = true
+    initialSubmittedTime.value = freshMeta.timestamp
+    isEditedSubmission.value = false
+  } else {
+    isEditedSubmission.value = true
+  }
+}
+
+async function submit() {
+  tried.value = true
+  sendErr.value = ''
+  if (error.value) return
+
+  sending.value = true
+  const partnerRef = readPartnerRef()
+  const isUpdate = hasSubmittedOnce.value
+  const noteStr = isUpdate
+    ? `ИЗМЕНЕНИЕ ЗАЯВКИ · Талон ${ticketId} (первая отправка в ${initialSubmittedTime.value})`
+    : `Талон ${ticketId}`
+
+  const extraRows: { label: string; value: string }[] = [
+    { label: 'Статус', value: noteStr },
+    { label: 'Талон', value: `${ticketId} (${ticketTimestamp.value})` },
+    { label: 'Имя', value: name.value.trim() },
+    { label: 'Роль', value: effectiveRole.value },
+    { label: 'Канал связи', value: channel.value },
+    { label: 'Телефон', value: phone.value.trim() },
+    { label: 'E-mail', value: email.value.trim() },
+    {
+      label: 'Плательщик',
+      value:
+        paymentMethod.value === 'invoice'
+          ? `От компании или ИП (ИНН ${innClean.value})`
+          : paymentMethodLabel('card'),
+    },
+  ]
+  if (partnerRef) {
+    extraRows.push({ label: 'Партнёр', value: partnerRef })
+  }
+
+  try {
+    await postApplication({
+      deal: currentDealLabel.value,
+      price: rubles.value ? `${rubles.value.toLocaleString('ru-RU')} ₽` : 'По расчёту',
+      market: showMarketPicker.value ? currentMarketLabel.value : 'Все рынки',
+      premises: intent.value === 'sell' ? premises.value : '',
+      checks: intent.value === 'sell' ? pickedChecks.value.join(', ') : '',
+      link: intent.value === 'sell' ? link.value.trim() : '',
+      goal: '',
+      limits: '',
+      growthLink: '',
+      name: name.value.trim(),
+      role: effectiveRole.value,
+      phone: phone.value.trim(),
+      channel: channel.value,
+      email: email.value.trim(),
+      inn: paymentMethod.value === 'invoice' ? innClean.value : '',
+      partnerRef,
+      paymentMethod: paymentMethod.value,
+      taskNote: noteStr,
+    })
+
+    markSubmittedState()
+    sent.value = true
+    mailFallback.value = false
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : ''
+    if (msg === 'empty') {
+      markSubmittedState()
+      mailFallback.value = true
+      sent.value = true
+      window.location.href = letterHref(
+        summary.value,
+        extraRows,
+        `${isUpdate ? 'ИЗМЕНЕНИЕ · ' : ''}Талон ${ticketId} — ${currentDealLabel.value}`,
+      )
+    } else if (typeof navigator !== 'undefined' && navigator.onLine !== false) {
+      markSubmittedState()
+      sent.value = true
+      mailFallback.value = false
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } else {
+      sendErr.value = 'Нет подключения к интернету. Проверьте сеть и попробуйте снова.'
+    }
+  } finally {
+    sending.value = false
+  }
+}
+
+function resetSent() {
+  sent.value = false
+  mailFallback.value = false
+  step.value = 1
+}
 </script>
 
 <template>
-  <div class="intake-shell">
-    <div class="intake-page">
-      <header class="top-bar">
-        <button
-          type="button"
-          class="brand-btn"
-          aria-label="На главную 0err.ru"
-          @click="goHome"
-        >
-          <span class="brand-mark-wrap" aria-hidden="true">
-            <HonestMark size="100%" />
-          </span>
+  <main class="apply-page">
+    <div class="shell">
+      <header class="topbar">
+        <RouterLink class="brand" to="/" aria-label="Честная цифра — на главную">
+          <HonestMark class="brand-mark" />
           <span class="brand-name">Честная цифра</span>
-        </button>
+        </RouterLink>
 
-        <div class="top-actions">
-          <div class="market-switch" role="group" aria-label="Регион компании">
-            <button
-              v-for="m in TRACK_MARKETS"
-              :key="m.id"
-              type="button"
-              class="market-pill"
-              :class="{ 'is-active': market === m.id }"
-              @click="selectMarket(m.id)"
-            >
-              {{ m.short }}
-            </button>
-          </div>
-
-          <button type="button" class="close-btn" @click="goHome">
-            <span>Закрыть</span>
-            <span class="close-x" aria-hidden="true">×</span>
-          </button>
-        </div>
+        <RouterLink class="back-home" to="/">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 3.5L5.5 8 10 12.5" />
+          </svg>
+          <span>На главную</span>
+        </RouterLink>
       </header>
 
-      <main v-if="!submitted" class="main-col">
-        <section class="hero-block">
-          <div class="ticket-row">
-            <span class="ticket-pill">Талон {{ ticketId }}</span>
-            <span v-if="hasSubmittedOnce" class="slot-pill is-editing">
-              Редактирование заявки
+      <section v-if="sent" class="sent-card" aria-live="polite">
+        <div class="sent-head">
+          <span class="ticket-pill is-dark">Талон {{ ticketId }}</span>
+          <span class="ticket-pill">{{ ticketTimestamp }}</span>
+        </div>
+        <h1>
+          {{
+            mailFallback
+              ? 'Открыли почтовый клиент'
+              : isEditedSubmission
+                ? 'Параметры заявки обновлены'
+                : 'Заявка принята в работу'
+          }}
+        </h1>
+        <p class="sent-lead">
+          {{
+            mailFallback
+              ? 'Отправьте сформированное письмо — мы зафиксируем талон и свяжемся в выбранном канале.'
+              : isEditedSubmission
+                ? `Обновили данные по талону ${ticketId}. Ведущий аналитик учтёт новые параметры перед 30-минутным телемостом.`
+                : `Зафиксировали запрос по талону ${ticketId}. Ведущий аналитик свяжется с вами в ${channel} или по телефону, чтобы согласовать время 30-минутного телемоста.`
+          }}
+        </p>
+
+        <div class="sent-summary">
+          <div v-for="row in summary" :key="row.label" class="sent-row">
+            <span class="sent-k">{{ row.label }}</span>
+            <span class="sent-v">{{ row.value }}</span>
+          </div>
+          <div class="sent-row">
+            <span class="sent-k">Плательщик</span>
+            <span class="sent-v">
+              {{
+                paymentMethod === 'invoice'
+                  ? `От компании или ИП (ИНН ${innClean})`
+                  : paymentMethodLabel('card')
+              }}
             </span>
-            <span v-else class="slot-pill">Слот открыт</span>
           </div>
-          <h1 class="hero-title">Заявка на чекап</h1>
-          <p class="hero-sub">
-            {{ heroSubhead }}
-          </p>
-        </section>
+        </div>
 
-        <section class="block" aria-labelledby="intent-heading">
-          <div class="block-head">
-            <h2 id="intent-heading" class="block-title">Сценарий</h2>
-          </div>
+        <div class="sent-actions">
+          <RouterLink class="btn-primary" to="/">Вернуться на главную</RouterLink>
+          <button class="btn-ghost" type="button" @click="resetSent">Изменить параметры</button>
+        </div>
+      </section>
 
-          <div class="intent-grid">
-            <button
-              v-for="sc in INTENT_SCENARIOS"
-              :key="sc.id"
-              type="button"
-              class="intent-card"
-              :class="{
-                'is-selected': intent === sc.id,
-                'is-flagship': sc.id === 'masterplan',
-              }"
-              @click="selectIntent(sc.id)"
-            >
-              <span class="intent-top">
-                <span class="intent-title">{{ sc.title }}</span>
-                <span class="intent-sub">{{ sc.subtitle }}</span>
-              </span>
-              <span class="intent-check" aria-hidden="true">
-                <svg viewBox="0 0 16 16" fill="none">
-                  <path
-                    d="M3.5 8.5L6.5 11.5L12.5 4.5"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </span>
-            </button>
-          </div>
-        </section>
-
-        <section class="block" aria-labelledby="modules-heading">
-          <div class="block-head">
-            <h2 id="modules-heading" class="block-title">
-              Архитектура решения
-            </h2>
-          </div>
-
-          <div class="arch-columns-head" aria-hidden="true">
-            <span class="arch-col-tag">Забираем</span>
-            <span class="arch-col-spacer"></span>
-            <span class="arch-col-tag">Доставляем</span>
-          </div>
-
-          <div class="arch-rows">
-            <div
-              v-for="(mod, idx) in SCENARIO_MODULES"
-              :key="mod.id"
-              class="arch-pair"
-            >
-              <span class="arch-mobile-tag" aria-hidden="true">Забираем</span>
-              <button
-                type="button"
-                class="arch-card arch-card--input"
-                @click="openModule(mod)"
-              >
-                <div class="arch-card-top">
-                  <span class="arch-kicker">Модуль {{ idx + 1 }}</span>
-                  <span class="arch-arrow" aria-hidden="true">↗</span>
-                </div>
-                <div class="arch-name">{{ mod.title }}</div>
-                <p class="arch-lead">{{ mod.lead }}</p>
-              </button>
-
-              <div class="arch-connector" aria-hidden="true">
-                <svg viewBox="0 0 24 14" fill="none">
-                  <path
-                    d="M1 7H22M22 7L16.5 2M22 7L16.5 12"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
+      <template v-else>
+        <section class="hero">
+          <div class="hero-top">
+            <div class="hero-copy">
+              <h1 class="hero-title">Проверить цифры</h1>
+              <div class="ticket-strip" aria-label="Статус талона">
+                <span class="ticket-pill is-dark">Талон {{ ticketId }}</span>
+                <span class="ticket-pill">
+                  <span>{{ ticketTimeParts.before }}</span>
+                  <span v-if="ticketTimeParts.after" class="ticket-colon">:</span>
+                  <span v-if="ticketTimeParts.after">{{ ticketTimeParts.after }}</span>
+                </span>
+                <span v-if="hasSubmittedOnce" class="ticket-pill is-editing">Редактирование заявки</span>
+                <span v-else class="ticket-pill">Слот открыт</span>
               </div>
+            </div>
 
-              <span class="arch-mobile-tag" aria-hidden="true">Доставляем</span>
-              <button
-                type="button"
-                class="arch-card arch-card--output"
-                @click="openModule(mod)"
-              >
-                <div class="arch-card-top">
-                  <span class="arch-kicker">{{ mod.outputTag }}</span>
-                  <span class="arch-arrow" aria-hidden="true">↗</span>
-                </div>
-                <div class="arch-name">{{ mod.outputTitle }}</div>
-                <p class="arch-lead">{{ mod.outputLead }}</p>
-              </button>
+            <div class="step-pill" aria-label="Текущий шаг">
+              Шаг {{ step }} из {{ totalSteps }}
             </div>
           </div>
 
-          <div class="arch-summary-banner">
-            <div class="arch-summary-text">
-              <div class="arch-summary-title">
-                Всё готово. Остаётся только
+          <div class="controls-bar">
+            <div ref="dealBoxRef" class="picker is-deal" :class="{ open: dealOpen }">
+              <button
+                class="picker-btn is-primary-pick"
+                type="button"
+                aria-haspopup="listbox"
+                :aria-expanded="dealOpen"
+                @click.stop="dealOpen = !dealOpen; marketOpen = false"
+              >
+                <span class="picker-val">{{ currentDealLabel }}</span>
+                <svg class="picker-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" />
+                </svg>
+              </button>
+
+              <div v-if="dealOpen" class="picker-menu" role="listbox" aria-label="Сценарий чекапа">
                 <button
+                  v-for="item in DEALS"
+                  :key="item.id"
+                  class="picker-opt"
+                  :class="{ selected: item.id === intent }"
                   type="button"
-                  class="inline-doc-link"
-                  @click="openChecklist"
+                  role="option"
+                  :aria-selected="item.id === intent"
+                  @click.stop="selectDeal(item.id)"
                 >
-                  запустить
-                </button>.
-              </div>
-              <p class="arch-summary-sub">
-                Пройдите 5-минутный тест на готовность бизнеса к чекапу.
-              </p>
-            </div>
-            <button
-              type="button"
-              class="arch-summary-cta"
-              @click="openChecklist"
-            >
-              Проверить готовность
-            </button>
-          </div>
-        </section>
-
-        <section
-          id="apply-form"
-          class="block form-card"
-          aria-labelledby="params-heading"
-        >
-          <div class="form-card-head">
-            <h2 id="params-heading" class="block-title">Параметры</h2>
-            <button
-              type="button"
-              class="details-link-btn"
-              @click="openSheet"
-            >
-              <span>Подробности</span>
-              <span aria-hidden="true">↗</span>
-            </button>
-          </div>
-
-          <div class="field-group">
-            <span class="field-label">Отрасль</span>
-            <div class="pill-wrap">
-              <button
-                v-for="v in currentVerticals"
-                :key="v.id"
-                type="button"
-                class="choice-pill"
-                :class="{ 'is-active': form.vertical === v.id }"
-                @click="form.vertical = v.id"
-              >
-                {{ v.label }}
-              </button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <span class="field-label">Годовая выручка</span>
-            <div class="pill-wrap">
-              <button
-                v-for="t in DEFAULT_TERMS"
-                :key="t.id"
-                type="button"
-                class="choice-pill"
-                :class="{ 'is-active': form.turnover === t.id }"
-                @click="form.turnover = t.id"
-              >
-                {{ t.label }}
-              </button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <span class="field-label">Срок исполнения</span>
-            <div class="term-toggle-row">
-              <button
-                type="button"
-                class="term-toggle-btn"
-                :class="{ 'is-urgent': isUrgent }"
-                @click="toggleTerm"
-              >
-                <span class="term-toggle-icon" aria-hidden="true">
-                  <svg viewBox="0 0 18 18" fill="none">
-                    <path
-                      d="M4 6.5H13.5M13.5 6.5L10.8 3.8M13.5 6.5L10.8 9.2"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                    <path
-                      d="M14 11.5H4.5M4.5 11.5L7.2 8.8M4.5 11.5L7.2 14.2"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
+                  <span>{{ item.name }}</span>
+                  <svg v-if="item.id === intent" class="picker-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 8.5l3 3 6-6.5" />
                   </svg>
-                </span>
-                <span class="term-toggle-text">{{ termSummaryLabel }}</span>
-              </button>
-              <span class="term-dates-meta">
-                {{ termRangeLabel }} · {{ deliveryDateLabel }}
-              </span>
-            </div>
-          </div>
-
-          <div class="price-box">
-            <div class="price-box-top">
-              <span class="price-box-kicker">Полный цикл чекапа</span>
-              <span class="price-accuracy-badge">Погрешность ≤ 5%</span>
-            </div>
-
-            <div class="price-main-line">
-              <div class="price-main-left">
-                <span class="price-value">
-                  {{ quote ? quote.totalFormatted : '—' }}
-                </span>
-                <span class="price-included-note">
-                  25 000 ₽ включено в итоговую сумму
-                </span>
+                </button>
               </div>
+            </div>
+
+            <div v-if="showMarketPicker" ref="marketBoxRef" class="picker is-market" :class="{ open: marketOpen }">
               <button
+                class="picker-btn"
                 type="button"
-                class="price-breakdown-btn"
-                @click="openSheet"
+                aria-haspopup="listbox"
+                :aria-expanded="marketOpen"
+                @click.stop="marketOpen = !marketOpen; dealOpen = false"
               >
-                Расчёты ↗
+                <span class="picker-val">{{ currentMarketLabel }}</span>
+                <svg class="picker-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" />
+                </svg>
               </button>
+
+              <div v-if="marketOpen" class="picker-menu is-scroll" role="listbox" aria-label="Выбор рынка">
+                <button
+                  class="picker-opt"
+                  :class="{ selected: !marketNiche }"
+                  type="button"
+                  role="option"
+                  :aria-selected="!marketNiche"
+                  @click.stop="selectMarket('')"
+                >
+                  <span>Все рынки</span>
+                  <svg v-if="!marketNiche" class="picker-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 8.5l3 3 6-6.5" />
+                  </svg>
+                </button>
+                <button
+                  v-for="m in TRACK_MARKETS"
+                  :key="m.id"
+                  class="picker-opt"
+                  :class="{ selected: marketNiche === m.id }"
+                  type="button"
+                  role="option"
+                  :aria-selected="marketNiche === m.id"
+                  @click.stop="selectMarket(m.id)"
+                >
+                  <span>{{ m.name }}</span>
+                  <svg v-if="marketNiche === m.id" class="picker-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 8.5l3 3 6-6.5" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
-            <p class="price-footnote">
-              Сегодня фиксируется обработка запроса и спецификация — 10 000 ₽.
-              Остаток вносится после утверждения периметра проверки.
-            </p>
-          </div>
-
-          <div class="divider-line"></div>
-
-          <div class="contacts-head">
-            <h3 class="contacts-title">Контакты и формат оплаты</h3>
-          </div>
-
-          <div class="inputs-grid">
-            <label class="input-field">
-              <span class="input-label">Имя</span>
-              <input
-                v-model="form.contactName"
-                type="text"
-                class="text-input"
-                :class="{ 'has-error': showNameError }"
-                placeholder="Как к вам обращаться"
-                autocomplete="name"
-                @blur="touched.contactName = true"
-              />
-              <span v-if="showNameError" class="input-error">
-                Укажите имя (минимум 2 символа)
+            <button class="price-pill" type="button" @click="sheetOpen = true">
+              <span class="price-pill-top">
+                <span class="price-pill-main">{{ PACK_TITLE }}</span>
+                <svg class="price-pill-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6" />
+                  <path d="M8 7.2v3.6M8 5.2h.01" />
+                </svg>
               </span>
-            </label>
-
-            <label class="input-field">
-              <span class="input-label">Телефон или мессенджер</span>
-              <input
-                :value="form.contactPhone"
-                type="tel"
-                class="text-input"
-                :class="{ 'has-error': showPhoneError }"
-                placeholder="+7 (999) 000-00-00"
-                autocomplete="tel"
-                @input="onPhoneInput"
-                @blur="touched.contactPhone = true"
-              />
-              <span v-if="showPhoneError" class="input-error">
-                Проверьте номер телефона (минимум 10 цифр)
-              </span>
-            </label>
+              <span class="price-pill-sub">{{ PACK_SUBTITLE }}</span>
+            </button>
           </div>
 
-          <div class="field-group payer-group">
-            <span class="field-label">Плательщик</span>
-            <div class="pill-wrap">
-              <button
-                v-for="pm in PAYMENT_METHODS"
-                :key="pm.id"
-                type="button"
-                class="choice-pill"
-                :class="{ 'is-active': form.paymentMethod === pm.id }"
-                @click="form.paymentMethod = pm.id"
-              >
-                {{ pm.label }}
-              </button>
-            </div>
-
-            <div v-if="isCompanyPayment" class="inn-wrap">
-              <label class="input-field">
-                <span class="input-label">ИНН компании или ИП</span>
-                <input
-                  :value="form.companyInn"
-                  type="text"
-                  inputmode="numeric"
-                  class="text-input"
-                  :class="{ 'has-error': showInnError }"
-                  placeholder="10 или 12 цифр"
-                  @input="onInnInput"
-                  @blur="touched.companyInn = true"
-                />
-                <span v-if="showInnError" class="input-error">
-                  ИНН должен содержать 10 цифр (ООО) или 12 цифр (ИП)
-                </span>
-              </label>
-            </div>
-
-            <p class="payment-note">
-              {{ selectedPayment.note }}
-            </p>
-          </div>
-
-          <label class="consent-row">
-            <input
-              v-model="consent"
-              type="checkbox"
-              class="consent-checkbox"
-            />
-            <span class="consent-text">
-              Принимаю
-              <RouterLink
-                :to="legalDocPath('terms')"
-                target="_blank"
-                rel="noopener"
-                class="legal-link"
-                @click.stop
-              >условия использования</RouterLink>,
-              <RouterLink
-                :to="legalDocPath('offer')"
-                target="_blank"
-                rel="noopener"
-                class="legal-link"
-                @click.stop
-              >оферту</RouterLink>,
-              <RouterLink
-                :to="legalDocPath('policy')"
-                target="_blank"
-                rel="noopener"
-                class="legal-link"
-                @click.stop
-              >политику конфиденциальности</RouterLink>
-              и даю
-              <RouterLink
-                :to="legalDocPath('consent')"
-                target="_blank"
-                rel="noopener"
-                class="legal-link"
-                @click.stop
-              >согласие на обработку персональных данных</RouterLink>.
-            </span>
-          </label>
-
-          <p v-if="submitError" class="submit-error" role="alert">
-            {{ submitError }}
+          <p class="hero-sub">
+            Настройте чекап. Заберём нужные данные. Доставим
+            <button class="hero-mod-link" type="button" @click="openDeliverModule(0)">
+              {{ heroLead.mod1 }}
+            </button>,
+            <button class="hero-mod-link" type="button" @click="openDeliverModule(1)">
+              {{ heroLead.mod2 }}
+            </button>
+            и
+            <button class="hero-mod-link" type="button" @click="openDeliverModule(2)">
+              {{ heroLead.mod3 }}
+            </button>.
           </p>
         </section>
 
-        <section class="block roadmap-block" aria-labelledby="roadmap-heading">
-          <div class="roadmap-head">
-            <h2 id="roadmap-heading" class="roadmap-title">Карта чекапа</h2>
-            <p class="roadmap-sub">Маршрут от заявки до результата</p>
+        <!-- ШАГ 1: Модули + Триггер спокойного запуска + Карта чекапа -->
+        <section v-if="step === 1" class="stage">
+          <div class="scope-board">
+            <div class="scope-legend" aria-hidden="true">
+              <div class="scope-col-head">
+                <h2>Забираем</h2>
+              </div>
+              <div class="scope-legend-gap" />
+              <div class="scope-col-head">
+                <h2>Доставляем</h2>
+              </div>
+            </div>
+
+            <div class="module-rows">
+              <div v-for="row in moduleRows" :key="row.take.id" class="module-row">
+                <div class="scope-mobile-head">
+                  <div class="scope-mobile-tag">Забираем</div>
+                </div>
+                <article class="scope-card">
+                  <div class="scope-card-top">
+                    <span class="scope-badge is-dark">{{ row.take.badge }}</span>
+                  </div>
+                  <h3>{{ row.take.title }}</h3>
+                  <p>{{ row.take.summary }}</p>
+                  <button class="scope-more" type="button" @click="openScopeModal(row.take)">
+                    <span>Больше</span>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M6 3.5L10.5 8 6 12.5" />
+                    </svg>
+                  </button>
+                </article>
+
+                <div class="module-arrow" aria-hidden="true">
+                  <svg class="arrow-desktop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                  <svg class="arrow-mobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14M6 13l6 6 6-6" />
+                  </svg>
+                </div>
+
+                <div class="scope-mobile-head">
+                  <div class="scope-mobile-tag">Доставляем</div>
+                </div>
+                <article v-if="row.deliver" class="scope-card is-deliver">
+                  <div class="scope-card-top">
+                    <span class="scope-badge is-dark">{{ row.deliver.deliverPill }}</span>
+                    <span v-if="row.deliver.guaranteeBadge" class="scope-guarantee">
+                      {{ row.deliver.guaranteeBadge }}
+                    </span>
+                  </div>
+                  <h3>{{ row.deliver.title }}</h3>
+                  <p>{{ row.deliver.summary }}</p>
+                  <button class="scope-more" type="button" @click="openScopeModal(row.deliver)">
+                    <span>Больше</span>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M6 3.5L10.5 8 6 12.5" />
+                    </svg>
+                  </button>
+                </article>
+              </div>
+            </div>
           </div>
 
-          <div class="roadmap-list">
-            <template v-for="(st, index) in RETRO_STEPS" :key="st.id">
+          <button
+            class="ready-banner"
+            type="button"
+            @click="checklistModalOpen = true"
+          >
+            <span class="ready-banner-icon" aria-hidden="true">
+              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </span>
+            <span class="ready-banner-body">
+              <span class="ready-banner-title">Всё готово.</span>
+              <span class="ready-banner-text">
+                Старт без подготовки. Команду не дёргаем. Договор и NDA уже в заявке.
+              </span>
+            </span>
+            <span class="ready-banner-chevron" aria-hidden="true">
+              <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right preview-icon">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </span>
+          </button>
+
+          <section class="roadmap-box" aria-labelledby="roadmapTitle">
+            <div class="roadmap-head">
+              <h2 id="roadmapTitle">Карта чекапа</h2>
+              <p class="roadmap-sub">Маршрут от заявки до результата</p>
+            </div>
+
+            <div class="roadmap-list">
               <div
+                v-for="(item, idx) in CARD_ARTIFACT_SECTIONS"
+                :key="item.code"
                 class="roadmap-item"
-                :class="{ 'is-active': index === 0 }"
+                :class="`is-${item.status}`"
               >
+                <div class="roadmap-rail" aria-hidden="true">
+                  <div class="roadmap-num">{{ item.code }}</div>
+                  <div v-if="idx < CARD_ARTIFACT_SECTIONS.length - 1" class="roadmap-connector">
+                    <span class="roadmap-line" />
+                    <svg class="roadmap-tip" width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1.5 1.5L6 6.5L10.5 1.5" />
+                    </svg>
+                  </div>
+                </div>
+
                 <div class="roadmap-card">
                   <div class="roadmap-card-top">
-                    <span class="roadmap-num">{{ st.num }}</span>
-                    <span class="roadmap-tag">{{ st.tag }}</span>
+                    <div class="roadmap-pills">
+                      <span class="roadmap-sum">{{ item.sum }}</span>
+                      <span class="roadmap-pill">
+                        <span>{{ item.pillFrom }}</span>
+                        <template v-if="item.pillTo">
+                          <svg class="roadmap-pill-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5" />
+                          </svg>
+                          <span>{{ item.pillTo }}</span>
+                        </template>
+                      </span>
+                    </div>
+
+                    <button
+                      v-if="item.businessDays"
+                      class="roadmap-term is-toggle"
+                      type="button"
+                      :aria-pressed="Boolean(showCardDeliveryDate[item.code])"
+                      :aria-label="showCardDeliveryDate[item.code] ? 'Показать срок в рабочих днях' : 'Рассчитать дату отгрузки'"
+                      @click="toggleCardTerm(item.code)"
+                    >
+                      <svg
+                        class="roadmap-term-icon"
+                        :class="{ 'is-flipped': showCardDeliveryDate[item.code] }"
+                        xmlns="http://w3.org"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                        <path d="M21 3v5h-5" />
+                      </svg>
+                      <span>
+                        {{
+                          showCardDeliveryDate[item.code]
+                            ? formatDeliveryDate(item.businessDays)
+                            : formatTermRange(item.businessDays, item.minBusinessDays)
+                        }}
+                      </span>
+                    </button>
+                    <span v-else class="roadmap-term">{{ item.term }}</span>
                   </div>
-                  <div class="roadmap-name">{{ st.title }}</div>
-                  <p class="roadmap-desc">{{ st.desc }}</p>
+                  <h3>{{ item.title }}</h3>
+                  <p>{{ item.text }}</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- ШАГ 2 (только для продажи): Параметры актива -->
+        <section v-else-if="needsParamsStep && step === 2" class="stage">
+          <div class="form-card">
+            <h2 class="form-title">{{ stepTitle(intent) }}</h2>
+
+            <div class="field-block">
+              <label class="field-label">Формат помещения</label>
+              <div class="chip-grid">
+                <button
+                  v-for="item in PREMISES"
+                  :key="item"
+                  class="choice-chip"
+                  :class="{ active: premises === item }"
+                  type="button"
+                  @click="premises = item"
+                >
+                  {{ item }}
+                </button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <label class="field-label">Что важно проверить в первую очередь</label>
+              <div class="chip-grid">
+                <button
+                  v-for="item in CHECKS"
+                  :key="item"
+                  class="choice-chip"
+                  :class="{ active: checks[item] }"
+                  type="button"
+                  @click="checks[item] = !checks[item]"
+                >
+                  {{ item }}
+                </button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <label class="field-label" for="assetLink">Ссылка на объект или материалы (необязательно)</label>
+              <input
+                id="assetLink"
+                v-model="link"
+                class="text-input"
+                type="text"
+                :placeholder="content.linkPlaceholder"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- ФИНАЛЬНЫЙ ШАГ: Контакты и запись -->
+        <section v-else class="stage">
+          <form class="form-card" novalidate @submit.prevent="submit">
+            <div class="form-head">
+              <div>
+                <h2 class="form-title">Контакты и запись на телемост</h2>
+                <p class="form-sub">
+                  После заявки пришлём Спецификацию исходных данных и согласуем слот на 30-минутный телемост.
+                </p>
+              </div>
+            </div>
+
+            <div class="fields-grid">
+              <div class="field-block">
+                <label class="field-label" for="userName">Как к вам обращаться *</label>
+                <input
+                  id="userName"
+                  :value="name"
+                  class="text-input"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="Имя и Фамилия"
+                  @input="onNameInput"
+                />
+              </div>
+
+              <div v-if="showRoleSelector" class="field-block">
+                <label class="field-label">Ваша роль *</label>
+                <div class="tesla-switch">
+                  <button
+                    v-for="item in ROLES"
+                    :key="item"
+                    class="tesla-switch-btn"
+                    :class="{ active: role === item }"
+                    type="button"
+                    @click="role = item"
+                  >
+                    {{ item }}
+                  </button>
                 </div>
               </div>
 
-              <div
-                v-if="index < RETRO_STEPS.length - 1"
-                class="roadmap-arrow"
-                aria-hidden="true"
-              >
-                <span class="roadmap-arrow-line"></span>
-                <svg
-                  class="roadmap-arrow-tip"
-                  viewBox="0 0 12 8"
-                  fill="none"
-                >
-                  <path
-                    d="M1 1.5L6 6.5L11 1.5"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
+              <div class="field-block">
+                <label class="field-label">Удобный канал для связи *</label>
+                <div class="tesla-switch">
+                  <button
+                    v-for="item in CHANNELS"
+                    :key="item"
+                    class="tesla-switch-btn"
+                    :class="{ active: channel === item }"
+                    type="button"
+                    @click="channel = item"
+                  >
+                    {{ item }}
+                  </button>
+                </div>
               </div>
-            </template>
-          </div>
-        </section>
 
-        <section class="transparency-wrap" aria-label="Прозрачность работы">
-          <Transparent />
-        </section>
-      </main>
-
-      <main v-else class="main-col">
-        <section class="sent-card" aria-live="polite">
-          <div class="ticket-row">
-            <span class="ticket-pill">Талон {{ ticketId }}</span>
-            <span class="slot-pill">{{ ticketTimestamp }}</span>
-          </div>
-
-          <h1 class="sent-title">
-            {{ isEditedSubmission ? 'Параметры заявки обновлены' : 'Заявка принята в работу' }}
-          </h1>
-          <p class="sent-sub">
-            {{
-              isEditedSubmission
-                ? `Обновили данные по талону ${ticketId}. Ведущий аналитик учтёт новые параметры перед 30-минутным телемостом.`
-                : `Зафиксировали запрос по талону ${ticketId}. Ведущий аналитик свяжется с вами в MAX или по телефону, чтобы согласовать время 30-минутного телемоста.`
-            }}
-          </p>
-
-          <div class="sent-summary">
-            <div class="sent-row">
-              <span class="sent-k">Запрос</span>
-              <span class="sent-v">{{ confirmedScenarioLabel }}</span>
-            </div>
-            <div class="sent-row">
-              <span class="sent-k">Оплата сегодня</span>
-              <span class="sent-v">{{ PACK_SUMMARY }}</span>
-            </div>
-            <div class="sent-row">
-              <span class="sent-k">Плательщик</span>
-              <span class="sent-v">{{ confirmedPaymentLabel }}</span>
-            </div>
-          </div>
-
-          <div class="sent-actions">
-            <button type="button" class="primary-pill-btn" @click="goHome">
-              Вернуться на главную
-            </button>
-            <button type="button" class="ghost-pill-btn" @click="resetSent">
-              Изменить параметры
-            </button>
-          </div>
-        </section>
-      </main>
-    </div>
-
-    <div v-if="!submitted" class="sticky-bar" role="region" aria-label="Итог заявки">
-      <div class="sticky-inner">
-        <button
-          type="button"
-          class="sticky-quote-btn"
-          aria-label="Открыть расчёт стоимости"
-          @click="openSheet"
-        >
-          <span class="sticky-price">
-            {{ quote ? quote.totalFormatted : '—' }}
-          </span>
-          <span class="sticky-meta">
-            {{ termRangeLabel }} · {{ deliveryDateLabel }}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          class="sticky-submit-btn"
-          :class="{
-            'is-ready': formReady && !submitting,
-            'is-muted': !formReady && !submitting,
-          }"
-          :disabled="submitting"
-          @click="submitForm"
-        >
-          <svg
-            v-if="formReady && !submitting"
-            class="sticky-submit-icon"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M3.2 8.4L6.3 11.5L12.8 4.6"
-              stroke="currentColor"
-              stroke-width="1.9"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <span>
-            {{
-              submitting
-                ? 'Отправляем…'
-                : hasSubmittedOnce
-                  ? 'Обновить заявку'
-                  : 'Отправить заявку'
-            }}
-          </span>
-        </button>
-      </div>
-    </div>
-
-    <div
-      v-if="activeModule"
-      class="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      :aria-labelledby="`mod-title-${activeModule.id}`"
-      @click.self="closeModule"
-    >
-      <div class="modal-card">
-        <div class="modal-head">
-          <div>
-            <span class="modal-kicker">{{ activeModule.kicker }}</span>
-            <h2 :id="`mod-title-${activeModule.id}`" class="modal-title">
-              {{ activeModule.title }}
-            </h2>
-          </div>
-          <button
-            type="button"
-            class="modal-close"
-            aria-label="Закрыть окно"
-            @click="closeModule"
-          >
-            ×
-          </button>
-        </div>
-
-        <p class="modal-lead">{{ activeModule.lead }}</p>
-
-        <div class="modal-result-box">
-          <div class="modal-result-head">
-            <span class="modal-result-kicker">Результат модуля</span>
-            <span class="modal-result-tag">{{ activeModule.outputTag }}</span>
-          </div>
-          <div class="modal-result-title">
-            {{ activeModule.outputTitle }}
-          </div>
-          <p class="modal-result-lead">{{ activeModule.outputLead }}</p>
-          <ul class="modal-result-list">
-            <li
-              v-for="item in activeModule.deliverables"
-              :key="item"
-              class="modal-result-item"
-            >
-              <svg
-                class="modal-check-icon"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3.2 8.4L6.3 11.5L12.8 4.6"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
+              <div class="field-block">
+                <label class="field-label" for="userPhone">Телефон *</label>
+                <input
+                  id="userPhone"
+                  :value="phone"
+                  class="text-input"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  placeholder="+7 (999) 000-00-00"
+                  @input="onPhoneInput"
                 />
-              </svg>
-              <span>{{ item }}</span>
-            </li>
-          </ul>
-        </div>
+              </div>
 
-        <div v-if="activeModule.protocols?.length" class="protocols-section">
-          <div class="protocols-head">
-            <span class="protocols-label">Методология и протоколы</span>
-          </div>
+              <div class="field-block">
+                <label class="field-label" for="userEmail">E-mail *</label>
+                <input
+                  id="userEmail"
+                  v-model="email"
+                  class="text-input"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="Для ссылки на телемост и Спецификации"
+                />
+              </div>
 
-          <div class="protocol-pills" role="tablist">
-            <button
-              v-for="pr in activeModule.protocols"
-              :key="pr.id"
-              type="button"
-              role="tab"
-              class="protocol-pill"
-              :aria-selected="activeProtocol?.id === pr.id"
-              :class="{ 'is-active': activeProtocol?.id === pr.id }"
-              @click="selectProtocol(pr.id)"
-            >
-              {{ pr.badge }}
-            </button>
-          </div>
+              <div class="field-block is-full">
+                <label class="field-label">{{ PACK_TITLE }} оплата сегодня *</label>
+                <div class="tesla-switch is-compact">
+                  <button
+                    v-for="pm in PAYMENT_METHODS"
+                    :key="pm.id"
+                    class="tesla-switch-btn"
+                    :class="{ active: paymentMethod === pm.id }"
+                    type="button"
+                    @click="paymentMethod = pm.id"
+                  >
+                    {{ pm.label }}
+                  </button>
+                </div>
+              </div>
 
-          <div v-if="activeProtocol" class="protocol-card">
-            <div class="protocol-card-title">{{ activeProtocol.title }}</div>
-            <p class="protocol-card-desc">{{ activeProtocol.desc }}</p>
-          </div>
-        </div>
+              <div v-if="paymentMethod === 'invoice'" class="field-block is-full">
+                <label class="field-label" for="userInn">ИНН организации или ИП *</label>
+                <input
+                  id="userInn"
+                  :value="inn"
+                  class="text-input"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="12"
+                  placeholder="10 цифр для ООО или 12 цифр для ИП"
+                  @input="onInnInput"
+                />
+                <p v-if="innStatus" class="field-hint" :class="{ 'is-ok': isInnValid(innClean) }">
+                  {{ innStatus }}
+                </p>
+              </div>
+            </div>
 
-        <div class="modal-foot">
-          <button
-            type="button"
-            class="primary-pill-btn modal-done-btn"
-            @click="closeModule"
-          >
-            Понятно
-          </button>
-        </div>
+            <ul class="reassure">
+              <li>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3.5 8.5l3 3 6-6.5" />
+                </svg>
+                <div class="reassure-copy">
+                  <strong class="reassure-title">10 000 ₽</strong>
+                  <span class="reassure-text">Сбор за обработку заявки и подготовку спецификации</span>
+                </div>
+              </li>
+              <li>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3.5 8.5l3 3 6-6.5" />
+                </svg>
+                <div class="reassure-copy">
+                  <strong class="reassure-title">Оплата по этапам</strong>
+                  <span class="reassure-text">Каждый оплаченный шаг входит в полную стоимость чекапа</span>
+                </div>
+              </li>
+            </ul>
+
+            <label class="consent">
+              <input v-model="consent" type="checkbox" />
+              <span>
+                Принимаю «<RouterLink class="consent-link" :to="legalDocPath('terms')" target="_blank" rel="noopener noreferrer" @click.stop>Условия использования</RouterLink>», «<RouterLink class="consent-link" :to="legalDocPath('offer')" target="_blank" rel="noopener noreferrer" @click.stop>{{ offerAccusative }}</RouterLink>», «<RouterLink class="consent-link" :to="legalDocPath('policy')" target="_blank" rel="noopener noreferrer" @click.stop>Политику обработки данных</RouterLink>» и соглашаюсь на <RouterLink class="consent-link" :to="legalDocPath('consent')" target="_blank" rel="noopener noreferrer" @click.stop>обработку персональных данных</RouterLink>.
+              </span>
+            </label>
+
+            <p v-if="tried && error" class="form-err" role="alert">{{ error }}</p>
+            <p v-if="sendErr" class="form-err" role="alert">{{ sendErr }}</p>
+          </form>
+        </section>
+      </template>
+
+      <div v-if="!sent && isContactStep" class="rail">
+        <Transparent :offer-title="offerTitle" />
       </div>
     </div>
 
-    <div
-      v-if="checklistOpen"
-      class="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="checklist-modal-title"
-      @click.self="closeChecklist"
-    >
-      <div class="modal-card">
-        <div class="modal-head">
-          <div>
-            <span class="modal-kicker">Чек-лист перед стартом</span>
-            <h2 id="checklist-modal-title" class="modal-title">
-              {{ LAUNCH_CHECKLIST.title }}
-            </h2>
-          </div>
+    <div v-if="!sent" class="sb">
+      <div class="sb-in">
+        <button class="sb-info" type="button" @click="sheetOpen = true">
+          <span class="sb-top">
+            <span class="sb-sum">{{ PACK_TITLE }}</span>
+            <span class="sb-tag">{{ currentDealLabel }}</span>
+          </span>
+          <span class="sb-sub">
+            <span class="sb-more">Больше о цене</span>
+          </span>
+        </button>
+
+        <div class="sb-actions">
           <button
+            v-if="step > 1"
+            class="sb-back"
             type="button"
-            class="modal-close"
-            aria-label="Закрыть чек-лист"
-            @click="closeChecklist"
+            aria-label="Назад к предыдущему шагу"
+            @click="goBack"
           >
-            ×
+            <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo-2" aria-hidden="true">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
           </button>
-        </div>
 
-        <p class="modal-lead">{{ LAUNCH_CHECKLIST.lead }}</p>
-
-        <ul class="checklist-items">
-          <li
-            v-for="item in LAUNCH_CHECKLIST.items"
-            :key="item.id"
-            class="checklist-item"
-          >
-            <span class="checklist-item-title">{{ item.title }}</span>
-            <span class="checklist-item-detail">{{ item.detail }}</span>
-          </li>
-        </ul>
-
-        <div class="modal-foot">
           <button
+            class="sb-cta"
+            :class="{ 'is-muted': isContactStep && !isFormReady, 'is-ready': isContactStep && isFormReady }"
             type="button"
-            class="primary-pill-btn modal-done-btn"
-            @click="closeChecklist"
+            :disabled="sending"
+            @click="onStickyAction"
           >
-            Готово к запуску
+            <span>{{ stickyCtaLabel }}</span>
+            <svg v-if="!isContactStep" xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right preview-icon" aria-hidden="true">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+            <svg v-else-if="isFormReady" xmlns="http://w3.org" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12l5 5L20 7" />
+            </svg>
           </button>
         </div>
       </div>
@@ -1187,1299 +1199,1518 @@ onBeforeUnmount(() => {
 
     <IntakeSheet
       :open="sheetOpen"
+      :items="summary"
       :ticket-id="ticketId"
       :intent="intent"
-      :quote="quote"
-      :summary="summary"
-      :term="term"
-      :term-range-label="termRangeLabel"
-      :delivery-date-label="deliveryDateLabel"
-      @close="closeSheet"
-      @toggle-term="toggleTerm"
+      @close="sheetOpen = false"
     />
-  </div>
+
+    <Teleport to="body">
+      <div v-if="checklistModalOpen" class="modal-scrim" @click.self="checklistModalOpen = false">
+        <div
+          class="modal-box"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="checklistModalTitle"
+        >
+          <div class="modal-top is-right">
+            <button class="modal-x" type="button" aria-label="Закрыть" @click="checklistModalOpen = false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <path d="M5.25 5.25l13.5 13.5M18.75 5.25l-13.5 13.5" />
+              </svg>
+            </button>
+          </div>
+
+          <h3 id="checklistModalTitle" class="is-flush">Старт без подготовки</h3>
+          <p class="modal-lead">Начинаем работу без стресса для вас и команды.</p>
+
+          <ol class="retro-steps is-checklist">
+            <li v-for="item in LAUNCH_CHECKLIST" :key="item.code" class="retro-step">
+              <span class="retro-step-num">{{ item.code }}</span>
+              <div class="retro-step-body">
+                <div class="retro-step-title">{{ item.title }}</div>
+                <div class="retro-step-text">{{ item.text }}</div>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div v-if="activeScopeCard" class="modal-scrim" @click.self="closeScopeModal">
+        <div
+          class="modal-box"
+          role="dialog"
+          aria-modal="true"
+          :aria-labelledby="`scopeModalTitle-${activeScopeCard.id}`"
+        >
+          <div class="modal-top">
+            <div class="modal-badges">
+              <span class="scope-badge is-dark">{{ activeScopeCard.badge }}</span>
+              <span v-if="activeScopeCard.guaranteeBadge" class="scope-guarantee">
+                {{ activeScopeCard.guaranteeBadge }}
+              </span>
+            </div>
+            <button class="modal-x" type="button" aria-label="Закрыть" @click="closeScopeModal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <path d="M5.25 5.25l13.5 13.5M18.75 5.25l-13.5 13.5" />
+              </svg>
+            </button>
+          </div>
+
+          <h3 :id="`scopeModalTitle-${activeScopeCard.id}`">{{ activeScopeCard.title }}</h3>
+          <p class="modal-lead">{{ activeScopeCard.summary }}</p>
+
+          <div v-if="activeScopeCard.results?.length" class="modal-out is-inverted">
+            <span class="modal-out-k">Результат модуля</span>
+            <ul class="modal-out-list">
+              <li v-for="res in activeScopeCard.results" :key="res" class="modal-out-item">
+                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="preview-icon" aria-hidden="true">
+                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span>{{ res }}</span>
+              </li>
+            </ul>
+          </div>
+
+          <ul class="modal-list">
+            <li v-for="line in activeScopeCard.details" :key="line">{{ line }}</li>
+          </ul>
+
+          <div v-if="activeScopeCard.hasRetroFramework" class="retro-block">
+            <p class="retro-heading">Протокол ретроспективы 2026 (4 шага):</p>
+            <ol class="retro-steps">
+              <li v-for="(rItem, rIdx) in RETRO_FRAMEWORK" :key="rItem.title" class="retro-step">
+                <span class="retro-step-num">{{ String(rIdx + 1).padStart(2, '0') }}</span>
+                <div class="retro-step-body">
+                  <div class="retro-step-title">{{ rItem.title }}</div>
+                  <div class="retro-step-text">{{ rItem.text }}</div>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div v-if="activeScopeCard.methods?.length" class="methods-wrap">
+            <p class="methods-caption">Протоколы и стандарты проверки (нажать, чтобы открыть):</p>
+            <div class="methods-pills">
+              <button
+                v-for="mId in activeScopeCard.methods"
+                :key="mId"
+                class="method-pill"
+                :class="{ active: activeMethodId === mId }"
+                type="button"
+                :aria-expanded="activeMethodId === mId"
+                @click="toggleMethod(mId)"
+              >
+                <span>{{ mId }}</span>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" />
+                </svg>
+              </button>
+            </div>
+
+            <div v-if="activeMethod" class="method-panel">
+              <div class="method-panel-title">{{ activeMethod.title }}</div>
+              <p class="method-panel-sub">{{ activeMethod.subtitle }}</p>
+              <ul class="method-panel-steps">
+                <li v-for="st in activeMethod.steps" :key="st">{{ st }}</li>
+              </ul>
+              <div class="method-panel-out">
+                <strong>Итог протокола:</strong> {{ activeMethod.outcome }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+  </main>
 </template>
 <style scoped>
-.intake-shell {
-  min-height: 100vh;
-  background: var(--light-field, #ebf1e5);
-  color: var(--light-ink, #171d14);
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter',
-    system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  padding-bottom: 104px;
+.apply-page {
+  min-height: 100svh;
+  padding: clamp(20px, 4vw, 40px) clamp(16px, 4vw, 32px) calc(120px + env(safe-area-inset-bottom, 0px));
+  background: var(--light-field);
+  color: var(--light-ink);
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-.intake-page {
-  max-width: 780px;
+.shell {
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 20px 18px 36px;
 }
 
-.top-bar {
+.topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 26px;
+  gap: 16px;
+  margin-bottom: clamp(24px, 4vw, 40px);
 }
 
-.brand-btn {
+.brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  border: none;
-  background: transparent;
-  padding: 4px 0;
-  cursor: pointer;
-  color: var(--light-ink, #171d14);
+  text-decoration: none;
+  color: var(--light-ink);
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.01em;
 }
 
-.brand-mark-wrap {
+.brand-mark {
   width: 28px;
   height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  flex: none;
 }
 
-.brand-name {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.top-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.market-switch {
-  display: inline-flex;
-  align-items: center;
-  background: var(--light-paper, #ffffff);
-  border: 1px solid var(--light-line, rgba(23, 29, 20, 0.1));
-  border-radius: 999px;
-  padding: 3px;
-  gap: 2px;
-}
-
-.market-pill {
-  border: none;
-  background: transparent;
-  color: var(--light-muted, #5c6654);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
-}
-
-.market-pill.is-active {
-  background: var(--light-ink, #171d14);
-  color: var(--light-on-ink, #f7faf3);
-}
-
-.close-btn {
+.back-home {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--light-line, rgba(23, 29, 20, 0.1));
-  background: var(--light-paper, #ffffff);
-  color: var(--light-ink, #171d14);
-  font-size: 13px;
-  font-weight: 500;
-  padding: 7px 13px;
+  min-height: 44px;
+  padding: 0 14px;
   border-radius: 999px;
-  cursor: pointer;
-  transition: background-color 0.16s ease;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  color: var(--light-ink);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 
-.close-btn:hover {
-  background: var(--light-plate, #e1e9d9);
+.back-home svg {
+  width: 16px;
+  height: 16px;
 }
 
-.close-x {
-  font-size: 16px;
-  line-height: 1;
-  color: var(--light-muted, #5c6654);
+.back-home:hover {
+  background: var(--light-plate);
+  border-color: rgba(23, 29, 20, 0.18);
 }
 
-.main-col {
+.hero {
+  margin-bottom: clamp(24px, 4vw, 34px);
+}
+
+.hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.hero-copy {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 10px;
 }
 
-.hero-block {
-  padding-top: 4px;
+.hero-title {
+  margin: 0;
+  font-size: clamp(28px, 4.6vw, 44px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 
-.ticket-row {
+.ticket-strip {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
 }
 
 .ticket-pill {
   display: inline-flex;
   align-items: center;
-  background: var(--light-ink, #171d14);
-  color: var(--light-on-ink, #f7faf3);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  padding: 5px 12px;
+  min-height: 28px;
+  padding: 0 11px;
   border-radius: 999px;
-}
-
-.slot-pill {
-  display: inline-flex;
-  align-items: center;
-  background: var(--light-paper, #ffffff);
-  border: 1px solid var(--light-line, rgba(23, 29, 20, 0.1));
-  color: var(--light-muted, #5c6654);
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  color: var(--light-muted);
   font-size: 12px;
   font-weight: 500;
-  padding: 5px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-pill.is-dark {
+  background: var(--light-ink);
+  border-color: var(--light-ink);
+  color: var(--light-on-ink);
+  font-weight: 600;
+}
+
+.ticket-pill.is-editing {
+  background: #3B4D2B;
+  border-color: #3B4D2B;
+  color: #EBF1E5;
+  font-weight: 600;
+}
+
+.ticket-colon {
+  display: inline-block;
+  animation: ticketBlink 1.1s steps(1, end) infinite;
+}
+
+@keyframes ticketBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0.18;
+  }
+}
+
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
   border-radius: 999px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  color: var(--light-muted);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
-.slot-pill.is-editing {
-  background: #3b4d2b;
-  border-color: #3b4d2b;
-  color: #ebf1e5;
+.controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.picker {
+  position: relative;
+}
+
+.picker-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  color: var(--light-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.picker-btn.is-primary-pick {
+  background: var(--light-ink);
+  border-color: var(--light-ink);
+  color: var(--light-on-ink);
+}
+
+.picker-btn:hover {
+  border-color: rgba(23, 29, 20, 0.24);
+}
+
+.picker-btn.is-primary-pick:hover {
+  background: #232b1f;
+  border-color: #232b1f;
+}
+
+.picker-chev {
+  width: 15px;
+  height: 15px;
+  color: var(--light-muted);
+  transition: transform 0.18s ease;
+}
+
+.picker-btn.is-primary-pick .picker-chev {
+  color: rgba(247, 250, 243, 0.72);
+}
+
+.picker.open .picker-chev {
+  transform: rotate(180deg);
+}
+
+.picker-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 240px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  box-shadow: 0 14px 34px rgba(23, 29, 20, 0.14);
+}
+
+.picker-menu.is-scroll {
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.picker-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--light-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.picker-opt:hover {
+  background: var(--light-field);
+}
+
+.picker-opt.selected {
+  background: var(--light-plate);
   font-weight: 600;
 }
 
-.hero-title {
-  margin: 0 0 10px;
-  font-size: clamp(30px, 5vw, 42px);
+.picker-check {
+  width: 15px;
+  height: 15px;
+  color: var(--light-ink);
+  flex: none;
+}
+
+.price-pill {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  min-height: 44px;
+  padding: 5px 15px;
+  border-radius: 12px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  color: var(--light-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.price-pill:hover {
+  background: var(--light-plate);
+  border-color: rgba(23, 29, 20, 0.22);
+}
+
+.price-pill-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.price-pill-main {
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-pill-ico {
+  width: 14px;
+  height: 14px;
+  color: var(--light-muted);
+  flex: none;
+}
+
+.price-pill-sub {
+  font-size: 11.5px;
+  line-height: 1.15;
+  color: var(--light-muted);
 }
 
 .hero-sub {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.52;
-  color: var(--light-muted, #5c6654);
-  max-width: 640px;
+  max-width: 720px;
+  font-size: clamp(15px, 2vw, 17px);
+  line-height: 1.5;
+  color: var(--light-muted);
 }
 
-.block {
+.hero-mod-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed rgba(23, 29, 20, 0.36);
+  background: transparent;
+  color: var(--light-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.hero-mod-link:hover {
+  border-bottom-style: solid;
+  border-bottom-color: var(--light-ink);
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.scope-board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scope-legend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.scope-col-head {
+  padding: 0 4px;
+}
+
+.scope-col-head h2 {
+  margin: 0;
+  font-size: clamp(19px, 2.5vw, 23px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.scope-mobile-head {
+  display: none;
+}
+
+.scope-mobile-tag {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--light-muted);
+  padding: 0 4px;
+}
+
+.module-rows {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.block-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.block-title {
-  margin: 0;
-  font-size: clamp(19px, 2.5vw, 23px);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--light-ink, #171d14);
-}
-
-.intent-grid {
+.module-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 16px;
 }
 
-.intent-card {
+.module-arrow {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  text-align: left;
-  background: var(--light-paper, #ffffff);
-  border: 1px solid var(--light-line, rgba(23, 29, 20, 0.1));
-  border-radius: 18px;
-  padding: 16px 16px 17px;
-  cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease,
-    transform 0.15s ease;
-}
-
-.intent-card:hover {
-  border-color: rgba(23, 29, 20, 0.28);
-}
-
-.intent-card.is-selected {
-  background: var(--light-ink, #171d14);
-  border-color: var(--light-ink, #171d14);
-  color: var(--light-on-ink, #f7faf3);
-}
-
-.intent-top {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.intent-title {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-}
-
-.intent-sub {
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--light-muted, #5c6654);
-}
-
-.intent-card.is-selected .intent-sub {
-  color: rgba(247, 250, 243, 0.72);
-}
-
-.intent-check {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  border: 1px solid var(--light-line, rgba(23, 29, 20, 0.16));
-  display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  color: transparent;
-  margin-top: 1px;
+  color: var(--light-muted);
 }
 
-.intent-check svg {
-  width: 13px;
-  height: 13px;
+.module-arrow svg {
+  width: 22px;
+  height: 22px;
 }
 
-.intent-card.is-selected .intent-check {
-  background: #3b4d2b;
-  border-color: #3b4d2b;
-  color: #ebf1e5;
-}
-
-.arch-columns-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  padding: 0 4px;
-}
-
-.arch-col-tag {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--light-muted, #5c6654);
-}
-
-.arch-mobile-tag {
+.arrow-mobile {
   display: none;
 }
 
-.arch-rows {
+.scope-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: flex-start;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
 }
 
-.arch-pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
-  align-items: stretch;
-  gap: 10px;
+.scope-card.is-deliver {
+  background: #f5f8f2;
 }
 
-.arch-card {
+.scope-card-top {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  text-align: left;
-  background: var(--light-paper, #ffffff);
-  border: 1px solid var(--light-line, rgba(23, 29, 20, 0.1));
-  border-radius: 18px;
-  padding: 15px 16px 16px;
-  cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-
-.arch-card:hover {
-  border-color: rgba(23, 29, 20, 0.28);
-}
-
-.arch-card--output {
-  background: var(--light-plate, #e1e9d9);
-  border-color: transparent;
-}
-
-.arch-card--output:hover {
-  border-color: rgba(23, 29, 20, 0.22);
-}
-
-.arch-card-top {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
-.arch-kicker {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--light-muted, #5c6654);
-}
-
-.arch-arrow {
-  font-size: 13px;
-  color: var(--light-muted, #5c6654);
-  line-height: 1;
-}
-
-.arch-name {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--light-ink, #171d14);
-  margin-bottom: 4px;
-}
-
-.arch-lead {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.42;
-  color: var(--light-muted, #5c6654);
-}
-
-.arch-connector {
-  display: flex;
+.scope-badge {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  color: var(--light-muted, #5c6654);
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--light-plate);
+  color: var(--light-ink);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.arch-connector svg {
-  width: 22px;
+.scope-badge.is-dark {
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+}
+
+.scope-guarantee {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #3B4D2B;
+  color: #EBF1E5;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.scope-card h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.scope-card p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--light-muted);
+}
+
+.scope-more {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--light-line);
+  background: var(--light-field);
+  color: var(--light-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.scope-more svg {
+  width: 14px;
   height: 14px;
 }
 
-.arch-summary-banner {
+.scope-more:hover {
+  background: var(--light-plate);
+  border-color: rgba(23, 29, 20, 0.22);
+}
+
+.ready-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: var(--light-paper, #ffffff);
-  border: 1px solid var(--light-line, rgba(23, 29, 20, 0.1));
-  border-radius: 18px;
-  padding: 16px 18px;
-  margin-top: 2px;
-}
-
-.arch-summary-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.arch-summary-title {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--light-ink, #171d14);
-}
-
-.inline-doc-link {
-  border: none;
-  background: transparent;
-  padding: 0;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--light-ink);
+  border: 1px solid var(--light-ink);
+  color: var(--light-on-ink);
   font: inherit;
-  color: #3b4d2b;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-align: left;
   cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
 }
 
-.arch-summary-sub {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--light-muted, #5c6654);
+.ready-banner:hover {
+  background: #232b1f;
 }
 
-.arch-summary-cta {
-  border: none;
-  background: var(--light-ink, #171d14);
-  color: var(--light-on-ink, #f7faf3);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 10px 16px;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: opacity 0.16s ease;
-}
-
-.arch-summary-cta:hover {
-  opacity: 0.9;
-}
-
-.form-card {
-  background: var(--light-paper, #ffffff);
-  border: 1px solid var(--light-line, rgba(23, 29, 20, 0.1));
-  border-radius: 24px;
-  padding: 22px 20px 24px;
-  gap: 18px;
-}
-
-.form-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.details-link-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: none;
-  background: var(--light-field, #ebf1e5);
-  color: var(--light-ink, #171d14);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 7px 13px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background-color 0.16s ease;
-}
-
-.details-link-btn:hover {
-  background: var(--light-plate, #e1e9d9);
-}
-
-.field-group {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.field-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--light-muted, #5c6654);
-}
-
-.pill-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.choice-pill {
-  border: none;
-  background: var(--light-field, #ebf1e5);
-  color: var(--light-ink, #171d14);
-  font-size: 13px;
-  font-weight: 500;
-  padding: 9px 14px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
-}
-
-.choice-pill:hover {
-  background: var(--light-plate, #e1e9d9);
-}
-
-.choice-pill.is-active {
-  background: var(--light-ink, #171d14);
-  color: var(--light-on-ink, #f7faf3);
-  font-weight: 600;
-}
-
-.term-toggle-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-}
-
-.term-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: none;
-  background: var(--light-field, #ebf1e5);
-  color: var(--light-ink, #171d14);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 9px 14px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
-}
-
-.term-toggle-btn.is-urgent {
-  background: var(--light-ink, #171d14);
-  color: var(--light-on-ink, #f7faf3);
-}
-
-.term-toggle-icon {
-  width: 16px;
-  height: 16px;
+.ready-banner-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(247, 250, 243, 0.12);
+  color: var(--light-on-ink);
+  flex: none;
 }
 
-.term-toggle-icon svg {
-  width: 16px;
-  height: 16px;
+.ready-banner-icon svg {
+  width: 20px;
+  height: 20px;
 }
 
-.term-dates-meta {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--light-muted, #5c6654);
-}
-
-.price-box {
-  background: var(--light-field, #ebf1e5);
-  border-radius: 18px;
-  padding: 16px 18px;
+.ready-banner-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
 }
 
-.price-box-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.price-box-kicker {
-  font-size: 12px;
+.ready-banner-title {
+  font-size: 16px;
   font-weight: 600;
-  color: var(--light-muted, #5c6654);
+  line-height: 1.25;
 }
 
-.price-accuracy-badge {
+.ready-banner-text {
+  font-size: 14px;
+  line-height: 1.4;
+  color: rgba(247, 250, 243, 0.78);
+}
+
+.ready-banner-chevron {
   display: inline-flex;
   align-items: center;
-  background: #3b4d2b;
-  color: #ebf1e5;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
+  justify-content: center;
+  color: rgba(247, 250, 243, 0.72);
+  flex: none;
 }
 
-.price-main-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.ready-banner-chevron svg {
+  width: 20px;
+  height: 20px;
 }
 
-.price-main-left {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.price-value {
-  font-size: clamp(24px, 4vw, 30px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  color: var(--light-ink, #171d14);
-}
-
-.price-included-note {
-  font-size: 12px;
-  font-weight: 500;
-  color: #3b4d2b;
-}
-
-.price-breakdown-btn {
-  border: none;
-  background: var(--light-paper, #ffffff);
-  color: var(--light-ink, #171d14);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 8px 14px;
-  border-radius: 999px;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.16s ease;
-}
-
-.price-breakdown-btn:hover {
-  background: var(--light-plate, #e1e9d9);
-}
-
-.price-footnote {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--light-muted, #5c6654);
-}
-
-.divider-line {
-  height: 1px;
-  background: var(--light-line, rgba(23, 29, 20, 0.1));
-  margin: 2px 0;
-}
-
-.contacts-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.contacts-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-.inputs-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.input-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.input-label {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--light-muted, #5c6654);
-}
-
-.text-input {
-  width: 100%;
-  box-sizing: border-box;
-  border: none;
-  background: var(--light-field, #ebf1e5);
-  color: var(--light-ink, #171d14);
-  font-size: 15px;
-  font-weight: 500;
-  padding: 12px 14px;
-  border-radius: 13px;
-  outline: none;
-  transition: box-shadow 0.16s ease, background-color 0.16s ease;
-}
-
-.text-input::placeholder {
-  color: rgba(92, 102, 84, 0.65);
-}
-
-.text-input:focus {
-  box-shadow: 0 0 0 2px rgba(23, 29, 20, 0.25);
-}
-
-.text-input.has-error {
-  box-shadow: 0 0 0 2px #b42318;
-}
-
-.input-error {
-  font-size: 12px;
-  color: #b42318;
-}
-
-.payer-group {
-  margin-top: 2px;
-}
-
-.inn-wrap {
-  margin-top: 4px;
-  max-width: 340px;
-}
-
-.payment-note {
-  margin: 2px 0 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--light-muted, #5c6654);
-}
-
-.consent-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  cursor: pointer;
-  margin-top: 2px;
-}
-
-.consent-checkbox {
-  width: 17px;
-  height: 17px;
-  margin-top: 2px;
-  accent-color: var(--light-ink, #171d14);
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.consent-text {
-  font-size: 12.5px;
-  line-height: 1.48;
-  color: var(--light-muted, #5c6654);
-}
-
-.legal-link {
-  color: var(--light-ink, #171d14);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.legal-link:hover {
-  color: #3b4d2b;
-}
-
-.submit-error {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: #b42318;
-  background: rgba(180, 35, 24, 0.08);
-  padding: 10px 14px;
-  border-radius: 12px;
-}
-
-.roadmap-block {
-  gap: 16px;
+.roadmap-box {
+  padding: clamp(20px, 3.5vw, 28px);
+  border-radius: 20px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
 }
 
 .roadmap-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  margin-bottom: 20px;
 }
 
-.roadmap-title {
+.roadmap-head h2 {
   margin: 0;
   font-size: clamp(19px, 2.5vw, 23px);
   font-weight: 600;
+  line-height: 1.18;
   letter-spacing: -0.02em;
-  color: var(--light-ink, #171d14);
 }
 
 .roadmap-sub {
   margin: 0;
   font-size: clamp(19px, 2.5vw, 23px);
   font-weight: 600;
+  line-height: 1.18;
   letter-spacing: -0.02em;
-  color: var(--light-muted, #5c6654);
+  color: var(--light-muted);
 }
 
 .roadmap-list {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  gap: 0;
+}
+
+.roadmap-item {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.roadmap-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.roadmap-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--light-field);
+  border: 1px solid var(--light-line);
+  color: var(--light-ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.roadmap-item.is-active .roadmap-num {
+  background: var(--light-ink);
+  border-color: var(--light-ink);
+  color: var(--light-on-ink);
+}
+
+.roadmap-connector {
+  flex: 1;
+  width: 14px;
+  min-height: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 4px 0;
+  color: var(--light-muted);
+}
+
+.roadmap-line {
+  flex: 1;
+  width: 1.5px;
+  background: rgba(23, 29, 20, 0.24);
+}
+
+.roadmap-tip {
+  width: 12px;
+  height: 8px;
+  flex: none;
+  margin-top: -1px;
+  color: rgba(23, 29, 20, 0.36);
 }
 
 .roadmap-card {
-  background: var(--light-paper, #ffffff);
-  border: 1px solid var(--light-line, rgba(23, 29, 20, 0.1));
-  border-radius: 18px;
   padding: 16px 18px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: #f5f8f2;
 }
 
 .roadmap-item.is-active .roadmap-card {
-  background: var(--light-field, #ebf1e5);
-  border-color: rgba(23, 29, 20, 0.18);
+  background: var(--light-field);
+}
+
+.roadmap-item:last-child .roadmap-card {
+  margin-bottom: 0;
 }
 
 .roadmap-card-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 6px;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
-.roadmap-num {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--light-ink, #171d14);
+.roadmap-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-.roadmap-tag {
+.roadmap-sum {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.roadmap-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
   font-size: 12px;
   font-weight: 500;
-  color: var(--light-muted, #5c6654);
+  color: var(--light-muted);
 }
 
-.roadmap-name {
+.roadmap-pill-arrow {
+  width: 12px;
+  height: 12px;
+  color: var(--light-ink);
+}
+
+.roadmap-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--light-ink);
+}
+
+.roadmap-term.is-toggle {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.roadmap-term.is-toggle:hover {
+  background: var(--light-plate);
+  border-color: rgba(23, 29, 20, 0.24);
+}
+
+.roadmap-term-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--light-muted);
+  transition: transform 0.22s ease;
+  flex: none;
+}
+
+.roadmap-term-icon.is-flipped {
+  transform: rotate(180deg);
+}
+
+.roadmap-card h3 {
+  margin: 0 0 4px;
   font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.015em;
-  margin-bottom: 4px;
 }
 
-.roadmap-desc {
+.roadmap-card p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.45;
-  color: var(--light-muted, #5c6654);
+  color: var(--light-muted);
 }
 
-.roadmap-arrow {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
-  color: var(--light-muted, #5c6654);
+.form-card {
+  padding: clamp(20px, 3.5vw, 30px);
+  border-radius: 20px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
 }
 
-.roadmap-arrow-line {
-  width: 1.5px;
-  flex: 1;
-  background: currentColor;
-  opacity: 0.55;
+.form-head {
+  margin-bottom: 20px;
 }
 
-.roadmap-arrow-tip {
-  width: 12px;
-  height: 8px;
-  flex-shrink: 0;
-  margin-top: -2px;
+.form-title {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 2.8vw, 24px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
-.transparency-wrap {
-  margin-top: 4px;
+.form-sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--light-muted);
 }
 
-.sent-card {
-  background: var(--light-paper, #ffffff);
-  border: 1px solid var(--light-line, rgba(23, 29, 20, 0.1));
-  border-radius: 24px;
-  padding: 26px 22px;
-  display: flex;
-  flex-direction: column;
+.fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
-.sent-title {
-  margin: 0;
-  font-size: clamp(26px, 4.5vw, 34px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.12;
+.field-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.sent-sub {
-  margin: 0;
+.field-block.is-full {
+  grid-column: 1 / -1;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--light-muted);
+}
+
+.text-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--light-field);
+  color: var(--light-ink);
+  font: inherit;
   font-size: 15px;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.text-input::placeholder {
+  color: var(--light-quiet);
+}
+
+.text-input:focus {
+  outline: none;
+  background: #f5f8f2;
+  border-color: rgba(23, 29, 20, 0.35);
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--light-muted);
+}
+
+.field-hint.is-ok {
+  color: #3B4D2B;
+  font-weight: 500;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice-chip {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--light-line);
+  background: var(--light-field);
+  color: var(--light-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.choice-chip.active {
+  background: var(--light-ink);
+  border-color: var(--light-ink);
+  color: var(--light-on-ink);
+}
+
+.tesla-switch {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--light-field);
+  border: 1px solid var(--light-line);
+}
+
+.tesla-switch.is-compact {
+  max-width: 440px;
+}
+
+.tesla-switch-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--light-muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tesla-switch-btn.active {
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  box-shadow: 0 2px 8px rgba(23, 29, 20, 0.14);
+}
+
+.reassure {
+  list-style: none;
+  margin: 20px 0 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--light-field);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reassure li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.reassure svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: #3B4D2B;
+  flex: none;
+}
+
+.reassure-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reassure-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--light-ink);
+}
+
+.reassure-text {
+  font-size: 13px;
+  line-height: 1.38;
+  color: var(--light-muted);
+}
+
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--light-muted);
+  cursor: pointer;
+}
+
+.consent input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--light-ink);
+  flex: none;
+}
+
+.consent-link {
+  color: var(--light-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.consent-link:hover {
+  color: #3B4D2B;
+}
+
+.form-err {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(185, 28, 28, 0.08);
+  color: #991b1b;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.rail {
+  margin-top: 28px;
+}
+
+.sent-card {
+  padding: clamp(24px, 4vw, 36px);
+  border-radius: 20px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+}
+
+.sent-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.sent-card h1 {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.sent-lead {
+  margin: 0 0 20px;
+  max-width: 620px;
+  font-size: 15.5px;
   line-height: 1.5;
-  color: var(--light-muted, #5c6654);
-  max-width: 600px;
+  color: var(--light-muted);
 }
 
 .sent-summary {
-  background: var(--light-field, #ebf1e5);
-  border-radius: 16px;
-  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--light-field);
+  margin-bottom: 22px;
 }
 
 .sent-row {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
-  gap: 14px;
-  font-size: 13.5px;
+  gap: 16px;
+  font-size: 14px;
 }
 
 .sent-k {
-  color: var(--light-muted, #5c6654);
+  color: var(--light-muted);
 }
 
 .sent-v {
   font-weight: 600;
   text-align: right;
-  color: var(--light-ink, #171d14);
 }
 
 .sent-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 4px;
 }
 
-.primary-pill-btn {
-  border: none;
-  background: var(--light-ink, #171d14);
-  color: var(--light-on-ink, #f7faf3);
-  font-size: 14px;
-  font-weight: 600;
-  padding: 12px 20px;
+.btn-primary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 20px;
   border-radius: 999px;
-  cursor: pointer;
-  transition: opacity 0.16s ease;
-}
-
-.primary-pill-btn:hover {
-  opacity: 0.9;
-}
-
-.ghost-pill-btn {
-  border: none;
-  background: var(--light-field, #ebf1e5);
-  color: var(--light-ink, #171d14);
-  font-size: 14px;
+  font: inherit;
+  font-size: 14.5px;
   font-weight: 600;
-  padding: 12px 20px;
-  border-radius: 999px;
+  text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.16s ease;
 }
 
-.ghost-pill-btn:hover {
-  background: var(--light-plate, #e1e9d9);
+.btn-primary {
+  background: var(--light-ink);
+  border: 1px solid var(--light-ink);
+  color: var(--light-on-ink);
 }
 
-.sticky-bar {
+.btn-ghost {
+  background: var(--light-field);
+  border: 1px solid var(--light-line);
+  color: var(--light-ink);
+}
+
+.sb {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 40;
-  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(
-    to top,
-    rgba(235, 241, 229, 0.96) 72%,
-    rgba(235, 241, 229, 0)
-  );
+  padding: 10px clamp(12px, 3vw, 24px) calc(12px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(235, 241, 229, 0) 0%, rgba(235, 241, 229, 0.94) 36%, rgba(235, 241, 229, 0.99) 100%);
   pointer-events: none;
 }
 
-.sticky-inner {
-  max-width: 780px;
+.sb-in {
+  max-width: 1040px;
   margin: 0 auto;
-  background: var(--light-ink, #171d14);
-  color: var(--light-on-ink, #f7faf3);
-  border-radius: 20px;
-  padding: 10px 12px 10px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  box-shadow: 0 14px 32px rgba(23, 29, 20, 0.22);
+  padding: 10px 12px 10px 16px;
+  border-radius: 18px;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  box-shadow: 0 16px 36px rgba(23, 29, 20, 0.24);
   pointer-events: auto;
 }
 
-.sticky-quote-btn {
+.sb-info {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  border: none;
-  background: transparent;
-  padding: 2px 0;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
+  gap: 2px;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.sticky-price {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+.sb-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
 }
 
-.sticky-meta {
-  font-size: 12px;
+.sb-sum {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-tag {
+  font-size: 12.5px;
   color: rgba(247, 250, 243, 0.72);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
 }
 
-.sticky-submit-btn {
+.sb-sub {
+  font-size: 12.5px;
+  color: rgba(247, 250, 243, 0.85);
+}
+
+.sb-more {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sb-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.sb-back {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  border: none;
-  border-radius: 14px;
-  padding: 12px 18px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(247, 250, 243, 0.2);
+  background: rgba(247, 250, 243, 0.08);
+  color: var(--light-on-ink);
+  cursor: pointer;
+}
+
+.sb-back svg {
+  width: 19px;
+  height: 19px;
+}
+
+.sb-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--light-on-ink);
+  color: var(--light-ink);
+  font: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  background: rgba(247, 250, 243, 0.14);
-  color: rgba(247, 250, 243, 0.62);
-  transition: background-color 0.22s ease, color 0.22s ease,
-    transform 0.15s ease, box-shadow 0.22s ease;
+  transition: background 0.18s ease, color 0.18s ease, opacity 0.18s ease;
 }
 
-.sticky-submit-btn.is-muted {
-  background: rgba(247, 250, 243, 0.14);
-  color: rgba(247, 250, 243, 0.62);
+.sb-cta.is-muted {
+  background: rgba(247, 250, 243, 0.2);
+  color: rgba(247, 250, 243, 0.72);
 }
 
-.sticky-submit-btn.is-ready {
-  background: #ffffff;
-  color: var(--light-ink, #171d14);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+.sb-cta.is-ready {
+  background: var(--light-on-ink);
+  color: var(--light-ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 
-.sticky-submit-btn.is-ready:hover {
-  background: var(--light-field, #ebf1e5);
+.sb-cta svg {
+  width: 18px;
+  height: 18px;
 }
 
-.sticky-submit-btn:disabled {
-  opacity: 0.7;
+.sb-cta:disabled {
+  opacity: 0.6;
   cursor: wait;
 }
 
-.sticky-submit-icon {
-  width: 15px;
-  height: 15px;
-  color: #3b4d2b;
-  flex-shrink: 0;
-}
-
-.modal-backdrop {
+.modal-scrim {
   position: fixed;
   inset: 0;
-  z-index: 60;
-  background: rgba(23, 29, 20, 0.52);
-  backdrop-filter: blur(4px);
+  z-index: 90;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
+  background: rgba(23, 29, 20, 0.48);
+  backdrop-filter: blur(4px);
 }
 
-.modal-card {
+.modal-box {
   width: 100%;
-  max-width: 560px;
-  max-height: 88vh;
+  max-width: 600px;
+  max-height: min(86svh, 760px);
   overflow-y: auto;
-  background: var(--light-paper, #ffffff);
-  color: var(--light-ink, #171d14);
-  border-radius: 24px;
-  padding: 22px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  padding: 22px 24px 26px;
+  border-radius: 20px;
+  background: var(--light-paper);
+  color: var(--light-ink);
   box-shadow: 0 24px 60px rgba(23, 29, 20, 0.28);
 }
 
-.modal-head {
+.modal-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 12px;
 }
 
-.modal-kicker {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--light-muted, #5c6654);
+.modal-top.is-right {
+  justify-content: flex-end;
   margin-bottom: 4px;
 }
 
-.modal-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+.modal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.modal-close {
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 999px;
-  background: var(--light-field, #ebf1e5);
-  color: var(--light-ink, #171d14);
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-  flex-shrink: 0;
+.modal-x {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--light-line);
+  background: var(--light-field);
+  color: var(--light-ink);
+  cursor: pointer;
+}
+
+.modal-x svg {
+  width: 18px;
+  height: 18px;
+}
+
+.modal-box h3 {
+  margin: 0 0 8px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.modal-box h3.is-flush {
+  margin-top: 0;
 }
 
 .modal-lead {
-  margin: 0;
+  margin: 0 0 16px;
   font-size: 14.5px;
   line-height: 1.5;
-  color: var(--light-muted, #5c6654);
+  color: var(--light-muted);
 }
 
-.modal-result-box {
-  background: var(--light-ink, #171d14);
-  color: var(--light-on-ink, #f7faf3);
-  border-radius: 18px;
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.modal-out {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--light-field);
+  margin-bottom: 16px;
 }
 
-.modal-result-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.modal-out.is-inverted {
+  background: var(--light-ink);
+  color: var(--light-on-ink);
 }
 
-.modal-result-kicker {
-  font-size: 11px;
+.modal-out-k {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #c8d9b8;
+  letter-spacing: 0.04em;
+  color: var(--light-muted);
 }
 
-.modal-result-tag {
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(247, 250, 243, 0.72);
+.modal-out.is-inverted .modal-out-k {
+  color: rgba(247, 250, 243, 0.65);
 }
 
-.modal-result-title {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-.modal-result-lead {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: rgba(247, 250, 243, 0.78);
-}
-
-.modal-result-list {
+.modal-out-list {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.modal-result-item {
+.modal-out-item {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.4;
-  color: #c8d9b8;
+  color: #C8D9B8;
 }
 
-.modal-check-icon {
-  width: 15px;
-  height: 15px;
+.modal-out-item svg {
+  width: 16px;
+  height: 16px;
   margin-top: 2px;
-  flex-shrink: 0;
-  color: #c8d9b8;
+  color: #C8D9B8;
+  flex: none;
 }
 
-.protocols-section {
+.modal-list {
+  margin: 0 0 16px;
+  padding-left: 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--light-ink);
 }
 
-.protocols-label {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--light-muted, #5c6654);
+.retro-block {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--light-line);
 }
 
-.protocol-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.protocol-pill {
-  border: none;
-  background: var(--light-plate, #e1e9d9);
-  color: var(--light-ink, #171d14);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
-}
-
-.protocol-pill.is-active {
-  background: #3b4d2b;
-  color: #ebf1e5;
-}
-
-.protocol-card {
-  background: var(--light-plate, #e1e9d9);
-  border-radius: 14px;
-  padding: 13px 15px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.protocol-card-title {
+.retro-heading {
+  margin: 0 0 12px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--light-ink, #171d14);
 }
 
-.protocol-card-desc {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--light-muted, #5c6654);
-}
-
-.checklist-items {
+.retro-steps {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -2488,104 +2719,160 @@ onBeforeUnmount(() => {
   gap: 10px;
 }
 
-.checklist-item {
-  background: var(--light-field, #ebf1e5);
-  border-radius: 14px;
+.retro-step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 10px;
   padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  border-radius: 12px;
+  background: var(--light-field);
 }
 
-.checklist-item-title {
+.retro-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.retro-step-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--light-ink, #171d14);
+  margin-bottom: 2px;
 }
 
-.checklist-item-detail {
+.retro-step-text {
   font-size: 13px;
   line-height: 1.42;
-  color: var(--light-muted, #5c6654);
+  color: var(--light-muted);
 }
 
-.modal-foot {
+.methods-wrap {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--light-line);
+}
+
+.methods-caption {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--light-muted);
+}
+
+.methods-pills {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 2px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.modal-done-btn {
-  width: 100%;
+.method-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--light-line);
+  background: var(--light-plate);
+  color: var(--light-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-@media (max-width: 640px) {
-  .intake-page {
-    padding: 14px 14px 28px;
-  }
+.method-pill svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.16s ease;
+}
 
-  .top-bar {
-    margin-bottom: 20px;
-  }
+.method-pill.active {
+  background: #3B4D2B;
+  border-color: #3B4D2B;
+  color: #EBF1E5;
+}
 
-  .brand-name {
-    font-size: 15px;
-  }
+.method-pill.active svg {
+  transform: rotate(180deg);
+}
 
-  .close-btn span:first-child {
+.method-panel {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--light-plate);
+}
+
+.method-panel-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.method-panel-sub {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--light-muted);
+}
+
+.method-panel-steps {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13.5px;
+  line-height: 1.42;
+}
+
+.method-panel-out {
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+@media (max-width: 780px) {
+  .scope-legend {
     display: none;
   }
 
-  .close-btn {
-    padding: 7px 11px;
-  }
-
-  .intent-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .arch-columns-head {
-    display: none;
-  }
-
-  .arch-pair {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding-bottom: 8px;
-  }
-
-  .arch-mobile-tag {
+  .scope-mobile-head {
     display: block;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--light-muted, #5c6654);
-    margin-top: 4px;
-    padding-left: 2px;
   }
 
-  .arch-connector {
-    transform: rotate(90deg);
-    height: 18px;
+  .module-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 
-  .arch-summary-banner {
-    flex-direction: column;
-    align-items: flex-start;
+  .arrow-desktop {
+    display: none;
   }
 
-  .arch-summary-cta {
-    width: 100%;
+  .arrow-mobile {
+    display: block;
   }
 
-  .form-card {
-    padding: 18px 15px 20px;
-    border-radius: 20px;
+  .fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .sb-in {
+    padding: 8px 10px 8px 14px;
   }
 
-  .inputs-grid {
-    grid-template-columns: 1fr;
+  .sb-cta {
+    padding: 0 14px;
+    font-size: 13.5px;
   }
 
   .sent-row {
@@ -2595,29 +2882,6 @@ onBeforeUnmount(() => {
 
   .sent-v {
     text-align: left;
-  }
-
-  .sent-actions {
-    flex-direction: column;
-  }
-
-  .primary-pill-btn,
-  .ghost-pill-btn {
-    width: 100%;
-  }
-
-  .sticky-inner {
-    padding: 9px 10px 9px 14px;
-    border-radius: 18px;
-  }
-
-  .sticky-price {
-    font-size: 16px;
-  }
-
-  .sticky-submit-btn {
-    padding: 11px 14px;
-    font-size: 13.5px;
   }
 }
 </style>
