@@ -8,8 +8,7 @@ export const PACK_TITLE = '10 000 ₽'
 export const PACK_VAT = 'Без НДС'
 export const PACK_SUBTITLE = 'Сбор за обработку запроса'
 export const PACK_SUBTITLE_NOTE = '100% в зачёт чекапа'
-export const PACK_SUMMARY =
-  '10 000 ₽ (обработка запроса, телемост 30 мин. и Спецификация исходных данных; 10 000 + 15 000 ₽ засчитываются в полный цикл чекапа от 350 000 ₽)'
+export const PACK_SUMMARY = 'Старт · 10 000 ₽ (обработка запроса и спецификация)'
 
 export const PREMISES = [
   'Аренда (ТРЦ / стрит-ритейл)',
@@ -51,8 +50,8 @@ export const CHANNELS = ['MAX', 'Telegram', 'Звонок'] as const
 export type Channel = (typeof CHANNELS)[number]
 
 export const PAYMENT_METHODS = [
-  { id: 'card', label: 'Онлайн' },
-  { id: 'invoice', label: 'Счёт для юрлица или ИП' },
+  { id: 'card', label: 'От физлица (перевод по реквизитам или СБП)' },
+  { id: 'invoice', label: 'От компании или ИП (безналичный счёт)' },
 ] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]['id']
 
@@ -128,7 +127,7 @@ export interface RetroStep {
 export const RETRO_FRAMEWORK: readonly RetroStep[] = [
   {
     title: 'Что решили',
-    text: 'Решения из архива прошлого разбора полётов и что с ними реально стало в деньгах',
+    text: 'Планы, бюджеты и ключевые решения, принятые на 2026 год, — и что с ними реально стало в деньгах',
   },
   {
     title: 'Что прошло хорошо',
@@ -136,11 +135,45 @@ export const RETRO_FRAMEWORK: readonly RetroStep[] = [
   },
   {
     title: 'Что мешало',
-    text: 'Что тормозило рост с прошлого разбора и где возникли потери маржи или времени',
+    text: 'Что тормозило рост в течение 2026 года и где возникли потери маржи или времени',
   },
   {
     title: 'Что меняем',
-    text: 'Конкретные предложения аналитика к разбору полётов и пересборке плана на 2027 год',
+    text: 'Конкретные предложения аналитика для Буткемпа и пересборки плана на 2027 год',
+  },
+] as const
+
+export interface LaunchChecklistItem {
+  code: string
+  title: string
+  text: string
+}
+
+export const LAUNCH_CHECKLIST: readonly LaunchChecklistItem[] = [
+  {
+    code: '01',
+    title: 'Старт без предварительной подготовки',
+    text: 'Не нужно собирать отчёты или наводить порядок в таблицах заранее: на первом телемосте 30 минут мы сами фиксируем периметр и выдаём точную Спецификацию.',
+  },
+  {
+    code: '02',
+    title: 'Команду в праздники и каникулы не дёргаем',
+    text: 'Вся первичная работа идёт только с вашей вводной рамкой и уже готовыми управленческими выгрузками — сотрудники подключаются только на финальный Буткемп.',
+  },
+  {
+    code: '03',
+    title: 'Без доступов к 1С и расчётным счетам',
+    text: 'На старте и при контроле качества данных мы не запрашиваем пароли от банков, 1С и CRM — достаточно выгрузок в привычном формате.',
+  },
+  {
+    code: '04',
+    title: 'Публичная оферта и NDA уже вшиты в заявку',
+    text: 'Режим конфиденциальности и условия оказания услуг действуют с момента оформления запроса — не нужно тратить недели на согласование рамочных договоров.',
+  },
+  {
+    code: '05',
+    title: 'Понятный маршрут с предоплатой 10 000 ₽',
+    text: 'Первый шаг — 10 000 ₽ за обработку запроса, телемост 30 мин. и Спецификацию. Эта сумма и следующие 15 000 ₽ за Карту чекапа полностью входят в стоимость основного этапа.',
   },
 ] as const
 
@@ -602,6 +635,7 @@ export interface BreakdownRow {
   step: string
   sum: string
   term: string
+  minBusinessDays?: number
   businessDays?: number
   text: string
   tag?: string
@@ -618,7 +652,8 @@ export const BREAKDOWN: readonly BreakdownRow[] = [
   {
     step: '2. Карта чекапа',
     sum: '15 000 ₽',
-    term: '3 раб. дня',
+    term: '3 дн.',
+    minBusinessDays: 3,
     businessDays: 3,
     text: 'Контроль качества данных в присланных файлах (без глубокого аудита цифр) и выпуск Карты чекапа.',
     tag: 'оплата после спецификации',
@@ -626,10 +661,11 @@ export const BREAKDOWN: readonly BreakdownRow[] = [
   {
     step: '3. Полный цикл чекапа',
     sum: 'от 350 000 ₽',
-    term: '7–14 раб. дней',
+    term: '7–14 дн.',
+    minBusinessDays: 7,
     businessDays: 14,
     text: 'Расчёт показателей по зафиксированным контурам, сборка Живого Мастерплана 2027 и Буткемп 120 мин.',
-    tag: '−25 000 ₽ зачёта',
+    tag: '25 000 ₽ включено',
   },
 ]
 
@@ -642,6 +678,7 @@ export interface CardArtifactSection {
   pillFrom: string
   pillTo?: string
   term: string
+  minBusinessDays?: number
   businessDays?: number
   title: string
   text: string
@@ -663,7 +700,8 @@ export const CARD_ARTIFACT_SECTIONS: readonly CardArtifactSection[] = [
     code: '02',
     sum: '15 000 ₽',
     pillFrom: 'Карта чекапа и контроль качества данных',
-    term: '3 раб. дня',
+    term: '3 дн.',
+    minBusinessDays: 3,
     businessDays: 3,
     title: 'Контроль качества и Карта чекапа',
     text: 'Проверка входящих данных, расчёт точной стоимости и график работ',
@@ -673,10 +711,11 @@ export const CARD_ARTIFACT_SECTIONS: readonly CardArtifactSection[] = [
     code: '03',
     sum: 'от 350 000 ₽',
     pillFrom: 'Полный цикл чекапа',
-    term: '7–14 раб. дней',
+    term: '7–14 дн.',
+    minBusinessDays: 7,
     businessDays: 14,
     title: 'Аналитика, Живой Мастерплан 2027 и Буткемп 120 мин.',
-    text: 'Расчёт показателей (минус 25 000 ₽ зачёта), Живой Мастерплан 2027 с погрешностью ≤ 5% и Буткемп по DMAIC',
+    text: 'Расчёт показателей (25 000 ₽ включено), Живой Мастерплан 2027 с погрешностью ≤ 5% и Буткемп по DMAIC',
     status: 'upcoming',
   },
 ] as const
@@ -687,41 +726,133 @@ export const REASSURANCE_ITEMS = [
   'Все 25 000 ₽ (10 000 + 15 000 ₽) полностью засчитываются в полный цикл чекапа',
 ] as const
 
-const RU_MONTHS_GENITIVE = [
-  'января',
-  'февраля',
-  'марта',
-  'апреля',
+const RU_MONTHS_SHORT = [
+  'янв.',
+  'фев.',
+  'мар.',
+  'апр.',
   'мая',
-  'июня',
-  'июля',
-  'августа',
-  'сентября',
-  'октября',
-  'ноября',
-  'декабря',
+  'июн.',
+  'июл.',
+  'авг.',
+  'сен.',
+  'окт.',
+  'ноя.',
+  'дек.',
 ] as const
 
-/** Прибавляет заданное число рабочих дней (пн–пт) к дате. */
+const RU_WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] as const
+
+/** Официальные праздничные и перенесённые выходные дни РФ (2026–2027). */
+const RU_HOLIDAYS_2026_2027 = new Set<string>([
+  // 2026
+  '2026-01-01',
+  '2026-01-02',
+  '2026-01-03',
+  '2026-01-04',
+  '2026-01-05',
+  '2026-01-06',
+  '2026-01-07',
+  '2026-01-08',
+  '2026-01-09',
+  '2026-01-10',
+  '2026-01-11',
+  '2026-02-23',
+  '2026-03-08',
+  '2026-03-09',
+  '2026-05-01',
+  '2026-05-09',
+  '2026-05-11',
+  '2026-06-12',
+  '2026-11-04',
+  '2026-12-31',
+  // 2027
+  '2027-01-01',
+  '2027-01-02',
+  '2027-01-03',
+  '2027-01-04',
+  '2027-01-05',
+  '2027-01-06',
+  '2027-01-07',
+  '2027-01-08',
+  '2027-01-09',
+  '2027-01-10',
+  '2027-02-22',
+  '2027-02-23',
+  '2027-03-08',
+  '2027-05-01',
+  '2027-05-03',
+  '2027-05-09',
+  '2027-05-10',
+  '2027-06-12',
+  '2027-06-14',
+  '2027-11-04',
+  '2027-11-05',
+  '2027-12-31',
+])
+
+/** Официальные рабочие субботы РФ при переносе выходных (2026–2027). */
+const RU_WORKING_SATURDAYS_2026_2027 = new Set<string>(['2027-02-20'])
+
+function isoDateKey(date: Date): string {
+  const yyyy = date.getFullYear()
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  const dd = String(date.getDate()).padStart(2, '0')
+  return `${yyyy}-${mm}-${dd}`
+}
+
+/** Проверяет, является ли день рабочим по производственному календарю РФ 2026–2027. */
+export function isRuBusinessDay(date: Date): boolean {
+  const key = isoDateKey(date)
+  if (RU_HOLIDAYS_2026_2027.has(key)) return false
+  if (RU_WORKING_SATURDAYS_2026_2027.has(key)) return true
+  const day = date.getDay()
+  return day !== 0 && day !== 6
+}
+
+/** Прибавляет заданное число рабочих дней с учётом производственного календаря РФ 2026–2027. */
 export function addBusinessDays(start: Date, businessDays: number): Date {
-  const date = new Date(start.getTime())
+  const date = new Date(start.getFullYear(), start.getMonth(), start.getDate())
   let added = 0
   while (added < businessDays) {
     date.setDate(date.getDate() + 1)
-    const day = date.getDay()
-    if (day !== 0 && day !== 6) {
+    if (isRuBusinessDay(date)) {
       added += 1
     }
   }
   return date
 }
 
-/** Форматирует расчётную дату отгрузки от текущей даты (например, «до 24 декабря»). */
+/** Возвращает первый рабочий день, начиная со следующего дня от start. */
+function nextBusinessDay(start: Date): Date {
+  return addBusinessDays(start, 1)
+}
+
+/** Форматирует длительность и реальный диапазон дней недели (например, «3 дн. / Пн–Ср» или «7–14 дн. / Пн–Пт»). */
+export function formatTermRange(
+  businessDays: number,
+  minBusinessDays?: number,
+  from: Date = new Date(),
+): string {
+  const firstWorkDay = nextBusinessDay(from)
+  const lastWorkDay = addBusinessDays(from, businessDays)
+  const startDow = RU_WEEKDAYS_SHORT[firstWorkDay.getDay()] ?? 'Пн'
+  const endDow = RU_WEEKDAYS_SHORT[lastWorkDay.getDay()] ?? 'Пт'
+  const daysLabel =
+    minBusinessDays && minBusinessDays < businessDays
+      ? `${minBusinessDays}–${businessDays} дн.`
+      : `${businessDays} дн.`
+  const dowRange = startDow === endDow ? startDow : `${startDow}–${endDow}`
+  return `${daysLabel} / ${dowRange}`
+}
+
+/** Форматирует расчётную дату отгрузки с днём недели (например, «до 23 дек., Ср»). */
 export function formatDeliveryDate(businessDays: number, from: Date = new Date()): string {
   const target = addBusinessDays(from, businessDays)
   const day = target.getDate()
-  const month = RU_MONTHS_GENITIVE[target.getMonth()] ?? ''
-  return `до ${day} ${month}`
+  const month = RU_MONTHS_SHORT[target.getMonth()] ?? ''
+  const dow = RU_WEEKDAYS_SHORT[target.getDay()] ?? ''
+  return `до ${day} ${month}, ${dow}`
 }
 
 export function generateTicketMeta(now: Date = new Date()): { id: string; timestamp: string } {
@@ -821,7 +952,9 @@ export interface SummaryInput {
 }
 
 export function paymentMethodLabel(method?: PaymentMethod): string {
-  return method === 'invoice' ? 'Счёт для юрлица или ИП' : 'Онлайн'
+  return method === 'invoice'
+    ? 'От компании или ИП (безналичный счёт)'
+    : 'От физлица (перевод по реквизитам или СБП)'
 }
 
 export function summaryItems(input: SummaryInput): { label: string; value: string }[] {
@@ -829,8 +962,6 @@ export function summaryItems(input: SummaryInput): { label: string; value: strin
   const name = dealName(input.intent)
   if (name) rows.push({ label: 'Запрос', value: name })
   if (input.intent !== 'masterplan' && (name || input.rubles)) {
-    rows.push({ label: priceLabel(input.intent), value: priceFace(input.rubles) })
-  } else if (input.intent === 'masterplan' && input.rubles) {
     rows.push({ label: priceLabel(input.intent), value: priceFace(input.rubles) })
   }
   if (input.format) rows.push({ label: 'Рынок', value: input.format })
@@ -919,7 +1050,7 @@ export function contactError(input: {
   if (!isEmail(email)) return 'Введите корректный e-mail.'
   if (input.paymentMethod === 'invoice') {
     const inn = innDigits(input.inn ?? '')
-    if (!inn) return 'Укажите ИНН для выставления счёта юрлицу или ИП.'
+    if (!inn) return 'Укажите ИНН для выставления счёта компании или ИП.'
     if (!isInnValid(inn)) return 'Проверьте ИНН: должно быть 10 или 12 цифр с верной контрольной суммой.'
   }
   if (!input.consent) return 'Нужно согласие с условиями и обработкой данных.'
