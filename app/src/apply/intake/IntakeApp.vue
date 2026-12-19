@@ -1542,6 +1542,9 @@ function resetSent() {
   top: calc(100% + 6px);
   left: 0;
   z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 240px;
   padding: 6px;
   border-radius: 14px;
