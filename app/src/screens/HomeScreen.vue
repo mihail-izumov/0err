@@ -120,6 +120,14 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="home-page">
+    <Transition name="mp-fade">
+      <div
+        v-if="tipOpen"
+        class="mp-backdrop"
+        aria-hidden="true"
+        @click="tipOpen = false"
+      />
+    </Transition>
     <main ref="heroEl" class="home">
       <header class="lead">
         <div class="lead-copy">
@@ -155,7 +163,7 @@ onBeforeUnmount(() => {
                 </svg>
               </span>
             </a>
-            <div ref="tipWrapEl" class="mp-meta">
+            <div ref="tipWrapEl" class="mp-meta" :class="{ 'is-open': tipOpen }">
               <span class="mp-peak">
                 <svg
                   xmlns="http://w3.org"
@@ -195,20 +203,25 @@ onBeforeUnmount(() => {
                 class="mp-tooltip"
               >
                 <div class="mp-tip-head">
-                  При отправке сегодня (<span class="mp-nowrap">{{ slaEstimate.todayLabel }}</span>):
+                  <span>При отправке</span>
+                  <span class="mp-tip-pill">сегодня</span>
+                  <span class="mp-nowrap">({{ slaEstimate.todayLabel }}):</span>
                 </div>
                 <div class="mp-tip-rows">
                   <div class="mp-tip-row">
-                    <span>обработка запроса —</span>
+                    <span class="mp-tip-label">обработка запроса</span>
                     <strong class="mp-nowrap">{{ slaEstimate.processLabel }}</strong>
                   </div>
                   <div class="mp-tip-row">
-                    <span>телемост —</span>
+                    <span class="mp-tip-label">телемост</span>
                     <strong class="mp-nowrap">до {{ slaEstimate.telemostLabel }}</strong>
                   </div>
                 </div>
                 <div class="mp-tip-note">
-                  Базовый SLA: 2 рабочих дня +1 день в период пиков.
+                  <span>Базовый SLA:</span>
+                  <span class="mp-tip-pill">2 раб. дн.</span>
+                  <span class="mp-tip-pill">+1 день</span>
+                  <span>в период пиков.</span>
                 </div>
               </div>
             </div>
@@ -239,6 +252,22 @@ onBeforeUnmount(() => {
   flex: 1;
   width: 100%;
   background: var(--light-field);
+}
+.mp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(235, 241, 229, 0.42);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.mp-fade-enter-active,
+.mp-fade-leave-active {
+  transition: opacity 0.18s ease;
+}
+.mp-fade-enter-from,
+.mp-fade-leave-to {
+  opacity: 0;
 }
 /* Якорь «Больше»: выше «Проверено.», отступ под стики-пилюлю (~12px + капсула). */
 .home-more-land {
@@ -373,6 +402,9 @@ onBeforeUnmount(() => {
   line-height: 1.2;
   color: var(--light-muted);
 }
+.mp-meta.is-open {
+  z-index: 41;
+}
 .mp-peak {
   display: inline-flex;
   align-items: center;
@@ -403,9 +435,8 @@ onBeforeUnmount(() => {
   border: 0;
   outline: none;
   background: transparent;
-  padding: 1px 2px;
-  margin: 0 -2px;
-  border-radius: 4px;
+  padding: 1px 0;
+  margin: 0;
   font: inherit;
   font-weight: 600;
   color: var(--light-ink);
@@ -420,14 +451,14 @@ onBeforeUnmount(() => {
 }
 .mp-days-btn:focus-visible {
   background: var(--light-plate);
+  border-radius: 3px;
 }
 .mp-tooltip {
   position: absolute;
   top: calc(100% + 9px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 30;
-  width: min(304px, calc(100vw - 32px));
+  right: 0;
+  z-index: 42;
+  width: min(296px, calc(100vw - 32px));
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--light-ink);
@@ -436,13 +467,13 @@ onBeforeUnmount(() => {
   font-size: 12px;
   line-height: 1.4;
   letter-spacing: -0.01em;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
 }
 .mp-tooltip::before {
   content: '';
   position: absolute;
   top: -5px;
-  right: 26px;
+  right: 13px;
   width: 10px;
   height: 10px;
   background: var(--light-ink);
@@ -453,28 +484,51 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .mp-tip-head {
-  color: rgba(255, 255, 255, 0.86);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  color: #ffffff;
+}
+.mp-tip-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 .mp-tip-rows {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin-top: 6px;
+  gap: 4px;
+  margin-top: 8px;
 }
 .mp-tip-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  color: rgba(255, 255, 255, 0.86);
+  gap: 12px;
+}
+.mp-tip-label {
+  color: rgba(255, 255, 255, 0.58);
 }
 .mp-tip-row strong {
   font-weight: 600;
   color: #ffffff;
 }
 .mp-tip-note {
-  margin-top: 8px;
-  padding-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 9px;
+  padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   font-size: 11px;
   line-height: 1.35;
@@ -581,13 +635,13 @@ onBeforeUnmount(() => {
     margin-bottom: 22px;
   }
   .mp-tooltip {
+    right: auto;
     left: 0;
-    transform: none;
-    width: 320px;
+    width: 316px;
   }
   .mp-tooltip::before {
     right: auto;
-    left: 214px;
+    left: 215px;
   }
   .lead h1 {
     margin: 0;
