@@ -41,8 +41,61 @@ const transparentEl = computed(() => {
             <span class="mob">Аналитика бизнеса</span>
             <span class="mob">по доступной цене</span>
           </h1>
+          <div class="mp-notice">
+            <a href="/apply#masterplan" class="mp-pill">
+              <span class="mp-title">Мастерплан 2027</span>
+              <span class="mp-dot" aria-hidden="true">·</span>
+              <span class="mp-btn">
+                <span>Чекап</span>
+                <svg
+                  xmlns="http://w3.org"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-forward"
+                  aria-hidden="true"
+                >
+                  <path d="m15 17 5-5-5-5" />
+                  <path d="M4 18v-2a4 4 0 0 1 4-4h12" />
+                </svg>
+              </span>
+            </a>
+            <div class="mp-meta">
+              <span class="mp-term">Срок обработки: 3 дня</span>
+              <span class="mp-peak">
+                <svg
+                  xmlns="http://w3.org"
+                  width="11"
+                  height="11"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-zap"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"
+                  />
+                </svg>
+                <span>Пик заявок</span>
+              </span>
+            </div>
+          </div>
         </div>
-        <HomeLandMore :hero="heroEl" :target="scrollTarget" :land-end="transparentEl" />
+        <HomeLandMore
+          class="home-land-more"
+          :hero="heroEl"
+          :target="scrollTarget"
+          :land-end="transparentEl"
+        />
       </header>
       <HomeReadout />
     </main>
@@ -130,6 +183,97 @@ const transparentEl = computed(() => {
 .hero-mark {
   display: none;
 }
+
+/* Плашка Мастерплан 2027 · Чекап и телеметрия срока */
+.mp-notice {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  max-width: 100%;
+}
+.mp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 5px 5px 14px;
+  border-radius: 999px;
+  background: var(--light-paper);
+  color: var(--light-ink);
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.mp-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+.mp-pill:active {
+  transform: translateY(0);
+}
+.mp-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--light-ink);
+  white-space: nowrap;
+}
+.mp-dot {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--light-muted);
+}
+.mp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.mp-btn svg {
+  flex: none;
+}
+.mp-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--light-muted);
+}
+.mp-term {
+  letter-spacing: -0.01em;
+}
+.mp-peak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--light-plate);
+  color: var(--light-ink);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.mp-peak svg {
+  flex: none;
+  color: var(--light-ink);
+}
+
 @media (max-width: 999px) {
   .home {
     height: calc(100dvh - 72px);
@@ -178,6 +322,9 @@ const transparentEl = computed(() => {
   .lead h1 span.mob {
     display: block;
   }
+  .lead :deep(.home-land-more) {
+    display: none !important;
+  }
   .home :deep(.readout) {
     width: 100%;
   }
@@ -215,6 +362,20 @@ const transparentEl = computed(() => {
   .lead {
     text-align: left;
     margin: 0;
+  }
+  .lead-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .mp-notice {
+    order: -1;
+    align-items: flex-start;
+    margin-top: 0;
+    margin-bottom: 22px;
+  }
+  .mp-meta {
+    justify-content: flex-start;
   }
   .lead h1 {
     margin: 0;
