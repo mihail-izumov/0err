@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
-import { BENEFIT, BREAKDOWN, PACK_TITLE, PACK_VAT } from './model'
+import { onBeforeUnmount, reactive, ref, watch } from 'vue'
+import {
+  BENEFIT,
+  BREAKDOWN,
+  formatDeliveryDate,
+  PACK_SUBTITLE,
+  PACK_SUBTITLE_NOTE,
+  PACK_TITLE,
+  PACK_VAT,
+} from './model'
 
 const props = defineProps<{
   open: boolean
@@ -15,7 +23,12 @@ const emit = defineEmits<{
 const compact = ref(false)
 const bodyRef = ref<HTMLElement | null>(null)
 const sheetRef = ref<HTMLElement | null>(null)
+const showDeliveryDate = reactive<Record<string, boolean>>({})
 let prevFocus: HTMLElement | null = null
+
+function toggleTerm(step: string) {
+  showDeliveryDate[step] = !showDeliveryDate[step]
+}
 
 function onBodyScroll() {
   const el = bodyRef.value
@@ -68,13 +81,10 @@ onBeforeUnmount(() => {
     <div class="sheet-bar">
       <div class="sheet-grab" aria-hidden="true" />
       <div class="sheet-top">
-        <div class="sheet-meta-row">
-          <p class="sheet-kicker" id="sheetTitle">Сбор за обработку запроса</p>
-          <span class="sheet-ticket">{{ ticketId }}</span>
-        </div>
+        <span class="sheet-ticket">{{ ticketId }}</span>
         <button class="sheet-x" type="button" aria-label="Закрыть" @click="emit('close')">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <path d="M5.25 5.25l13.5 13.5M18.75 5.25l-13.5 13.5" />
           </svg>
         </button>
       </div>
@@ -83,9 +93,10 @@ onBeforeUnmount(() => {
           <div class="sheet-price">{{ PACK_TITLE }}</div>
           <div class="sheet-badges">
             <span class="sheet-badge">{{ PACK_VAT }}</span>
-            <span class="sheet-badge is-accent">100% в зачёт чекапа</span>
+            <span class="sheet-badge is-accent">{{ PACK_SUBTITLE_NOTE }}</span>
           </div>
         </div>
+        <p class="sheet-kicker" id="sheetTitle">{{ PACK_SUBTITLE }}</p>
       </div>
     </div>
 
@@ -109,7 +120,17 @@ onBeforeUnmount(() => {
           </div>
           <p class="sheet-step-text">{{ row.text }}</p>
           <div class="sheet-step-foot">
-            <span class="sheet-step-term">{{ row.term }}</span>
+            <button
+              v-if="row.businessDays"
+              class="sheet-step-term is-toggle"
+              type="button"
+              :aria-pressed="Boolean(showDeliveryDate[row.step])"
+              @click="toggleTerm(row.step)"
+            >
+              <span>{{ showDeliveryDate[row.step] ? formatDeliveryDate(row.businessDays) : row.term }}</span>
+              <span class="sheet-term-hint">{{ showDeliveryDate[row.step] ? 'срок' : 'дата' }}</span>
+            </button>
+            <span v-else class="sheet-step-term">{{ row.term }}</span>
             <span v-if="row.tag" class="sheet-step-tag" :class="{ 'is-now': idx === 0 }">{{ row.tag }}</span>
           </div>
         </div>
@@ -119,7 +140,7 @@ onBeforeUnmount(() => {
         <summary>
           <span class="sheet-opt-main">
             <span class="sheet-opt-title">Буткемп с ведущим экспертом</span>
-            <span class="sheet-opt-hint">Дополнительная опция · по желанию</span>
+            <span class="sheet-opt-hint">Дополнительная опция</span>
           </span>
           <span class="sheet-opt-right">
             <span class="sheet-opt-price">+70 000 ₽</span>
@@ -195,39 +216,25 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
-.sheet-meta-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.sheet-kicker {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--light-muted);
-}
-
 .sheet-ticket {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  min-height: 28px;
+  padding: 4px 12px;
   border-radius: 999px;
-  background: var(--light-plate);
-  border: 1px solid var(--light-line);
+  background: var(--light-ink);
+  color: var(--light-on-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--light-ink);
+  letter-spacing: 0.02em;
 }
 
 .sheet-x {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid var(--light-line);
-  background: var(--light-plate);
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
   color: var(--light-ink);
   display: inline-flex;
   align-items: center;
@@ -235,17 +242,24 @@ onBeforeUnmount(() => {
   cursor: pointer;
   flex: none;
   padding: 0;
+  margin-right: -6px;
+  opacity: 0.82;
+  transition: opacity 0.16s ease;
+}
+
+.sheet-x:hover {
+  opacity: 1;
 }
 
 .sheet-x svg {
-  width: 14px;
-  height: 14px;
+  width: 22px;
+  height: 22px;
 }
 
 .sheet-head {
   overflow: hidden;
-  max-height: 76px;
-  margin-top: 8px;
+  max-height: 110px;
+  margin-top: 12px;
   transition: max-height 0.24s ease, opacity 0.2s ease, margin-top 0.24s ease;
 }
 
@@ -257,6 +271,13 @@ onBeforeUnmount(() => {
   gap: 10px;
 }
 
+.sheet-kicker {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--light-muted);
+}
+
 .sheet.compact .sheet-head {
   max-height: 0;
   opacity: 0;
@@ -264,7 +285,7 @@ onBeforeUnmount(() => {
 }
 
 .sheet-price {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.05;
@@ -286,13 +307,12 @@ onBeforeUnmount(() => {
   font-weight: 500;
   color: var(--light-muted);
   background: var(--light-plate);
-  border: 1px solid var(--light-line);
 }
 
 .sheet-badge.is-accent {
   color: var(--light-ink);
   font-weight: 600;
-  background: rgba(17, 17, 15, 0.05);
+  background: rgba(17, 17, 15, 0.07);
 }
 
 .sheet-body {
@@ -329,7 +349,6 @@ onBeforeUnmount(() => {
   padding: 6px 11px;
   border-radius: 999px;
   background: var(--light-plate);
-  border: 1px solid var(--light-line);
   font-size: 12px;
   line-height: 1.3;
   max-width: 100%;
@@ -356,13 +375,11 @@ onBeforeUnmount(() => {
   padding: 13px 15px;
   border-radius: 16px;
   background: var(--light-plate);
-  border: 1px solid var(--light-line);
 }
 
 .sheet-step.is-now {
   background: #ffffff;
-  border-color: rgba(17, 17, 15, 0.24);
-  box-shadow: 0 2px 10px rgba(17, 17, 15, 0.04);
+  box-shadow: 0 2px 12px rgba(17, 17, 15, 0.06);
 }
 
 .sheet-step-top {
@@ -401,31 +418,55 @@ onBeforeUnmount(() => {
 }
 
 .sheet-step-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(17, 17, 15, 0.05);
+  font: inherit;
   font-size: 11px;
+  font-weight: 600;
+  color: var(--light-ink);
+}
+
+.sheet-step-term.is-toggle {
+  border: 0;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.sheet-step-term.is-toggle:hover {
+  background: rgba(17, 17, 15, 0.1);
+}
+
+.sheet-term-hint {
+  font-size: 10px;
   font-weight: 500;
-  color: var(--light-quiet);
+  color: var(--light-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .sheet-step-tag {
   font-size: 11px;
   font-weight: 500;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(17, 17, 15, 0.06);
+  background: rgba(17, 17, 15, 0.05);
   color: var(--light-muted);
 }
 
 .sheet-step-tag.is-now {
   background: var(--light-ink);
-  color: var(--light-paper);
+  color: var(--light-on-ink);
 }
 
 .sheet-opt {
   margin-top: 12px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--light-plate);
-  border: 1px solid var(--light-line);
-  padding: 12px 14px;
+  padding: 13px 15px;
 }
 
 .sheet-opt summary {
@@ -470,10 +511,9 @@ onBeforeUnmount(() => {
 .sheet-opt-price {
   font-size: 12px;
   font-weight: 600;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: #ffffff;
-  border: 1px solid var(--light-line);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -505,7 +545,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   border: 0;
   background: var(--light-ink);
-  color: var(--light-paper);
+  color: var(--light-on-ink);
   font: inherit;
   font-size: 15px;
   font-weight: 500;
