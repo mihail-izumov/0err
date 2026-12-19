@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
                   <span>Базовый SLA:</span>
                   <span class="mp-tip-pill">2 раб. дн.</span>
                   <span class="mp-tip-pill">+1 день</span>
-                  <span>в период пиков.</span>
+                  <span>в период пиков</span>
                 </div>
               </div>
             </div>
