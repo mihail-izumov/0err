@@ -77,10 +77,12 @@ function formatShortDate(d: Date): string {
 
 const slaEstimate = computed(() => {
   const now = new Date()
-  const ready = addBusinessDays(now, 3)
+  const processDate = addBusinessDays(now, 1)
+  const telemostDate = addBusinessDays(now, 3)
   return {
     todayLabel: formatShortDate(now),
-    readyLabel: formatShortDate(ready),
+    processLabel: formatShortDate(processDate),
+    telemostLabel: formatShortDate(telemostDate),
   }
 })
 
@@ -192,12 +194,21 @@ onBeforeUnmount(() => {
                 role="tooltip"
                 class="mp-tooltip"
               >
-                <div class="mp-tip-fact">
-                  Если отправить заявку сегодня ({{ slaEstimate.todayLabel }}), разбор и первый ответ будут готовы
-                  <strong>до {{ slaEstimate.readyLabel }}</strong>.
+                <div class="mp-tip-head">
+                  При отправке сегодня (<span class="mp-nowrap">{{ slaEstimate.todayLabel }}</span>):
+                </div>
+                <div class="mp-tip-rows">
+                  <div class="mp-tip-row">
+                    <span>обработка запроса —</span>
+                    <strong class="mp-nowrap">{{ slaEstimate.processLabel }}</strong>
+                  </div>
+                  <div class="mp-tip-row">
+                    <span>телемост —</span>
+                    <strong class="mp-nowrap">до {{ slaEstimate.telemostLabel }}</strong>
+                  </div>
                 </div>
                 <div class="mp-tip-note">
-                  Обычно отвечаем за 2 рабочих дня — сейчас из-за планирования 2027 года закладываем +1 день на проверку расчётов.
+                  Базовый SLA: 2 рабочих дня +1 день в период пиков.
                 </div>
               </div>
             </div>
@@ -356,7 +367,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 8px;
   font-size: 12px;
   line-height: 1.2;
@@ -378,7 +389,7 @@ onBeforeUnmount(() => {
 }
 .mp-peak svg {
   flex: none;
-  color: #c96a1b;
+  color: var(--light-ink);
 }
 .mp-term {
   display: inline-flex;
@@ -390,28 +401,34 @@ onBeforeUnmount(() => {
 .mp-days-btn {
   appearance: none;
   border: 0;
+  outline: none;
   background: transparent;
-  padding: 0 0 1px;
-  margin: 0;
+  padding: 1px 2px;
+  margin: 0 -2px;
+  border-radius: 4px;
   font: inherit;
   font-weight: 600;
   color: var(--light-ink);
   border-bottom: 1px dashed var(--light-ink);
   cursor: pointer;
   line-height: 1.1;
-  transition: opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 .mp-days-btn:hover {
   opacity: 0.72;
 }
+.mp-days-btn:focus-visible {
+  background: var(--light-plate);
+}
 .mp-tooltip {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 9px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
-  width: min(300px, calc(100vw - 32px));
-  padding: 11px 13px;
+  width: min(304px, calc(100vw - 32px));
+  padding: 12px 14px;
   border-radius: 12px;
   background: var(--light-ink);
   color: var(--light-on-ink);
@@ -421,20 +438,47 @@ onBeforeUnmount(() => {
   letter-spacing: -0.01em;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
 }
-.mp-tip-fact {
-  color: var(--light-on-ink);
+.mp-tooltip::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: 26px;
+  width: 10px;
+  height: 10px;
+  background: var(--light-ink);
+  transform: rotate(45deg);
+  border-radius: 2px 0 0 0;
 }
-.mp-tip-fact strong {
+.mp-nowrap {
+  white-space: nowrap;
+}
+.mp-tip-head {
+  color: rgba(255, 255, 255, 0.86);
+}
+.mp-tip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 6px;
+}
+.mp-tip-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.86);
+}
+.mp-tip-row strong {
   font-weight: 600;
   color: #ffffff;
 }
 .mp-tip-note {
-  margin-top: 6px;
-  padding-top: 6px;
+  margin-top: 8px;
+  padding-top: 7px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   font-size: 11px;
   line-height: 1.35;
-  color: rgba(255, 255, 255, 0.74);
+  color: rgba(255, 255, 255, 0.72);
 }
 
 @media (max-width: 999px) {
@@ -536,12 +580,14 @@ onBeforeUnmount(() => {
     margin-top: 0;
     margin-bottom: 22px;
   }
-  .mp-meta {
-    justify-content: flex-start;
-  }
   .mp-tooltip {
     left: 0;
     transform: none;
+    width: 320px;
+  }
+  .mp-tooltip::before {
+    right: auto;
+    left: 214px;
   }
   .lead h1 {
     margin: 0;
