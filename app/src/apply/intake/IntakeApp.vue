@@ -32,8 +32,14 @@ import {
   type ScopeCard,
 } from './model'
 import { formatApplyHash, type IntentId } from '../../shared/apply-request'
-import { trackMarketName, writeMarketChoice, type TrackMarketId } from '../../shared/market-choice'
+import {
+  readMarketChoice,
+  trackMarketName,
+  writeMarketChoice,
+  type TrackMarketId,
+} from '../../shared/market-choice'
 import { TRACK_MARKETS } from '../../shared/track-markets'
+import HonestMark from '../../components/HonestMark.vue'
 import Transparent from '../../presale/Transparent.vue'
 import IntakeSheet from './IntakeSheet.vue'
 import { postApplication } from './sheet'
@@ -64,10 +70,7 @@ const premises = ref<string>(PREMISES[0])
 const checks = reactive<Record<string, boolean>>({})
 const link = ref('')
 const goal = ref('')
-const limits = reactive<Record<string, boolean>>({})
 const growthLink = ref('')
-
-const taskNote = ref('')
 
 const name = ref('')
 const role = ref<string>(ROLES[0])
@@ -109,6 +112,7 @@ function parseHashFromLocation(): {
   intent: IntentId | ''
   rubles: number | null
   niche: TrackMarketId | ''
+  hasExplicitMarket: boolean
 } {
   const hash = typeof window !== 'undefined' ? window.location.hash : route.hash
   const search = typeof window !== 'undefined' ? window.location.search : ''
@@ -156,22 +160,38 @@ function parseHashFromLocation(): {
   }
 
   let parsedNiche: TrackMarketId | '' = ''
+  let hasExplicitMarket = false
   const marketIds = new Set<string>(TRACK_MARKETS.map((m) => m.id))
-  for (const part of parts) {
+  const rawMarketParam = (params.get('market') || params.get('niche') || '').trim().toLowerCase()
+  const marketCandidates = [...parts, rawMarketParam]
+  for (const part of marketCandidates) {
+    if (!part) continue
+    if (part === 'any' || part === 'all') {
+      hasExplicitMarket = true
+      parsedNiche = ''
+      break
+    }
     if (marketIds.has(part)) {
+      hasExplicitMarket = true
       parsedNiche = part as TrackMarketId
       break
     }
   }
 
-  return { intent: parsedIntent, rubles: parsedRubles, niche: parsedNiche }
+  return { intent: parsedIntent, rubles: parsedRubles, niche: parsedNiche, hasExplicitMarket }
 }
 
 function syncFromRoute() {
   const parsed = parseHashFromLocation()
   intent.value = parsed.intent || 'masterplan'
   rubles.value = parsed.rubles
-  marketNiche.value = parsed.niche
+  if (parsed.hasExplicitMarket) {
+    marketNiche.value = parsed.niche
+    writeMarketChoice(parsed.niche)
+  } else {
+    const stored = readMarketChoice()
+    marketNiche.value = stored || ''
+  }
 }
 
 function syncUrl() {
@@ -189,13 +209,13 @@ onMounted(() => {
   syncFromRoute()
   window.addEventListener('hashchange', syncFromRoute)
   window.addEventListener('keydown', onWindowKeydown)
-  document.addEventListener('pointerdown', onDocumentPointerDown)
+  document.addEventListener('click', onDocumentClick)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('hashchange', syncFromRoute)
   window.removeEventListener('keydown', onWindowKeydown)
-  document.removeEventListener('pointerdown', onDocumentPointerDown)
+  document.removeEventListener('click', onDocumentClick)
 })
 
 watch(() => route.hash, syncFromRoute)
@@ -211,7 +231,7 @@ function onWindowKeydown(event: KeyboardEvent) {
   }
 }
 
-function onDocumentPointerDown(event: PointerEvent) {
+function onDocumentClick(event: MouseEvent) {
   const target = event.target as Node | null
   if (!target) return
   if (dealOpen.value && dealBoxRef.value && !dealBoxRef.value.contains(target)) {
@@ -232,6 +252,8 @@ const currentMarketLabel = computed(() => {
   return trackMarketName(marketNiche.value) || 'Все рынки'
 })
 
+const showMarketPicker = computed(() => intent.value !== 'masterplan')
+
 const content = computed(() => scenarioContent(intent.value))
 
 const moduleRows = computed(() =>
@@ -246,6 +268,12 @@ const needsParamsStep = computed(() => hasParamsStep(intent.value))
 const showRoleSelector = computed(() => hasRoleField(intent.value))
 const totalSteps = computed(() => (needsParamsStep.value ? 3 : 2))
 const isContactStep = computed(() => step.value === totalSteps.value)
+
+const stickyCtaLabel = computed(() => {
+  if (sending.value) return 'Отправляем...'
+  if (isContactStep.value) return 'Отправить заявку'
+  return 'Дальше контакты'
+})
 
 const effectiveRole = computed(() =>
   showRoleSelector.value ? role.value : 'Собственник / Партнер',
@@ -265,14 +293,13 @@ const summary = computed(() =>
   summaryItems({
     intent: intent.value,
     rubles: rubles.value,
-    format: currentMarketLabel.value,
+    format: showMarketPicker.value ? currentMarketLabel.value : '',
     premises: premises.value,
     checks: pickedChecks.value,
     link: link.value,
     goal: goal.value,
     limits: [],
     growthLink: growthLink.value,
-    taskNote: taskNote.value,
     paymentMethod: paymentMethod.value,
   }),
 )
@@ -315,6 +342,24 @@ function selectMarket(id: TrackMarketId | '') {
   syncUrl()
 }
 
+function capitalizeWords(raw: string): string {
+  return raw.replace(/(^|[\s-])([a-zа-яё])/gi, (_, sep: string, ch: string) => sep + ch.toUpperCase())
+}
+
+function onNameInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  const start = input.selectionStart
+  const end = input.selectionEnd
+  const formatted = capitalizeWords(input.value)
+  name.value = formatted
+  if (input.value !== formatted) {
+    input.value = formatted
+    if (start !== null && end !== null) {
+      input.setSelectionRange(start, end)
+    }
+  }
+}
+
 function onPhoneInput(event: Event) {
   const input = event.target as HTMLInputElement
   phone.value = formatPhone(input.value)
@@ -327,7 +372,7 @@ function onInnInput(event: Event) {
 
 function goNext() {
   if (step.value === 1) {
-    step.value = needsParamsStep.value ? 2 : 2
+    step.value = 2
     window.scrollTo({ top: 0, behavior: 'smooth' })
     return
   }
@@ -341,6 +386,14 @@ function goBack() {
   if (step.value > 1) {
     step.value = (step.value - 1) as 1 | 2
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+function onStickyAction() {
+  if (isContactStep.value) {
+    submit()
+  } else {
+    goNext()
   }
 }
 
@@ -366,9 +419,6 @@ async function submit() {
           : 'Онлайн',
     },
   ]
-  if (taskNote.value.trim()) {
-    extraRows.push({ label: 'Задача', value: taskNote.value.trim() })
-  }
   if (partnerRef) {
     extraRows.push({ label: 'Партнёр', value: partnerRef })
   }
@@ -378,15 +428,15 @@ async function submit() {
       intent: intent.value || 'masterplan',
       deal: currentDealLabel.value,
       rubles: rubles.value,
-      market: marketNiche.value || 'any',
-      format: currentMarketLabel.value,
+      market: showMarketPicker.value ? marketNiche.value || 'any' : 'any',
+      format: showMarketPicker.value ? currentMarketLabel.value : '',
       premises: intent.value === 'sell' ? premises.value : '',
       checks: intent.value === 'sell' ? [...pickedChecks.value] : [],
       link: intent.value === 'sell' ? link.value.trim() : '',
       goal: '',
       limits: [],
       growthLink: '',
-      taskNote: taskNote.value.trim(),
+      taskNote: '',
       paymentMethod: paymentMethod.value,
       inn: paymentMethod.value === 'invoice' ? innClean.value : '',
       name: name.value.trim(),
@@ -432,8 +482,8 @@ function resetSent() {
   <main class="apply-page">
     <div class="shell">
       <header class="topbar">
-        <RouterLink class="brand" to="/" aria-label="На главную">
-          <span class="brand-dot" aria-hidden="true" />
+        <RouterLink class="brand" to="/" aria-label="Честная цифра — на главную">
+          <HonestMark class="brand-mark" />
           <span class="brand-name">Честная цифра</span>
         </RouterLink>
 
@@ -489,7 +539,11 @@ function resetSent() {
                 <span class="ticket-pill">Слот открыт</span>
               </div>
               <p class="hero-sub">
-                Выберите сценарий и рынок — сразу покажем, какие данные заберём на входе и какие модули доставим в результате.
+                {{
+                  showMarketPicker
+                    ? 'Выберите сценарий и рынок — сразу покажем, какие данные заберём на входе и какие модули доставим в результате.'
+                    : 'Выберите сценарий — сразу покажем, какие данные заберём на входе и какие модули доставим в результате.'
+                }}
               </p>
             </div>
 
@@ -499,13 +553,13 @@ function resetSent() {
           </div>
 
           <div class="controls-bar">
-            <div ref="dealBoxRef" class="picker" :class="{ open: dealOpen }">
+            <div ref="dealBoxRef" class="picker is-deal" :class="{ open: dealOpen }">
               <button
                 class="picker-btn is-primary-pick"
                 type="button"
                 aria-haspopup="listbox"
                 :aria-expanded="dealOpen"
-                @click="dealOpen = !dealOpen; marketOpen = false"
+                @click.stop="dealOpen = !dealOpen; marketOpen = false"
               >
                 <span class="picker-val">{{ currentDealLabel }}</span>
                 <svg class="picker-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -522,7 +576,7 @@ function resetSent() {
                   type="button"
                   role="option"
                   :aria-selected="item.id === intent"
-                  @click="selectDeal(item.id)"
+                  @click.stop="selectDeal(item.id)"
                 >
                   <span>{{ item.name }}</span>
                   <svg v-if="item.id === intent" class="picker-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -532,13 +586,13 @@ function resetSent() {
               </div>
             </div>
 
-            <div ref="marketBoxRef" class="picker" :class="{ open: marketOpen }">
+            <div v-if="showMarketPicker" ref="marketBoxRef" class="picker is-market" :class="{ open: marketOpen }">
               <button
                 class="picker-btn"
                 type="button"
                 aria-haspopup="listbox"
                 :aria-expanded="marketOpen"
-                @click="marketOpen = !marketOpen; dealOpen = false"
+                @click.stop="marketOpen = !marketOpen; dealOpen = false"
               >
                 <span class="picker-val">{{ currentMarketLabel }}</span>
                 <svg class="picker-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -553,7 +607,7 @@ function resetSent() {
                   type="button"
                   role="option"
                   :aria-selected="!marketNiche"
-                  @click="selectMarket('')"
+                  @click.stop="selectMarket('')"
                 >
                   <span>Все рынки</span>
                   <svg v-if="!marketNiche" class="picker-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -568,7 +622,7 @@ function resetSent() {
                   type="button"
                   role="option"
                   :aria-selected="marketNiche === m.id"
-                  @click="selectMarket(m.id)"
+                  @click.stop="selectMarket(m.id)"
                 >
                   <span>{{ m.name }}</span>
                   <svg v-if="marketNiche === m.id" class="picker-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -606,7 +660,10 @@ function resetSent() {
 
             <div class="module-rows">
               <div v-for="row in moduleRows" :key="row.take.id" class="module-row">
-                <div class="scope-mobile-tag">Забираем</div>
+                <div class="scope-mobile-head">
+                  <div class="scope-mobile-tag">Забираем</div>
+                  <p v-if="row.index === 0" class="scope-mobile-sub">{{ content.takeLead }}</p>
+                </div>
                 <article class="scope-card">
                   <div class="scope-card-top">
                     <span class="scope-badge">{{ row.take.badge }}</span>
@@ -630,7 +687,10 @@ function resetSent() {
                   </svg>
                 </div>
 
-                <div class="scope-mobile-tag">Доставляем</div>
+                <div class="scope-mobile-head">
+                  <div class="scope-mobile-tag">Доставляем</div>
+                  <p v-if="row.index === 0" class="scope-mobile-sub">{{ content.deliverLead }}</p>
+                </div>
                 <article v-if="row.deliver" class="scope-card is-deliver">
                   <div class="scope-card-top">
                     <span class="scope-badge is-dark">{{ row.deliver.deliverPill }}</span>
@@ -667,9 +727,9 @@ function resetSent() {
                 <div class="roadmap-rail" aria-hidden="true">
                   <div class="roadmap-num">{{ item.code }}</div>
                   <div v-if="idx < CARD_ARTIFACT_SECTIONS.length - 1" class="roadmap-connector">
-                    <span class="roadmap-line" />
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M8 3v10M4.5 9.5L8 13l3.5-3.5" />
+                    <svg viewBox="0 0 16 44" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" preserveAspectRatio="none">
+                      <path d="M8 2v38" vector-effect="non-scaling-stroke" />
+                      <path d="M4.2 35.5L8 40.5l3.8-5" vector-effect="non-scaling-stroke" />
                     </svg>
                   </div>
                 </div>
@@ -694,10 +754,44 @@ function resetSent() {
                       class="roadmap-term is-toggle"
                       type="button"
                       :aria-pressed="Boolean(showCardDeliveryDate[item.code])"
+                      :aria-label="showCardDeliveryDate[item.code] ? 'Показать срок в рабочих днях' : 'Рассчитать дату отгрузки'"
                       @click="toggleCardTerm(item.code)"
                     >
                       <span>{{ showCardDeliveryDate[item.code] ? formatDeliveryDate(item.businessDays) : item.term }}</span>
-                      <span class="roadmap-term-hint">{{ showCardDeliveryDate[item.code] ? 'срок' : 'дата' }}</span>
+                      <svg
+                        v-if="showCardDeliveryDate[item.code]"
+                        class="roadmap-term-icon"
+                        xmlns="http://w3.org"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                        <path d="M21 3v5h-5" />
+                      </svg>
+                      <svg
+                        v-else
+                        class="roadmap-term-icon"
+                        xmlns="http://w3.org"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                      </svg>
                     </button>
                     <span v-else class="roadmap-term">{{ item.term }}</span>
                   </div>
@@ -788,10 +882,6 @@ function resetSent() {
                   После заявки пришлём Спецификацию исходных данных и согласуем слот на 30-минутный телемост.
                 </p>
               </div>
-              <button class="price-pill is-compact" type="button" @click="sheetOpen = true">
-                <span class="price-pill-main">{{ PACK_TITLE }}</span>
-                <span class="price-pill-sub">Детали расчёта</span>
-              </button>
             </div>
 
             <div class="fields-grid">
@@ -799,11 +889,12 @@ function resetSent() {
                 <label class="field-label" for="userName">Как к вам обращаться *</label>
                 <input
                   id="userName"
-                  v-model="name"
+                  :value="name"
                   class="text-input"
                   type="text"
                   autocomplete="name"
-                  placeholder="Имя и фамилия"
+                  placeholder="Имя и Фамилия"
+                  @input="onNameInput"
                 />
               </div>
 
@@ -897,17 +988,6 @@ function resetSent() {
                   {{ innStatus }}
                 </p>
               </div>
-
-              <div class="field-block is-full">
-                <label class="field-label" for="taskNote">Коротко о задаче (необязательно)</label>
-                <textarea
-                  id="taskNote"
-                  v-model="taskNote"
-                  class="text-area"
-                  rows="2"
-                  :placeholder="content.taskPlaceholder"
-                />
-              </div>
             </div>
 
             <ul class="reassure">
@@ -922,7 +1002,7 @@ function resetSent() {
             <label class="consent">
               <input v-model="consent" type="checkbox" />
               <span>
-                Принимаю «Условия использования», «{{ offerAccusative }}», «Политику обработки данных» и соглашаюсь на обработку персональных данных.
+                Принимаю «<RouterLink class="consent-link" to="/legal" target="_blank" @click.stop>Условия использования</RouterLink>», «<RouterLink class="consent-link" to="/legal#offer" target="_blank" @click.stop>{{ offerAccusative }}</RouterLink>», «<RouterLink class="consent-link" to="/legal#privacy" target="_blank" @click.stop>Политику обработки данных</RouterLink>» и соглашаюсь на обработку персональных данных.
               </span>
             </label>
 
@@ -932,7 +1012,7 @@ function resetSent() {
             <div class="stage-foot is-split">
               <button class="btn-ghost" type="button" @click="goBack">Назад</button>
               <button class="btn-primary" type="submit" :disabled="sending">
-                <span>{{ sending ? 'Отправляем...' : `Отправить заявку · ${PACK_TITLE}` }}</span>
+                <span>{{ sending ? 'Отправляем...' : 'Отправить заявку' }}</span>
               </button>
             </div>
           </form>
@@ -941,6 +1021,28 @@ function resetSent() {
 
       <div v-if="!sent && isContactStep" class="rail">
         <Transparent :offer-title="offerTitle" />
+      </div>
+    </div>
+
+    <div v-if="!sent" class="sb">
+      <div class="sb-in">
+        <button class="sb-info" type="button" @click="sheetOpen = true">
+          <span class="sb-top">
+            <span class="sb-sum">{{ PACK_TITLE }}</span>
+            <span class="sb-tag">{{ currentDealLabel }}</span>
+          </span>
+          <span class="sb-sub">
+            <span class="sb-note">{{ PACK_SUBTITLE }}</span>
+            <span class="sb-more">Подробнее</span>
+          </span>
+        </button>
+
+        <button class="sb-cta" type="button" :disabled="sending" @click="onStickyAction">
+          <span>{{ stickyCtaLabel }}</span>
+          <svg v-if="!isContactStep" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5" />
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -980,15 +1082,21 @@ function resetSent() {
             <li v-for="line in activeScopeCard.details" :key="line">{{ line }}</li>
           </ul>
 
-          <div v-if="activeScopeCard.hasRetroFramework" class="retro-grid">
-            <div v-for="rItem in RETRO_FRAMEWORK" :key="rItem.title" class="retro-card">
-              <span class="retro-card-title">{{ rItem.title }}</span>
-              <span class="retro-card-text">{{ rItem.text }}</span>
-            </div>
+          <div v-if="activeScopeCard.hasRetroFramework" class="retro-block">
+            <p class="retro-heading">Протокол ретроспективы 2026 (4 шага):</p>
+            <ol class="retro-steps">
+              <li v-for="(rItem, rIdx) in RETRO_FRAMEWORK" :key="rItem.title" class="retro-step">
+                <span class="retro-step-num">{{ String(rIdx + 1).padStart(2, '0') }}</span>
+                <div class="retro-step-body">
+                  <div class="retro-step-title">{{ rItem.title }}</div>
+                  <div class="retro-step-text">{{ rItem.text }}</div>
+                </div>
+              </li>
+            </ol>
           </div>
 
           <div v-if="activeScopeCard.methods?.length" class="methods-wrap">
-            <p class="methods-caption">Протоколы и стандарты проверки (нажмите, чтобы открыть):</p>
+            <p class="methods-caption">Протоколы и стандарты проверки (нажать, чтобы открыть):</p>
             <div class="methods-pills">
               <button
                 v-for="mId in activeScopeCard.methods"
@@ -1040,11 +1148,11 @@ function resetSent() {
   min-height: 100dvh;
   background: var(--light-field);
   color: var(--light-ink);
-  padding: 18px 16px 64px;
+  padding: 20px 16px calc(116px + env(safe-area-inset-bottom));
 }
 
 .shell {
-  max-width: 1040px;
+  max-width: 1120px;
   margin: 0 auto;
 }
 
@@ -1059,47 +1167,47 @@ function resetSent() {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   text-decoration: none;
   color: var(--light-ink);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.brand-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--light-ink);
+.brand-mark {
+  width: 22px;
+  height: 22px;
+  flex: none;
 }
 
 .back-home {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--light-paper);
+  color: var(--light-ink);
   text-decoration: none;
-  color: var(--light-muted);
   font-size: 13px;
   font-weight: 500;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--light-plate);
-  transition: color 0.16s ease, background 0.16s ease;
+  box-shadow: 0 1px 2px rgba(17, 17, 15, 0.04);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .back-home:hover {
-  color: var(--light-ink);
-  background: rgba(17, 17, 15, 0.08);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(17, 17, 15, 0.06);
 }
 
 .back-home svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 }
 
 .hero {
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
 .hero-top {
@@ -1107,46 +1215,42 @@ function resetSent() {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-}
-
-.hero-copy {
-  min-width: 0;
+  margin-bottom: 18px;
 }
 
 .hero-title {
   margin: 0;
-  font-size: clamp(28px, 4.4vw, 42px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-size: clamp(28px, 4.2vw, 42px);
+  font-weight: 700;
   line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 
 .ticket-strip {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
 }
 
 .ticket-pill {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: 30px;
-  padding: 5px 12px;
+  min-height: 26px;
+  padding: 4px 11px;
   border-radius: 999px;
-  background: var(--light-plate);
-  color: var(--light-ink);
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
   font-size: 12px;
   font-weight: 500;
-  line-height: 1;
+  color: var(--light-muted);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .ticket-pill.is-dark {
   background: var(--light-ink);
+  border-color: var(--light-ink);
   color: var(--light-on-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 600;
@@ -1154,29 +1258,31 @@ function resetSent() {
 }
 
 .hero-sub {
-  margin: 12px 0 0;
-  max-width: 640px;
+  margin: 10px 0 0;
+  max-width: 680px;
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.48;
   color: var(--light-muted);
 }
 
 .step-pill {
   flex: none;
-  padding: 6px 13px;
+  padding: 8px 14px;
   border-radius: 999px;
-  background: var(--light-plate);
-  font-size: 12px;
+  background: var(--light-paper);
+  font-size: 13px;
   font-weight: 600;
-  color: var(--light-muted);
+  color: var(--light-ink);
   white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(17, 17, 15, 0.04);
 }
 
 .controls-bar {
-  margin-top: 20px;
+  position: relative;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
+  align-items: center;
   gap: 10px;
 }
 
@@ -1184,39 +1290,55 @@ function resetSent() {
   position: relative;
 }
 
+.picker.is-deal {
+  width: 232px;
+  max-width: 100%;
+}
+
+.picker.is-market {
+  min-width: 210px;
+}
+
 .picker-btn {
-  min-height: 46px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--light-line);
-  background: var(--light-paper);
-  color: var(--light-ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--light-line);
+  background: var(--light-paper);
+  color: var(--light-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.picker-btn.is-primary-pick {
+.picker-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-btn:hover {
   border-color: rgba(17, 17, 15, 0.28);
 }
 
-.picker-btn:hover,
 .picker.open .picker-btn {
-  border-color: var(--light-ink);
+  border-color: #1652f0;
+  box-shadow: 0 0 0 3px rgba(22, 82, 240, 0.12);
 }
 
 .picker-chev {
   width: 15px;
   height: 15px;
   color: var(--light-muted);
-  transition: transform 0.18s ease;
   flex: none;
+  transition: transform 0.18s ease;
 }
 
 .picker.open .picker-chev {
@@ -1227,27 +1349,31 @@ function resetSent() {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  min-width: 248px;
+  min-width: 260px;
   padding: 8px;
   border-radius: 20px;
   background: var(--light-paper);
   border: 1px solid var(--light-line);
-  box-shadow: 0 18px 44px rgba(17, 17, 15, 0.14);
-  z-index: 30;
+  box-shadow: 0 18px 42px rgba(17, 17, 15, 0.14);
+  z-index: 35;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
 .picker-menu.is-scroll {
-  max-height: 300px;
+  max-height: 320px;
   overflow-y: auto;
 }
 
 .picker-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   width: 100%;
-  min-height: 40px;
-  padding: 9px 13px;
+  min-height: 42px;
+  padding: 10px 14px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -1256,16 +1382,12 @@ function resetSent() {
   font-size: 14px;
   font-weight: 500;
   text-align: left;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
   cursor: pointer;
   transition: background 0.14s ease;
 }
 
 .picker-opt:hover {
-  background: rgba(17, 17, 15, 0.06);
+  background: rgba(17, 17, 15, 0.045);
 }
 
 .picker-opt.selected {
@@ -1273,121 +1395,92 @@ function resetSent() {
   font-weight: 600;
 }
 
-.picker-opt.selected:hover {
-  background: rgba(17, 17, 15, 0.1);
-}
-
 .picker-check {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   flex: none;
 }
 
 .price-pill {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   min-height: 46px;
-  padding: 7px 15px;
+  padding: 10px 16px;
   border-radius: 999px;
   border: 0;
   background: var(--light-ink);
   color: var(--light-on-ink);
   font: inherit;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
   cursor: pointer;
-  transition: opacity 0.16s ease;
+  transition: transform 0.16s ease, opacity 0.16s ease;
 }
 
 .price-pill:hover {
-  opacity: 0.92;
-}
-
-.price-pill.is-compact {
-  margin-left: 0;
+  transform: translateY(-1px);
+  opacity: 0.94;
 }
 
 .price-pill-main {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .price-pill-sub {
-  font-size: 12px;
-  opacity: 0.82;
-  white-space: nowrap;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .price-pill-ico {
-  width: 15px;
-  height: 15px;
-  opacity: 0.85;
+  width: 16px;
+  height: 16px;
+  color: rgba(255, 255, 255, 0.85);
   flex: none;
-}
-
-@media (max-width: 760px) {
-  .controls-bar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .price-pill {
-    order: 1;
-    margin-left: 0;
-    justify-content: space-between;
-  }
-
-  .picker:first-of-type {
-    order: 2;
-  }
-
-  .picker:nth-of-type(2) {
-    order: 3;
-  }
-
-  .picker-btn {
-    width: 100%;
-  }
-
-  .picker-menu {
-    width: 100%;
-  }
 }
 
 .stage {
   display: grid;
-  gap: 22px;
+  gap: 20px;
 }
 
 .scope-board {
-  background: var(--light-paper);
-  border-radius: 26px;
-  padding: 22px;
+  display: grid;
+  gap: 14px;
 }
 
 .scope-legend {
   display: grid;
-  grid-template-columns: 1fr 40px 1fr;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
   gap: 12px;
-  margin-bottom: 16px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--light-line);
+  align-items: end;
+}
+
+.scope-col-head {
+  padding-bottom: 4px;
 }
 
 .scope-col-head h2 {
   margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--light-ink);
 }
 
 .scope-col-head p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--light-muted);
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--light-ink);
+  opacity: 0.84;
+}
+
+.scope-mobile-head {
+  display: none;
 }
 
 .module-rows {
@@ -1397,25 +1490,40 @@ function resetSent() {
 
 .module-row {
   display: grid;
-  grid-template-columns: 1fr 40px 1fr;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
   gap: 12px;
   align-items: stretch;
 }
 
-.scope-mobile-tag {
+.module-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--light-quiet);
+}
+
+.module-arrow svg {
+  width: 22px;
+  height: 22px;
+}
+
+.arrow-mobile {
   display: none;
 }
 
 .scope-card {
-  background: var(--light-plate);
-  border-radius: 20px;
-  padding: 16px 18px;
   display: flex;
   flex-direction: column;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  box-shadow: 0 2px 10px rgba(17, 17, 15, 0.03);
 }
 
 .scope-card.is-deliver {
-  background: var(--light-field);
+  background: #ffffff;
+  border-color: rgba(17, 17, 15, 0.14);
 }
 
 .scope-card-top {
@@ -1424,6 +1532,7 @@ function resetSent() {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+  margin-bottom: 10px;
 }
 
 .scope-badge {
@@ -1431,10 +1540,10 @@ function resetSent() {
   align-items: center;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--light-paper);
-  color: var(--light-ink);
+  background: var(--light-plate);
   font-size: 11px;
   font-weight: 600;
+  color: var(--light-muted);
 }
 
 .scope-badge.is-dark {
@@ -1447,125 +1556,58 @@ function resetSent() {
   align-items: center;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(17, 17, 15, 0.08);
-  color: var(--light-ink);
+  background: rgba(20, 118, 68, 0.11);
+  color: #0e6036;
   font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.scope-card h3 {
-  margin: 10px 0 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 
+.scope-card h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+}
+
 .scope-card p {
-  margin: 6px 0 14px;
-  font-size: 13.5px;
-  line-height: 1.48;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.46;
   color: var(--light-muted);
-  flex: 1;
 }
 
 .scope-more {
+  margin-top: auto;
+  padding-top: 14px;
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
-  border-radius: 999px;
   border: 0;
-  background: var(--light-paper);
+  background: transparent;
   color: var(--light-ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.16s ease;
 }
 
 .scope-more:hover {
-  background: rgba(17, 17, 15, 0.09);
+  opacity: 0.72;
 }
 
 .scope-more svg {
-  width: 13px;
-  height: 13px;
-}
-
-.module-arrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--light-quiet);
-}
-
-.module-arrow svg {
-  width: 20px;
-  height: 20px;
-}
-
-.arrow-mobile {
-  display: none;
-}
-
-@media (max-width: 820px) {
-  .scope-board {
-    padding: 16px;
-    border-radius: 22px;
-  }
-
-  .scope-legend {
-    display: none;
-  }
-
-  .module-rows {
-    gap: 18px;
-  }
-
-  .module-row {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 14px;
-    border-radius: 22px;
-    background: var(--light-field);
-  }
-
-  .scope-mobile-tag {
-    display: block;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--light-quiet);
-    padding-left: 4px;
-  }
-
-  .scope-card,
-  .scope-card.is-deliver {
-    background: var(--light-paper);
-  }
-
-  .module-arrow {
-    padding: 2px 0;
-  }
-
-  .arrow-desktop {
-    display: none;
-  }
-
-  .arrow-mobile {
-    display: block;
-  }
+  width: 14px;
+  height: 14px;
 }
 
 .roadmap-box {
+  padding: 22px 24px;
+  border-radius: 24px;
   background: var(--light-paper);
-  border-radius: 26px;
-  padding: 22px;
+  border: 1px solid var(--light-line);
 }
 
 .roadmap-head {
@@ -1575,7 +1617,7 @@ function resetSent() {
 .roadmap-head h2 {
   margin: 0;
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -1587,14 +1629,12 @@ function resetSent() {
 
 .roadmap-list {
   display: grid;
-  gap: 12px;
 }
 
 .roadmap-item {
   display: grid;
-  grid-template-columns: 44px 1fr;
+  grid-template-columns: 36px minmax(0, 1fr);
   gap: 14px;
-  align-items: stretch;
 }
 
 .roadmap-rail {
@@ -1604,60 +1644,65 @@ function resetSent() {
 }
 
 .roadmap-num {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--light-plate);
-  color: var(--light-ink);
-  font-size: 12px;
-  font-weight: 600;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: none;
+  font-size: 12px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  background: var(--light-plate);
+  color: var(--light-muted);
+  border: 1px solid var(--light-line);
+  flex: none;
 }
 
 .roadmap-item.is-active .roadmap-num {
   background: var(--light-ink);
+  border-color: var(--light-ink);
   color: var(--light-on-ink);
 }
 
-.roadmap-item.is-upcoming .roadmap-num {
-  background: transparent;
-  border: 1.5px dashed rgba(17, 17, 15, 0.35);
+.roadmap-item.is-next .roadmap-num {
+  background: #ffffff;
+  border-color: var(--light-ink);
+  color: var(--light-ink);
 }
 
 .roadmap-connector {
+  width: 16px;
   flex: 1;
+  min-height: 28px;
+  margin: 4px 0;
+  color: var(--light-muted);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4px 0;
-  color: var(--light-quiet);
-}
-
-.roadmap-line {
-  width: 1px;
-  flex: 1;
-  background: var(--light-line);
-  min-height: 12px;
+  align-items: stretch;
+  justify-content: center;
 }
 
 .roadmap-connector svg {
-  width: 14px;
-  height: 14px;
-  margin-top: 2px;
+  width: 16px;
+  height: 100%;
+  display: block;
 }
 
 .roadmap-card {
-  background: var(--light-plate);
-  border-radius: 20px;
   padding: 15px 18px;
+  margin-bottom: 12px;
+  border-radius: 18px;
+  background: var(--light-plate);
+}
+
+.roadmap-item:last-child .roadmap-card {
+  margin-bottom: 0;
 }
 
 .roadmap-item.is-active .roadmap-card {
-  background: var(--light-field);
+  background: #ffffff;
+  border: 1px solid rgba(17, 17, 15, 0.14);
+  box-shadow: 0 4px 16px rgba(17, 17, 15, 0.05);
 }
 
 .roadmap-card-top {
@@ -1666,41 +1711,42 @@ function resetSent() {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+  margin-bottom: 8px;
 }
 
 .roadmap-pills {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
 .roadmap-sum {
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
   border-radius: 999px;
   background: var(--light-ink);
   color: var(--light-on-ink);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.roadmap-item.is-upcoming .roadmap-sum {
-  background: var(--light-paper);
-  color: var(--light-ink);
 }
 
 .roadmap-pill {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 6px;
   padding: 4px 11px;
   border-radius: 999px;
-  background: var(--light-paper);
+  background: rgba(17, 17, 15, 0.06);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--light-ink);
+}
+
+.roadmap-item.is-active .roadmap-pill {
+  background: var(--light-plate);
 }
 
 .roadmap-pill-arrow {
@@ -1714,13 +1760,14 @@ function resetSent() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
-  background: rgba(17, 17, 15, 0.05);
+  background: rgba(17, 17, 15, 0.06);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   color: var(--light-ink);
+  white-space: nowrap;
 }
 
 .roadmap-term.is-toggle {
@@ -1733,18 +1780,15 @@ function resetSent() {
   background: rgba(17, 17, 15, 0.11);
 }
 
-.roadmap-term-hint {
-  font-size: 11px;
-  font-weight: 500;
+.roadmap-term-icon {
   color: var(--light-muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  flex: none;
 }
 
 .roadmap-card h3 {
-  margin: 10px 0 0;
+  margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .roadmap-card p {
@@ -1755,24 +1799,24 @@ function resetSent() {
 }
 
 .form-card {
-  background: var(--light-paper);
-  border-radius: 26px;
   padding: 24px;
+  border-radius: 24px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
 }
 
 .form-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
+  gap: 16px;
   margin-bottom: 20px;
 }
 
 .form-title {
   margin: 0;
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -1781,7 +1825,6 @@ function resetSent() {
   font-size: 14px;
   line-height: 1.45;
   color: var(--light-muted);
-  max-width: 560px;
 }
 
 .fields-grid {
@@ -1791,9 +1834,9 @@ function resetSent() {
 }
 
 .field-block {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
 }
 
 .field-block.is-full {
@@ -1806,24 +1849,23 @@ function resetSent() {
   color: var(--light-ink);
 }
 
-.text-input,
-.text-area {
+.text-input {
   width: 100%;
-  padding: 12px 14px;
+  min-height: 46px;
+  padding: 11px 14px;
   border-radius: 14px;
-  border: 1px solid var(--light-line);
-  background: var(--light-field);
+  border: 1.5px solid var(--light-line);
+  background: #ffffff;
   color: var(--light-ink);
   font: inherit;
-  font-size: 14px;
-  outline: none;
-  transition: border-color 0.16s ease, background 0.16s ease;
+  font-size: 15px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.text-input:focus,
-.text-area:focus {
+.text-input:focus {
+  outline: none;
   border-color: var(--light-ink);
-  background: var(--light-paper);
+  box-shadow: 0 0 0 3px rgba(17, 17, 15, 0.08);
 }
 
 .field-hint {
@@ -1833,35 +1875,36 @@ function resetSent() {
 }
 
 .field-hint.is-ok {
-  color: var(--light-ink);
+  color: #0e6036;
   font-weight: 600;
 }
 
-.seg-row,
-.chip-grid {
+.chip-grid,
+.seg-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.seg-btn,
-.choice-chip {
+.choice-chip,
+.seg-btn {
   min-height: 40px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 0;
-  background: var(--light-plate);
+  border: 1.5px solid var(--light-line);
+  background: #ffffff;
   color: var(--light-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.seg-btn.active,
-.choice-chip.active {
+.choice-chip.active,
+.seg-btn.active {
   background: var(--light-ink);
+  border-color: var(--light-ink);
   color: var(--light-on-ink);
   font-weight: 600;
 }
@@ -1870,7 +1913,7 @@ function resetSent() {
   list-style: none;
   margin: 20px 0 0;
   padding: 14px 16px;
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--light-plate);
   display: grid;
   gap: 8px;
@@ -1880,16 +1923,17 @@ function resetSent() {
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  font-size: 13px;
-  line-height: 1.42;
+  font-size: 13.5px;
+  line-height: 1.4;
   color: var(--light-ink);
 }
 
 .reassure svg {
-  width: 15px;
-  height: 15px;
-  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  color: #0e6036;
   flex: none;
+  margin-top: 2px;
 }
 
 .consent {
@@ -1904,18 +1948,31 @@ function resetSent() {
 }
 
 .consent input {
-  margin-top: 3px;
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
   accent-color: var(--light-ink);
   flex: none;
 }
 
+.consent-link {
+  color: var(--light-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.consent-link:hover {
+  opacity: 0.72;
+}
+
 .form-err {
-  margin: 12px 0 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #b42318;
+  margin: 14px 0 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgba(198, 40, 40, 0.09);
+  color: #a61d1d;
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 .stage-foot {
@@ -1930,36 +1987,41 @@ function resetSent() {
   justify-content: space-between;
 }
 
-.btn-primary {
-  min-height: 52px;
-  padding: 0 24px;
+.btn-primary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 12px 24px;
   border-radius: 999px;
-  border: 0;
-  background: var(--light-ink);
-  color: var(--light-on-ink);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
   cursor: pointer;
-  transition: opacity 0.16s ease;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.btn-primary {
+  border: 0;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+}
+
+.btn-primary.is-wide {
+  min-width: 240px;
 }
 
 .btn-primary:hover:not(:disabled) {
-  opacity: 0.9;
+  transform: translateY(-1px);
+  opacity: 0.94;
 }
 
 .btn-primary:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-.btn-primary.is-wide {
-  min-width: 240px;
 }
 
 .btn-primary svg {
@@ -1968,65 +2030,44 @@ function resetSent() {
 }
 
 .btn-ghost {
-  min-height: 50px;
-  padding: 0 20px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--light-plate);
+  border: 1.5px solid var(--light-line);
+  background: var(--light-paper);
   color: var(--light-ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-@media (max-width: 720px) {
-  .fields-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .btn-primary.is-wide {
-    width: 100%;
-  }
-
-  .stage-foot.is-split {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
 }
 
 .sent-card {
+  padding: 28px 24px;
+  border-radius: 24px;
   background: var(--light-paper);
-  border-radius: 26px;
-  padding: 26px;
+  border: 1px solid var(--light-line);
 }
 
 .sent-head {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 14px;
 }
 
 .sent-card h1 {
   margin: 0;
-  font-size: 28px;
-  font-weight: 600;
+  font-size: clamp(24px, 3.6vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .sent-lead {
   margin: 10px 0 0;
+  max-width: 640px;
   font-size: 15px;
   line-height: 1.5;
   color: var(--light-muted);
-  max-width: 620px;
 }
 
 .sent-summary {
   margin-top: 20px;
-  padding: 16px;
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--light-plate);
+  padding: 14px 16px;
   display: grid;
   gap: 10px;
 }
@@ -2034,8 +2075,8 @@ function resetSent() {
 .sent-row {
   display: flex;
   justify-content: space-between;
-  gap: 14px;
-  font-size: 13.5px;
+  gap: 16px;
+  font-size: 14px;
 }
 
 .sent-k {
@@ -2048,14 +2089,136 @@ function resetSent() {
 }
 
 .sent-actions {
-  margin-top: 20px;
+  margin-top: 22px;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
 .rail {
-  margin-top: 28px;
+  margin-top: 24px;
+}
+
+.sb {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(245, 245, 242, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--light-line);
+}
+
+.sb-in {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sb-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--light-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sb-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sb-sum {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sb-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--light-paper);
+  border: 1px solid var(--light-line);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--light-ink);
+  white-space: nowrap;
+}
+
+.sb-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 12.5px;
+  color: var(--light-muted);
+}
+
+.sb-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-more {
+  color: var(--light-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.sb-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.sb-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+.sb-cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sb-cta svg {
+  width: 15px;
+  height: 15px;
 }
 
 .modal-scrim {
@@ -2070,13 +2233,13 @@ function resetSent() {
 }
 
 .modal-box {
-  width: min(600px, 100%);
+  width: min(620px, 100%);
   max-height: 88dvh;
   overflow-y: auto;
+  padding: 24px;
+  border-radius: 24px;
   background: var(--light-paper);
   color: var(--light-ink);
-  border-radius: 24px;
-  padding: 22px 24px 24px;
   box-shadow: 0 24px 64px rgba(17, 17, 15, 0.24);
 }
 
@@ -2085,6 +2248,7 @@ function resetSent() {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 12px;
 }
 
 .modal-badges {
@@ -2120,74 +2284,102 @@ function resetSent() {
 }
 
 .modal-box h3 {
-  margin: 14px 0 0;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .modal-lead {
-  margin: 8px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--light-muted);
-}
-
-.modal-list {
-  margin: 14px 0 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 1.48;
-}
-
-.retro-grid {
-  margin-top: 16px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-@media (max-width: 540px) {
-  .retro-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.retro-card {
-  padding: 11px 13px;
-  border-radius: 14px;
-  background: var(--light-plate);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.retro-card-title {
-  font-size: 12.5px;
+  margin: 10px 0 0;
+  font-size: 16px;
   font-weight: 600;
+  line-height: 1.42;
   color: var(--light-ink);
 }
 
-.retro-card-text {
-  font-size: 12px;
-  line-height: 1.4;
+.modal-list {
+  margin: 16px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 9px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--light-ink);
+}
+
+.retro-block {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--light-line);
+}
+
+.retro-heading {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--light-ink);
+}
+
+.retro-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.retro-step {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--light-plate);
+}
+
+.retro-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--light-ink);
+  color: var(--light-on-ink);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+
+.retro-step-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--light-ink);
+  line-height: 1.3;
+}
+
+.retro-step-text {
+  margin-top: 3px;
+  font-size: 13.5px;
+  line-height: 1.42;
   color: var(--light-muted);
 }
 
 .methods-wrap {
-  margin-top: 16px;
-  padding-top: 14px;
+  margin-top: 18px;
+  padding-top: 16px;
   border-top: 1px solid var(--light-line);
 }
 
 .methods-caption {
-  margin: 0 0 9px;
-  font-size: 12px;
+  margin: 0 0 10px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: var(--light-muted);
+  color: var(--light-ink);
 }
 
 .methods-pills {
@@ -2200,31 +2392,32 @@ function resetSent() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
-  border: 0;
+  border: 1.5px solid var(--light-line);
   background: var(--light-plate);
   color: var(--light-ink);
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
 .method-pill span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 
 .method-pill svg {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   transition: transform 0.18s ease;
 }
 
 .method-pill.active {
   background: var(--light-ink);
+  border-color: var(--light-ink);
   color: var(--light-on-ink);
 }
 
@@ -2233,21 +2426,21 @@ function resetSent() {
 }
 
 .method-panel {
-  margin-top: 10px;
+  margin-top: 12px;
   padding: 14px 16px;
   border-radius: 16px;
-  background: var(--light-field);
+  background: var(--light-plate);
 }
 
 .method-panel-title {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 700;
   color: var(--light-ink);
 }
 
 .method-panel-sub {
-  margin: 3px 0 0;
-  font-size: 12.5px;
+  margin: 4px 0 0;
+  font-size: 13px;
   color: var(--light-muted);
 }
 
@@ -2256,7 +2449,7 @@ function resetSent() {
   padding-left: 18px;
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.45;
   color: var(--light-ink);
 }
@@ -2265,24 +2458,23 @@ function resetSent() {
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--light-line);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--light-ink);
 }
 
 .modal-out {
-  margin-top: 16px;
+  margin-top: 18px;
   padding: 14px 16px;
   border-radius: 16px;
   background: var(--light-plate);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  gap: 8px;
 }
 
 .modal-out-k {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--light-quiet);
@@ -2293,7 +2485,7 @@ function resetSent() {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 9px;
+  gap: 8px;
 }
 
 .modal-out-item {
@@ -2302,15 +2494,164 @@ function resetSent() {
   gap: 9px;
   font-size: 14px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.38;
   color: var(--light-ink);
 }
 
 .preview-icon {
   width: 18px;
   height: 18px;
-  margin-top: 1px;
-  flex: none;
   color: var(--light-ink);
+  flex: none;
+  margin-top: 1px;
+}
+
+@media (max-width: 760px) {
+  .hero-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .picker.is-deal,
+  .picker.is-market {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .picker-btn {
+    border-radius: 10px;
+  }
+
+  .picker-menu {
+    width: 100%;
+    min-width: 0;
+    border-radius: 10px;
+  }
+
+  .picker-opt {
+    border-radius: 8px;
+  }
+
+  .price-pill {
+    order: -1;
+    margin-left: 0;
+    justify-content: space-between;
+    border-radius: 10px;
+  }
+
+  .ticket-pill,
+  .step-pill,
+  .scope-badge,
+  .scope-guarantee,
+  .roadmap-sum,
+  .roadmap-pill,
+  .roadmap-term,
+  .choice-chip,
+  .seg-btn,
+  .btn-primary,
+  .btn-ghost,
+  .sb-tag,
+  .sb-cta,
+  .method-pill {
+    border-radius: 8px;
+  }
+
+  .scope-legend {
+    display: none;
+  }
+
+  .module-rows {
+    gap: 22px;
+  }
+
+  .module-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .scope-mobile-head {
+    display: block;
+    margin-top: 2px;
+  }
+
+  .scope-mobile-tag {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--light-ink);
+  }
+
+  .scope-mobile-sub {
+    margin: 4px 0 6px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--light-ink);
+    opacity: 0.84;
+  }
+
+  .scope-card,
+  .roadmap-box,
+  .roadmap-card,
+  .form-card,
+  .text-input,
+  .reassure,
+  .sent-card,
+  .sent-summary,
+  .modal-box,
+  .retro-step,
+  .method-panel,
+  .modal-out {
+    border-radius: 10px;
+  }
+
+  .module-arrow {
+    padding: 2px 0;
+  }
+
+  .arrow-desktop {
+    display: none;
+  }
+
+  .arrow-mobile {
+    display: block;
+  }
+
+  .roadmap-box,
+  .form-card {
+    padding: 18px 16px;
+  }
+
+  .fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .btn-primary,
+  .btn-ghost {
+    width: 100%;
+  }
+
+  .sb-sub {
+    display: none;
+  }
+
+  .sb-sum {
+    font-size: 16px;
+  }
+
+  .sb-cta {
+    padding: 10px 16px;
+    font-size: 14px;
+  }
 }
 </style>
