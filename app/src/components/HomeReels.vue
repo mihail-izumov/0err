@@ -33,13 +33,13 @@ function close() {
     </h2>
     <a
       class="channel"
-      href="https://www.youtube.com/@izumov"
+      href="https://youtube.com"
       target="_blank"
       rel="noopener noreferrer"
     >
       <span class="label">Короткие разборы</span>
       <svg
-        xmlns="http://www.w3.org/2000/svg"
+        xmlns="http://w3.org"
         width="32"
         height="32"
         viewBox="0 0 24 24"
@@ -115,7 +115,7 @@ function close() {
 <style scoped>
 .reels {
   width: 100%;
-  max-width: 720px;
+  max-width: 760px;
   margin: 0 auto;
   padding: 40px 16px 24px;
   color: var(--light-ink);
@@ -169,16 +169,37 @@ function close() {
   justify-content: safe center;
   gap: 20px;
   overflow-x: auto;
-  padding: 24px 20px 28px;
-  margin: 0 -20px;
+  overflow-y: visible;
+  scrollbar-width: none;
+  padding: 20px 28px 36px;
+  margin: 0 -16px;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 740px) {
+  .track {
+    overflow: visible;
+    margin: 0;
+    padding-inline: 0;
+  }
 }
 .slot {
   flex: none;
   border-radius: 16px;
-  box-shadow: 0 8px 20px var(--light-shadow);
+  box-shadow:
+    0 14px 32px -6px rgba(26, 28, 24, 0.1),
+    0 2px 6px rgba(26, 28, 24, 0.04);
   scroll-snap-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.slot:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 18px 38px -6px rgba(26, 28, 24, 0.14),
+    0 4px 10px rgba(26, 28, 24, 0.05);
 }
 .card {
   position: relative;
@@ -187,11 +208,19 @@ function close() {
   aspect-ratio: 9 / 16;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--light-line);
+  border: 0;
   border-radius: 16px;
-  background: var(--light-ink);
+  background: var(--light-paper);
   color: var(--light-on-ink);
   cursor: pointer;
+}
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  pointer-events: none;
 }
 .shot {
   display: block;
