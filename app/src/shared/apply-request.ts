@@ -6,14 +6,14 @@ export const INTENTS = [
   { id: 'sell', name: 'Продать' },
   { id: 'buy', name: 'Купить' },
   { id: 'boost', name: 'Усилить' },
-  { id: 'retro', name: 'Ретро-чекап 2026/2027' },
+  { id: 'masterplan', name: 'Мастерплан 2027' },
 ] as const
 
 const SCENARIO: Record<(typeof INTENTS)[number]['id'], string> = {
   sell: 'Подготовка к продаже бизнеса',
   buy: 'Проверка бизнеса перед покупкой',
   boost: 'Усиление бизнеса и поиск точек роста',
-  retro: 'Ретро-чекап 2026/2027',
+  masterplan: 'Мастерплан 2027',
 }
 
 export const APPLY_MARKETS = [
@@ -38,7 +38,15 @@ function normalizeIntent(raw: string | null): IntentId | '' {
   if (!raw) return ''
   const clean = raw.trim().toLowerCase()
   if (INTENT_IDS.has(clean)) return clean as IntentId
-  if (clean === 'retro-checkup' || clean === 'retro2026' || clean === 'retro2027') return 'retro'
+  if (
+    clean === 'retro' ||
+    clean === 'retro-checkup' ||
+    clean === 'retro2026' ||
+    clean === 'retro2027' ||
+    clean === 'masterplan2027'
+  ) {
+    return 'masterplan'
+  }
   return ''
 }
 
