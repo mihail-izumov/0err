@@ -867,7 +867,7 @@ function resetSent() {
           <section class="roadmap-box" aria-labelledby="roadmapTitle">
             <div class="roadmap-head">
               <h2 id="roadmapTitle">Карта чекапа</h2>
-              <p class="roadmap-sub">Маршрут от заявки до результата</p>
+              <p class="roadmap-sub">От заявки до результата</p>
             </div>
 
             <div class="roadmap-list">
@@ -1370,14 +1370,14 @@ function resetSent() {
   gap: 6px;
   min-height: 44px;
   padding: 0 14px;
+  border: 0;
   border-radius: 999px;
   background: var(--light-paper);
-  border: 1px solid var(--light-line);
   color: var(--light-ink);
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
-  transition: background 0.16s ease, border-color 0.16s ease;
+  transition: background 0.16s ease;
 }
 
 .back-home svg {
@@ -1387,7 +1387,6 @@ function resetSent() {
 
 .back-home:hover {
   background: var(--light-plate);
-  border-color: rgba(23, 29, 20, 0.18);
 }
 
 .hero {
@@ -1429,9 +1428,9 @@ function resetSent() {
   align-items: center;
   min-height: 28px;
   padding: 0 11px;
+  border: 0;
   border-radius: 999px;
   background: var(--light-paper);
-  border: 1px solid var(--light-line);
   color: var(--light-muted);
   font-size: 12px;
   font-weight: 500;
@@ -1440,14 +1439,12 @@ function resetSent() {
 
 .ticket-pill.is-dark {
   background: var(--light-ink);
-  border-color: var(--light-ink);
   color: var(--light-on-ink);
   font-weight: 600;
 }
 
 .ticket-pill.is-editing {
   background: #3B4D2B;
-  border-color: #3B4D2B;
   color: #EBF1E5;
   font-weight: 600;
 }
@@ -1471,9 +1468,9 @@ function resetSent() {
   align-items: center;
   min-height: 36px;
   padding: 0 14px;
+  border: 0;
   border-radius: 999px;
   background: var(--light-paper);
-  border: 1px solid var(--light-line);
   color: var(--light-muted);
   font-size: 13px;
   font-weight: 500;
@@ -1600,19 +1597,18 @@ function resetSent() {
   gap: 1px;
   min-height: 44px;
   padding: 5px 15px;
+  border: 0;
   border-radius: 12px;
   background: var(--light-paper);
-  border: 1px solid var(--light-line);
   color: var(--light-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease;
+  transition: background 0.16s ease;
 }
 
 .price-pill:hover {
   background: var(--light-plate);
-  border-color: rgba(23, 29, 20, 0.22);
 }
 
 .price-pill-top {
@@ -1744,12 +1740,12 @@ function resetSent() {
   align-items: flex-start;
   padding: 20px;
   border-radius: 16px;
-  background: var(--light-paper);
+  background: #f5f8f2;
   border: 1px solid var(--light-line);
 }
 
 .scope-card.is-deliver {
-  background: #f5f8f2;
+  background: var(--light-paper);
 }
 
 .scope-card-top {
@@ -1811,15 +1807,15 @@ function resetSent() {
   gap: 4px;
   min-height: 36px;
   padding: 0 12px;
+  border: 0;
   border-radius: 999px;
-  border: 1px solid var(--light-line);
   background: var(--light-field);
   color: var(--light-ink);
   font: inherit;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease;
+  transition: background 0.16s ease;
 }
 
 .scope-more svg {
@@ -1829,7 +1825,6 @@ function resetSent() {
 
 .scope-more:hover {
   background: var(--light-plate);
-  border-color: rgba(23, 29, 20, 0.22);
 }
 
 .ready-banner {
@@ -2453,7 +2448,9 @@ function resetSent() {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -2467,23 +2464,33 @@ function resetSent() {
 .sb-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
 }
 
 .sb-sum {
   font-size: 16px;
   font-weight: 600;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
 .sb-tag {
-  font-size: 12.5px;
-  color: rgba(247, 250, 243, 0.72);
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(247, 250, 243, 0.14);
+  color: var(--light-on-ink);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
 }
 
 .sb-sub {
   font-size: 12.5px;
+  line-height: 1.2;
   color: rgba(247, 250, 243, 0.85);
 }
 
@@ -2526,7 +2533,7 @@ function resetSent() {
   padding: 0 18px;
   border-radius: 12px;
   border: 0;
-  background: var(--light-on-ink);
+  background: #ffffff;
   color: var(--light-ink);
   font: inherit;
   font-size: 14px;
@@ -2541,7 +2548,7 @@ function resetSent() {
 }
 
 .sb-cta.is-ready {
-  background: var(--light-on-ink);
+  background: #ffffff;
   color: var(--light-ink);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
@@ -2847,9 +2854,13 @@ function resetSent() {
     display: block;
   }
 
+  .module-rows {
+    gap: 32px;
+  }
+
   .module-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 8px;
   }
 
   .arrow-desktop {
