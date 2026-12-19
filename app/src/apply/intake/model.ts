@@ -8,7 +8,7 @@ export const PACK_TITLE = '10 000 ₽'
 export const PACK_VAT = 'Без НДС'
 export const PACK_SUBTITLE = 'Сбор за обработку запроса'
 export const PACK_SUBTITLE_NOTE = '100% в зачёт чекапа'
-export const PACK_SUMMARY = 'Старт · 10 000 ₽ (обработка запроса и спецификация)'
+export const PACK_SUMMARY = '10 000 ₽ (обработка запроса и спецификация)'
 
 export const PREMISES = [
   'Аренда (ТРЦ / стрит-ритейл)',
@@ -50,8 +50,8 @@ export const CHANNELS = ['MAX', 'Telegram', 'Звонок'] as const
 export type Channel = (typeof CHANNELS)[number]
 
 export const PAYMENT_METHODS = [
-  { id: 'card', label: 'От физлица (перевод по реквизитам или СБП)' },
-  { id: 'invoice', label: 'От компании или ИП (безналичный счёт)' },
+  { id: 'card', label: 'От физлица' },
+  { id: 'invoice', label: 'От компании / ИП' },
 ] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]['id']
 
@@ -523,7 +523,7 @@ export const SCENARIO_CONTENT: Record<IntentId, ScenarioCopy> = {
         details: [
           'Управленческие отчёты за 2026 год (ДДС, ОПиУ, план-факт продаж и маржи) без доступа к 1С на старте.',
           'Артефакты внутренних разборов полётов и ретроспектив: принятые решения, успехи и потери года.',
-          'Сверка управленческой прибыли с реальным остатком денег и изменением обязательств за год.',
+          'Динамика выручки, маржи и ключевых метрик по направлениям как твёрдая опорная база для Мастерплана 2027.',
         ],
         output: 'Очищенный факт и Честная цифра 2026 года',
         results: ['Очищенный факт и Честная цифра 2026 года'],
@@ -537,7 +537,7 @@ export const SCENARIO_CONTENT: Record<IntentId, ScenarioCopy> = {
         details: [
           'Черновик бюджета 2027 года, целевые метрики по отделам и материалы прошедших разборов.',
           'Реестр гипотез, драйверов роста и допущений, заложенных руководителями в план.',
-          'Данные о пропускной способности, лимитах ФОТ, маркетинга и оборотного капитала на 2027 год.',
+          'Целевые ориентиры собственника и ключевые стратегические ставки, которые нужно оцифровать и проверить в модели 2027.',
         ],
         output: 'Реестр целей, драйверов и допущений 2027',
         results: ['Реестр целей, драйверов и допущений 2027'],
@@ -664,7 +664,7 @@ export const BREAKDOWN: readonly BreakdownRow[] = [
     term: '7–14 дн.',
     minBusinessDays: 7,
     businessDays: 14,
-    text: 'Расчёт показателей по зафиксированным контурам, сборка Живого Мастерплана 2027 и Буткемп 120 мин.',
+    text: 'Расчёт показателей по зафиксированным контурам, сборка Живого Мастерплана 2027 и пакет для Буткемпа 120 мин.',
     tag: '25 000 ₽ включено',
   },
 ]
@@ -715,7 +715,7 @@ export const CARD_ARTIFACT_SECTIONS: readonly CardArtifactSection[] = [
     minBusinessDays: 7,
     businessDays: 14,
     title: 'Аналитика, Живой Мастерплан 2027 и Буткемп 120 мин.',
-    text: 'Расчёт показателей (25 000 ₽ включено), Живой Мастерплан 2027 с погрешностью ≤ 5% и Буткемп по DMAIC',
+    text: '25 000 ₽ за первые шаги в зачёте, модель с точностью ≥ 95% и готовый сценарий Буткемпа, который вы проводите с командой',
     status: 'upcoming',
   },
 ] as const
@@ -846,13 +846,12 @@ export function formatTermRange(
   return `${daysLabel} / ${dowRange}`
 }
 
-/** Форматирует расчётную дату отгрузки с днём недели (например, «до 23 дек., Ср»). */
+/** Форматирует расчётную дату отгрузки без дня недели (например, «до 23 дек.»). */
 export function formatDeliveryDate(businessDays: number, from: Date = new Date()): string {
   const target = addBusinessDays(from, businessDays)
   const day = target.getDate()
   const month = RU_MONTHS_SHORT[target.getMonth()] ?? ''
-  const dow = RU_WEEKDAYS_SHORT[target.getDay()] ?? ''
-  return `до ${day} ${month}, ${dow}`
+  return `до ${day} ${month}`
 }
 
 export function generateTicketMeta(now: Date = new Date()): { id: string; timestamp: string } {
@@ -952,9 +951,7 @@ export interface SummaryInput {
 }
 
 export function paymentMethodLabel(method?: PaymentMethod): string {
-  return method === 'invoice'
-    ? 'От компании или ИП (безналичный счёт)'
-    : 'От физлица (перевод по реквизитам или СБП)'
+  return method === 'invoice' ? 'От компании / ИП' : 'От физлица'
 }
 
 export function summaryItems(input: SummaryInput): { label: string; value: string }[] {
@@ -970,7 +967,7 @@ export function summaryItems(input: SummaryInput): { label: string; value: strin
     if (input.checks.length) rows.push({ label: 'Приоритеты', value: input.checks.join(', ') })
     if (input.link.trim()) rows.push({ label: 'Ссылка', value: input.link.trim() })
   }
-  rows.push({ label: 'Пакет', value: PACK_SUMMARY })
+  rows.push({ label: 'Оплата сегодня', value: PACK_SUMMARY })
   return rows
 }
 
