@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import type { IntentId } from '../../shared/apply-request'
 import {
   BENEFIT,
-  BREAKDOWN,
+  breakdownRows,
   formatDeliveryDate,
   formatTermRange,
   PACK_SUBTITLE,
@@ -15,17 +16,20 @@ const props = defineProps<{
   open: boolean
   items: { label: string; value: string }[]
   ticketId: string
+  intent?: IntentId | ''
 }>()
 
 const emit = defineEmits<{
   close: []
 }>()
 
-const compact = ref(false)
+const scrolled = ref(false)
 const bodyRef = ref<HTMLElement | null>(null)
 const sheetRef = ref<HTMLElement | null>(null)
 const showDeliveryDate = reactive<Record<string, boolean>>({})
 let prevFocus: HTMLElement | null = null
+
+const steps = computed(() => breakdownRows(props.intent ?? ''))
 
 function toggleTerm(step: string) {
   showDeliveryDate[step] = !showDeliveryDate[step]
@@ -34,11 +38,7 @@ function toggleTerm(step: string) {
 function onBodyScroll() {
   const el = bodyRef.value
   if (!el) return
-  if (!compact.value && el.scrollTop > 64) {
-    compact.value = true
-  } else if (compact.value && el.scrollTop < 12) {
-    compact.value = false
-  }
+  scrolled.value = el.scrollTop > 8
 }
 
 function onKey(event: KeyboardEvent) {
@@ -73,7 +73,7 @@ watch(
     } else {
       lockBackgroundScroll(false)
       window.removeEventListener('keydown', onKey)
-      compact.value = false
+      scrolled.value = false
       prevFocus?.focus({ preventScroll: true })
     }
   },
@@ -90,7 +90,7 @@ onBeforeUnmount(() => {
   <aside
     ref="sheetRef"
     class="sheet"
-    :class="{ open, compact }"
+    :class="{ open, 'is-scrolled': scrolled }"
     role="dialog"
     aria-modal="true"
     aria-labelledby="sheetTitle"
@@ -106,6 +106,9 @@ onBeforeUnmount(() => {
           </svg>
         </button>
       </div>
+    </div>
+
+    <div ref="bodyRef" class="sheet-body" @scroll.passive="onBodyScroll">
       <div class="sheet-head">
         <div class="sheet-price-row">
           <div class="sheet-price">{{ PACK_TITLE }}</div>
@@ -116,9 +119,7 @@ onBeforeUnmount(() => {
         </div>
         <p class="sheet-kicker" id="sheetTitle">{{ PACK_SUBTITLE }}</p>
       </div>
-    </div>
 
-    <div ref="bodyRef" class="sheet-body" @scroll.passive="onBodyScroll">
       <div v-if="items.length" class="sheet-picked is-top">
         <p class="sheet-sec-label">Выбрано по запросу</p>
         <div class="sheet-chips">
@@ -131,7 +132,7 @@ onBeforeUnmount(() => {
 
       <p class="sheet-sec-label">Маршрут и порядок расчётов</p>
       <div class="sheet-steps">
-        <div v-for="(row, idx) in BREAKDOWN" :key="row.step" class="sheet-step" :class="{ 'is-now': idx === 0 }">
+        <div v-for="(row, idx) in steps" :key="row.step" class="sheet-step" :class="{ 'is-now': idx === 0 }">
           <div class="sheet-step-top">
             <span class="sheet-step-name">{{ row.step }}</span>
             <span class="sheet-step-sum">{{ row.sum }}</span>
@@ -241,8 +242,13 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 2;
   background: var(--light-paper);
-  padding: 10px 22px 14px;
+  padding: 10px 22px 10px;
   flex: none;
+  transition: box-shadow 0.2s ease;
+}
+
+.sheet.is-scrolled .sheet-bar {
+  box-shadow: 0 6px 18px rgba(20, 24, 16, 0.06);
 }
 
 .sheet-grab {
@@ -250,7 +256,7 @@ onBeforeUnmount(() => {
   height: 4px;
   border-radius: 99px;
   background: rgba(17, 17, 15, 0.16);
-  margin: 0 auto 12px;
+  margin: 0 auto 10px;
 }
 
 .sheet-top {
@@ -258,6 +264,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 36px;
 }
 
 .sheet-ticket {
@@ -301,10 +308,7 @@ onBeforeUnmount(() => {
 }
 
 .sheet-head {
-  overflow: hidden;
-  max-height: 110px;
-  margin-top: 12px;
-  transition: max-height 0.24s ease, opacity 0.2s ease, margin-top 0.24s ease;
+  margin-bottom: 18px;
 }
 
 .sheet-price-row {
@@ -320,12 +324,6 @@ onBeforeUnmount(() => {
   font-size: 14px;
   font-weight: 500;
   color: var(--light-muted);
-}
-
-.sheet.compact .sheet-head {
-  max-height: 0;
-  opacity: 0;
-  margin-top: 0;
 }
 
 .sheet-price {
@@ -356,11 +354,11 @@ onBeforeUnmount(() => {
 .sheet-badge.is-accent {
   color: var(--light-ink);
   font-weight: 600;
-  background: rgba(17, 17, 15, 0.07);
+  background: var(--light-field);
 }
 
 .sheet-body {
-  padding: 8px 22px calc(24px + env(safe-area-inset-bottom));
+  padding: 4px 22px calc(24px + env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -421,7 +419,7 @@ onBeforeUnmount(() => {
 }
 
 .sheet-step.is-now {
-  background: #ffffff;
+  background: var(--light-field);
   box-shadow: none;
 }
 
@@ -466,11 +464,15 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(17, 17, 15, 0.06);
+  background: rgba(20, 24, 16, 0.06);
   font: inherit;
   font-size: 11px;
   font-weight: 600;
   color: var(--light-ink);
+}
+
+.sheet-step.is-now .sheet-step-term {
+  background: #ffffff;
 }
 
 .sheet-step-term.is-toggle {
@@ -480,7 +482,7 @@ onBeforeUnmount(() => {
 }
 
 .sheet-step-term.is-toggle:hover {
-  background: rgba(17, 17, 15, 0.1);
+  background: rgba(20, 24, 16, 0.1);
 }
 
 .sheet-term-icon {
@@ -498,7 +500,7 @@ onBeforeUnmount(() => {
   font-weight: 500;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(17, 17, 15, 0.06);
+  background: rgba(20, 24, 16, 0.06);
   color: var(--light-muted);
 }
 
@@ -618,6 +620,10 @@ onBeforeUnmount(() => {
 
   .sheet-grab {
     display: none;
+  }
+
+  .sheet-bar {
+    padding: 16px 22px 10px;
   }
 }
 </style>
