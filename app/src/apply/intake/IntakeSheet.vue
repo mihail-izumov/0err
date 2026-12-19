@@ -4,6 +4,7 @@ import {
   BENEFIT,
   BREAKDOWN,
   formatDeliveryDate,
+  formatTermRange,
   PACK_SUBTITLE,
   PACK_SUBTITLE_NOTE,
   PACK_TITLE,
@@ -128,10 +129,9 @@ onBeforeUnmount(() => {
               :aria-label="showDeliveryDate[row.step] ? 'Показать срок в рабочих днях' : 'Рассчитать дату отгрузки'"
               @click="toggleTerm(row.step)"
             >
-              <span>{{ showDeliveryDate[row.step] ? formatDeliveryDate(row.businessDays) : row.term }}</span>
               <svg
-                v-if="showDeliveryDate[row.step]"
                 class="sheet-term-icon"
+                :class="{ 'is-flipped': showDeliveryDate[row.step] }"
                 xmlns="http://w3.org"
                 width="13"
                 height="13"
@@ -146,23 +146,13 @@ onBeforeUnmount(() => {
                 <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
                 <path d="M21 3v5h-5" />
               </svg>
-              <svg
-                v-else
-                class="sheet-term-icon"
-                xmlns="http://w3.org"
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-              </svg>
+              <span>
+                {{
+                  showDeliveryDate[row.step]
+                    ? formatDeliveryDate(row.businessDays)
+                    : formatTermRange(row.businessDays, row.minBusinessDays)
+                }}
+              </span>
             </button>
             <span v-else class="sheet-step-term">{{ row.term }}</span>
             <span v-if="row.tag" class="sheet-step-tag" :class="{ 'is-now': idx === 0 }">{{ row.tag }}</span>
@@ -379,12 +369,13 @@ onBeforeUnmount(() => {
 .sheet-chip {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
-  padding: 6px 11px;
-  border-radius: 999px;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  padding: 7px 11px;
+  border-radius: 11px;
   background: var(--light-plate);
   font-size: 12px;
-  line-height: 1.3;
+  line-height: 1.35;
   max-width: 100%;
 }
 
@@ -396,8 +387,7 @@ onBeforeUnmount(() => {
 .sheet-chip-v {
   color: var(--light-ink);
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 
 .sheet-steps {
@@ -477,6 +467,11 @@ onBeforeUnmount(() => {
 .sheet-term-icon {
   color: var(--light-muted);
   flex: none;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sheet-term-icon.is-flipped {
+  transform: rotate(180deg);
 }
 
 .sheet-step-tag {
