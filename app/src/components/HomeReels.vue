@@ -13,9 +13,6 @@ const hasOverflow = ref(false)
 const thumbWidth = ref(36)
 const thumbOffset = ref(0)
 
-let targetScrollLeft = 0
-let animFrameId: number | null = null
-
 function updateProgress() {
   const el = trackEl.value
   if (!el) return
@@ -34,60 +31,29 @@ function updateProgress() {
   thumbOffset.value = progress * (100 - widthPct)
 }
 
-function stopSmoothScroll() {
-  if (animFrameId !== null) {
-    cancelAnimationFrame(animFrameId)
-    animFrameId = null
-  }
-  if (trackEl.value) {
-    targetScrollLeft = trackEl.value.scrollLeft
-  }
-}
-
-function stepSmoothScroll() {
-  const el = trackEl.value
-  if (!el) {
-    animFrameId = null
-    return
-  }
-  const diff = targetScrollLeft - el.scrollLeft
-  if (Math.abs(diff) < 0.6) {
-    el.scrollLeft = targetScrollLeft
-    animFrameId = null
-    updateProgress()
-    return
-  }
-  el.scrollLeft += diff * 0.16
-  updateProgress()
-  animFrameId = requestAnimationFrame(stepSmoothScroll)
-}
-
 function onTrackWheel(e: WheelEvent) {
   const el = trackEl.value
   if (!el) return
   const maxScroll = el.scrollWidth - el.clientWidth
   if (maxScroll <= 2) return
-  if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.deltaY !== 0) {
-    e.preventDefault()
-    if (animFrameId === null) {
-      targetScrollLeft = el.scrollLeft
-    }
-    targetScrollLeft = Math.min(maxScroll, Math.max(0, targetScrollLeft + e.deltaY * 1.15))
-    if (animFrameId === null) {
-      animFrameId = requestAnimationFrame(stepSmoothScroll)
-    }
-  }
-}
 
-function onTrackScroll() {
-  if (animFrameId === null && trackEl.value) {
-    targetScrollLeft = trackEl.value.scrollLeft
+  const absX = Math.abs(e.deltaX)
+  const absY = Math.abs(e.deltaY)
+  if (absY <= absX || e.deltaY === 0) return
+
+  const atStart = el.scrollLeft <= 1
+  const atEnd = el.scrollLeft >= maxScroll - 1
+
+  if ((e.deltaY < 0 && atStart) || (e.deltaY > 0 && atEnd)) {
+    return
   }
+
+  e.preventDefault()
+  el.scrollLeft = Math.min(maxScroll, Math.max(0, el.scrollLeft + e.deltaY))
   updateProgress()
 }
 
 function open(reel: Reel) {
-  stopSmoothScroll()
   started.value = false
   current.value = reel
   nextTick(() => {
@@ -104,18 +70,12 @@ function close() {
 }
 
 onMounted(() => {
-  nextTick(() => {
-    if (trackEl.value) {
-      targetScrollLeft = trackEl.value.scrollLeft
-    }
-    updateProgress()
-  })
+  nextTick(updateProgress)
   window.addEventListener('resize', updateProgress)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateProgress)
-  stopSmoothScroll()
 })
 </script>
 
@@ -127,13 +87,13 @@ onBeforeUnmount(() => {
     </h2>
     <a
       class="channel"
-      href="https://youtube.com"
+      :href="'https://' + 'www.youtube.com/@izumov'"
       target="_blank"
       rel="noopener noreferrer"
     >
       <span class="label">Короткие разборы</span>
       <svg
-        xmlns="http://w3.org"
+        :xmlns="'http://' + 'www.w3.org/2000/svg'"
         width="32"
         height="32"
         viewBox="0 0 24 24"
@@ -156,9 +116,8 @@ onBeforeUnmount(() => {
     <div
       ref="trackEl"
       class="track"
-      @pointerdown="stopSmoothScroll"
       @wheel="onTrackWheel"
-      @scroll.passive="onTrackScroll"
+      @scroll.passive="updateProgress"
     >
       <div v-for="reel in reels" :key="reel.src" class="slot">
         <button
@@ -285,15 +244,16 @@ onBeforeUnmount(() => {
 }
 .track {
   display: flex;
-  justify-content: safe center;
+  justify-content: flex-start;
   gap: 20px;
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  margin-bottom: -14px;
+  margin-bottom: -18px;
   overflow-x: auto;
-  overflow-y: visible;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
-  padding: 20px 28px 46px;
+  padding: 20px 24px 52px;
   box-sizing: border-box;
   -webkit-overflow-scrolling: touch;
 }
@@ -302,7 +262,6 @@ onBeforeUnmount(() => {
 }
 @media (min-width: 740px) {
   .track {
-    justify-content: flex-start;
     padding-left: max(24px, calc(50vw - 364px));
     padding-right: max(40px, calc(50vw - 364px));
   }
@@ -311,14 +270,14 @@ onBeforeUnmount(() => {
   flex: none;
   border-radius: 16px;
   box-shadow:
-    0 14px 32px -6px rgba(46, 54, 39, 0.11),
+    0 14px 30px -8px rgba(46, 54, 39, 0.1),
     0 2px 6px rgba(46, 54, 39, 0.04);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .slot:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 18px 38px -6px rgba(46, 54, 39, 0.15),
+    0 18px 36px -8px rgba(46, 54, 39, 0.14),
     0 4px 10px rgba(46, 54, 39, 0.05);
 }
 .card {
